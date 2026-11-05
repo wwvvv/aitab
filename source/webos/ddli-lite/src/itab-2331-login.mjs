@@ -1,0 +1,54 @@
+import { createHash } from 'node:crypto';
+export const loginModulePath = '/chunks/create_login-dQijezXJ.js';
+const digest = '62adc57a0752bfcd3db8bc125157f963060c470aa67582f56a42bb75ec5d2a85';
+function once(source, before, after) {
+  if (source.split(before).length !== 2) throw Error('ITAB_LOGIN_SEAM_CHANGED');
+  return source.replace(before, after);
+}
+export function adaptItabLoginModule(bytes) {
+  if (createHash('sha256').update(bytes).digest('hex') !== digest) throw Error('ITAB_LOGIN_MODULE_CHANGED');
+  let source = bytes.toString('utf8');
+  source = once(source, 'c=p("scan")', 'c=p("email")');
+  source = once(source, 'data:[{name:"扫码登录",id:"scan",icon:"IconQrcode"},{name:"手机登录",id:"phone",icon:"IconDeviceMobile"},{name:"密码登录",id:"email",icon:"IconKey"}]', 'data:[{name:"密码登录",id:"email",icon:"IconKey"}]');
+  source = once(source, 'e.email=f.email,e.type=f.email.indexOf("@")>-1?"email":"phone",e.from="itab",e.password=A(f.password),e.t=(new Date).getTime()', 'e.username=f.email,e.password=f.password');
+  const start = source.indexOf('function x(e,a,l){if(!a)return l();');
+  const end = source.indexOf('return(e,a)=>{const l=F,p=I,m=C;',start);
+  if (start < 0 || end < start) throw Error('ITAB_LOGIN_VALIDATOR_CHANGED');
+  source = source.slice(0,start) + 'function x(e,a,l){return /^[a-zA-Z0-9_]{3,24}$/.test(a)?l():l(new Error("用户名须为3至24位字母、数字或下划线"))}' + source.slice(end);
+  source = once(source, 'placeholder:"请输入手机号或邮箱"', 'placeholder:"请输入用户名"');
+  source = once(source, 'maxlength:"20"', 'maxlength:"72"');
+  source = source.replaceAll('请输入6-18位密码','请输入密码');
+  source = once(source, '欢迎登录您的iTab', '欢迎登录 DDLI Tab');
+  // Keep the existing password form; do not mount unrelated account providers.
+  source = once(source, 'x(t(Te,{onLoginThird:_},null,512),[[w,"login"==l.value]])', 'v("",!0)');
+  source = once(source, 'ye={class:"ar",style:{margin:"-15px 0 10px 0"}}', 'ye={class:"ar",style:{margin:"0 0 12px 0"}}');
+  const policyStart = source.indexOf('d("div",aa,[a[9]');
+  const policyEnd = source.indexOf('t(Xe,{modelValue:g.value',policyStart);
+  if (policyStart < 0 || policyEnd < policyStart) throw Error('ITAB_LOGIN_POLICY_CHANGED');
+  source = source.slice(0,policyStart) + 'v("",!0),' + source.slice(policyEnd);
+  source=once(source,'g=a({loading:!1,isInputPass:!1})','g=a({loading:!1,isInputPass:!1,registrationOpen:!1,registering:!1})');
+  source=once(source,';function x(e,a,l){',';import("/__ddli/registration.mjs").then(({registrationStatus})=>registrationStatus()).then(open=>{g.registrationOpen=open});function x(e,a,l){');
+  source=once(source,'E(e).then(e=>{200==e.code&&v("loginSuccess",e)}).finally(', '(g.registering?import("/__ddli/native-bridge.mjs").then(({nativeBridge})=>nativeBridge.request("/user/register",e)):E(e)).then(e=>{200==e.code&&v("loginSuccess",e)}).catch(error=>q.error(error.status===403?"注册暂未开放，请联系管理员":error.message||"操作失败，请重试")).finally(');
+  source=once(source,'d("div",ye,[d("a",{class:"d-main f12 cursor-pointer",onClick:a[4]||(a[4]=e=>{v("findPassHandle")})},"忘记密码")])','d("div",ye,[g.registrationOpen?d("a",{class:"d-main f12 cursor-pointer",onClick:()=>{g.registering=!g.registering;f.password=""}},g.registering?"返回登录":"注册新账号"):d("span",{class:"d-sub f12"},"注册暂未开放，请联系管理员")],512)');
+  source=once(source,'default:i(()=>a[6]||(a[6]=[u("立即登录")])),_:1,__:[6]','default:i(()=>[u(g.registering?"注册并登录":"立即登录")]),_:1');
+  source=once(source,'onBlur:a[3]||(a[3]=e=>g.isInputPass=!1),placeholder:"请输入密码"','onBlur:a[3]||(a[3]=e=>g.isInputPass=!1),placeholder:g.registering?"注册密码至少8个字符，最多72字节":"请输入密码"');
+  source=once(source,'ref_key:"refLoginForm",ref:h,"label-position":"right"','ref_key:"refLoginForm",ref:h,"label-position":"right","data-registration-open":g.registrationOpen,"data-registering":g.registering');
+  const formStart=source.indexOf('xe={__name:"emgilLogin"'),formEnd=source.indexOf(',we={class:',formStart);
+  if(formStart<0||formEnd<formStart)throw Error('ITAB_LOGIN_FORM_CHANGED');
+  let form=source.slice(formStart,formEnd);
+  form=once(form,'"注册密码至少8个字符，最多72字节":"请输入密码"},null,8,["prefix-icon","modelValue"]','"注册密码至少8个字符，最多72字节":"请输入密码"},null,8,["prefix-icon","modelValue","placeholder"]');
+  form=once(form,']),_:1},8,["model"])',']),_:2},1032,["model","data-registration-open","data-registering"])');
+  source=source.slice(0,formStart)+form+source.slice(formEnd);
+  const successStart=source.indexOf('const _=e=>{e.token&&(function(e)');
+  const successEnd=source.indexOf(';function V(){a.onClose()}',successStart);
+  if(successStart<0||successEnd<successStart)throw Error('ITAB_LOGIN_SUCCESS_CHANGED');
+  // The bridge has already loaded and fully hydrated this account before resolving.
+  source=source.slice(0,successStart)+'const _=e=>{if(e.token){h.value=e.data||{};Z.set("token",e.token);Z.set("asyncTime",e.data.itabAsyncTime);V()}}'+source.slice(successEnd);
+  return Buffer.from(source);
+}
+
+
+
+
+
+

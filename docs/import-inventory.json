@@ -1,0 +1,477 @@
+{
+  "source": "D:\\work\\dtab",
+  "date": "2026-11-01",
+  "files": [
+    {
+      "path": "webos\\ddli-lite\\vendor\\dalios\\provenance.json",
+      "sha256": "cad96b47e6acb734dd47e756e23af8210175fef824dbabe80efd44e096004b2c"
+    },
+    {
+      "path": "webos\\ddli-lite\\vendor\\dalios\\LICENSE",
+      "sha256": "7a2b08c157e40c891cb01d1ccac1e60e84f98c834a53ad7360885793727260ad"
+    },
+    {
+      "path": "webos\\ddli-lite\\vendor\\dalios\\databaseLifecycle.js",
+      "sha256": "2d4ebda3c4ace956b8824f6c336654720fe399dda7c7ea25900565b37084c364"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\worker.mjs",
+      "sha256": "86c4dcfc243158f2449a768279da7cb937ca5280ad0ae0556e3e7a865731aada"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\engine.mjs",
+      "sha256": "776b6da1e192f1a32b0704c896f93eef4f63c147ce05e843f1484db1cba3719b"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\verification.json",
+      "sha256": "a0a5879c47c4a8f540e8d337e3db9c955af2d3f0f4c860d564f8b6880fcf993f"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\tests\\engine.test.mjs",
+      "sha256": "bc0e109c8e5c50981b9020325cd8577fa774374c5134935ebc80107319f0d3fe"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\test-options-node24.log",
+      "sha256": "936558925c31c5840cbbf0286c3d729ce6ade65199c1950ce1f34ba3edeeb6c6"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\test-options-node20.tap",
+      "sha256": "dbd45870a3703bc32353557265a7851e3b48f3d414cd4a2b86b5e97a7654d682"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\test-node24.tap",
+      "sha256": "d536208aea89176eeddbc30aca7b8de7da5ae87dcb00a804edb4590dc4308a3c"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\test-node20.tap",
+      "sha256": "06707c4e3e2b5d1ae34e1a5b3a7d268a65776886fa0b0dd42045e77d19e1aa12"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\README.md",
+      "sha256": "e5ef84577b44d86787a51e548aff31e4855b06152b0af7dc4b7a50caf1c159c6"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\package.json",
+      "sha256": "9e55bccd05f6b8f77cfaade73ed8821bf38b985b961edd7d88945ecb47989c4c"
+    },
+    {
+      "path": "webos\\ddli-lite\\tools\\pdf-engine\\package-lock.json",
+      "sha256": "05fa69976455b8000d979911c283598f8058382714c33cb1b0e79830cfc8909c"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\tls-ipv6.test.mjs",
+      "sha256": "0ae78e4835e5467d0d373d02a500d123a2887a52e3517b2d956072a4b8229b95"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\config.mjs",
+      "sha256": "4c97c7f9299981287e4614f4882d73b825966d132d290de218739628132258a7"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\template.test.mjs",
+      "sha256": "524fad8762c32f519fd16eb4ecbb84ad336ba89d5aa4fdf0f00ca1db8cfaa6b9"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\template.mjs",
+      "sha256": "8cbb6c8725ad09eedb92040856a21004b01e33f576881a56b6f866e4bd03d73b"
+    },
+    {
+      "path": "webos\\ddli-api\\src\\lib\\contracts.mjs",
+      "sha256": "b52c6f4706728f0a78d69820811662d6b2f4ed44b9a0a28fb6d6dfff806c6498"
+    },
+    {
+      "path": "webos\\itab-probe\\native-apps-contract.mjs",
+      "sha256": "b8db18f66f5150a435859ca2ce6b35bc57475be1ce7599509a156773c4669734"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\service-auth.test.mjs",
+      "sha256": "7eabe4d36965a884a7ce96b75128505c19bfdc0d4ac7c5957f7b0f22979422c6"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\service-auth.mjs",
+      "sha256": "8e1650ccccb7418d3142ffdbe877be2a04cf9929148651ca2a30450ac957f1c4"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\runtime.test.mjs",
+      "sha256": "ea45982b966d96cd90c4521576d352e9b367be397c9691bea862f229838fc6ea"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\local-server.mjs",
+      "sha256": "8a97a6b73f436e14bf0752c7130f823a8dc819b71d55e4a769294b3891378029"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\runtime.mjs",
+      "sha256": "1bd58fe553b7c82927e58aa9816e3f6344087fae336687f8684d724dfb41b2ff"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\auth-handler.mjs",
+      "sha256": "857cc64cb6e3ec65a024e697c046262519d2f38786c663ab3a920df9d630011f"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\auth.mjs",
+      "sha256": "c0d9ef52da83a62660ce667a0560e250a7a10c2cc757af0cac4972d4b709e5df"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\documents.mjs",
+      "sha256": "e5fd7bd4e94eb288363afacacdc2bb72787562f56fcfe5c329ca9d1fa5565cd7"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\component-handler.mjs",
+      "sha256": "accbe1c7093981359ee365663a0d2dd032d80450751312b69b1189d728c57061"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public.mjs",
+      "sha256": "94d96d0d48c4121a53dc1db869da4a023256d0206685db63576f726948cc2912"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\handler.mjs",
+      "sha256": "90d1af162c9a225077ea41b7c525b5f3f76f0ebde591084045a4366765d23b2a"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native.mjs",
+      "sha256": "2d0e5335d6c874ce1f14530ff57a7b72dfe457a0f683b8a676d1d4d1a3177a16"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native-stock-kline-contract.mjs",
+      "sha256": "4aa7d77a280e62fde001b1b716abe0ec7224ee7f1faf0120ce383183e1f7404f"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native-exchange-contract.mjs",
+      "sha256": "34b82475fd49d288505029bd8c3412c2f1a2eddfd08aecca4e9abd0355352afa"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native-preview-contract.mjs",
+      "sha256": "ebb41d2357843523551733d1c0ccd3c1496116f3d46335cf384079da029e5a24"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native-settings-contract.mjs",
+      "sha256": "bea807f5e5f5b092b3d58afd77f67f0779c8e50a42385e60fe3cb9c2624e2e56"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native-wallpaper-contract.mjs",
+      "sha256": "4b822604fd3adc3251316960462ff4e5b1333407c2332eac207546b92c45d763"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\native-holiday-contract.mjs",
+      "sha256": "c45021ced1500f96806f15d1eaaa4ce850b252589dba8b71c51c287b0512abc9"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\public-only-policy.mjs",
+      "sha256": "12c7ab3024a4e1e714b8d6f7a94c2501161e7e51580f3ee1f8eacabebabb5f31"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\handler.mjs",
+      "sha256": "8c643007a230638f2b58f4de66a980509519d5958c2c870815b4a5219424324b"
+    },
+    {
+      "path": "webos\\ddli-api\\src\\lib\\desktop-reset.mjs",
+      "sha256": "96c4f43a06f9767e082e64f2230947b47b8df9a1b61ecd75f7a9c9395c546065"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\runtime-postgres.contract.mjs",
+      "sha256": "953522ba16b9a764411139dbe69b38634c29053d275eba70c8959f40038be45b"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\remote-preflight.test.mjs",
+      "sha256": "c070f63238a648b86c1c9ba3e934b002ded710519405bbcfbf353cbe1948a0ea"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\check-remote-pg.mjs",
+      "sha256": "3f9d8db10d256bd6ad924674cbac6176cfcc3058e328c66e31a788f1aa39d838"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\remote-pg-check.mjs",
+      "sha256": "efbc12fd2bdde4382c004f7555d0f713c9f16f8f535be4d23f3799f5f85399c3"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\public.test.mjs",
+      "sha256": "c0a6bf4205c60d7d02d9f550fba7ee4911459e3bdefdcd9032aa9bc0d138b517"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\prepare-current-native.test.mjs",
+      "sha256": "a56c23636934a655f908189d61d0cfcff542babdbc19a4a43104b7ccc167ba37"
+    },
+    {
+      "path": "webos\\ddli-makers\\native-delivery-policy.mjs",
+      "sha256": "c5f012c7e9347cc387ca825f60ce6053b44e8210fd50f23e106416975601dd67"
+    },
+    {
+      "path": "webos\\itab-probe\\preview-origin.mjs",
+      "sha256": "4d761a99ea6abdea49f230ac824f7acbc22cd2b48e2e97704bfc72ce3b3d9552"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\prepare-native.mjs",
+      "sha256": "d7169e276d38ece7a2a927960ed3abef9a86d06d4613a06b029a96d2d9735882"
+    },
+    {
+      "path": "webos\\ddli-runtime\\production-core-policy.mjs",
+      "sha256": "40d22fac880a508383a528a1b001d24db55bdc2028bc0ef7357ae0f3641660bf"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\postgres.contract.mjs",
+      "sha256": "9caee11d30b23c55b189f3b40f953dee518fc83ec556b533095b5990ff0738ac"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\native.test.mjs",
+      "sha256": "4aca9f10a5f048cc674cf6631b075740084bccef55e5da353e89d41d10784f37"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\native.mjs",
+      "sha256": "ea7a4c7c0129781dae87dc4a6afc2dcaae77bb4dbd0db9a2418c5328dfb63714"
+    },
+    {
+      "path": "webos\\ddli-makers\\native-response.mjs",
+      "sha256": "7583cd4abb08283003dad7141f568cbd3e1ce4e992920a2bac26f11438576ac1"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\native-postgres.contract.mjs",
+      "sha256": "0a1ceb682ee49f57732f0d2177baaf1a810b4e386d04c6c22ff9f604a9da5f2b"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\native-components.test.mjs",
+      "sha256": "66dde1116cb7d986823cee37693966ab5030094247d114e2cac14a115553d286"
+    },
+    {
+      "path": "webos\\itab-probe\\native-template-reset.mjs",
+      "sha256": "8a0309e94b7206a08672dd7d1fbaccef82cb4100bb289bddfb8f79d344ce5f42"
+    },
+    {
+      "path": "webos\\itab-probe\\native-template-boot.mjs",
+      "sha256": "b5e24ae19da483a02ec1aa9dd3c4ced0a836771d9b9241bd022e52e3405bbb2f"
+    },
+    {
+      "path": "webos\\itab-probe\\native-components-contract.mjs",
+      "sha256": "1e651b05277b5d6b7754893aad585c7a91249a746bd909c4dfb2953c88c7e869"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\makers-readiness.test.mjs",
+      "sha256": "45421bdbf645988cca0fa001a41bd7a3f737d75e968d797661315c747a066054"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\check-makers-readiness.mjs",
+      "sha256": "2a5233f17f740dd3a15a9463d521108a3b80d23981620783cc41718c5c5c7c12"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\makers-region-config.mjs",
+      "sha256": "a5a070099843ac3147f181c82eb94158497bb846ff78be5d14aa0795937e1bcd"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\makers-handler.test.mjs",
+      "sha256": "fbd74efc64343780e0241b2a4f3054b97841fa6074d24e51ae5bfe57fb9d60a4"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\verify-official.mjs",
+      "sha256": "057d3af130e7fbd8777529ab9a8bdd4a752bdd62e0221aa89c017de4737fcaa1"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\build-makers.mjs",
+      "sha256": "11f655bd10573e192cebed2c26ee89b203a59dd1050adfb00e088cfaefb42ad8"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\assemble-makers.mjs",
+      "sha256": "c8fe29439f84782f4d847494a8d176ee98ca4d5ccc2e53c8056b8894582e7fc1"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\makers-handler.mjs",
+      "sha256": "9db05d98f578fc9d86c3a0cc1abf72561d90a187259e8ea1e39723c87b6a1c8c"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\component-transport.mjs",
+      "sha256": "426edc679a4324e70cdecd589b24830f754f31c945578fe9768c0e827448ec70"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\https-proxy.mjs",
+      "sha256": "aac6af73fd1e5f924eb525c14b45d735a95da22abda4316491d8869ae5b34b9e"
+    },
+    {
+      "path": "webos\\ddli-makers\\public-module.mjs",
+      "sha256": "4db2e4d1226d10237e8f43aad38b36708e41bc28128d3bd100036f27df12b27a"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\https-proxy.test.mjs",
+      "sha256": "8faf1981728d73764361274ef698362c8b72c04d5c301bbd19bd5ddb6faf11ab"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\handler.test.mjs",
+      "sha256": "c45c5d330234d1ecaab4ef1936c961e2f5fa813f1008501c8f93d2759145fb77"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\functional-browser.contract.mjs",
+      "sha256": "7dc0bc59e6e414c368ea5fda4c8ae88399536d3b3b82e59bc88f54bbe45dd40b"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\verify-functional-browser.mjs",
+      "sha256": "10867d9681d669ff5d2d7ef2dd9e7d52e7e435c437a5f554c5c95dddb9e2ea67"
+    },
+    {
+      "path": "webos\\ddli-runtime\\native-browser.mjs",
+      "sha256": "7a9613a2b8a7b56ef84fe899ac80bf90c5a0d40b31d6e8a3f6dfb2831cb5f655"
+    },
+    {
+      "path": "webos\\itab-probe\\native-chrome-cdp.mjs",
+      "sha256": "21071e625f97b1ae76c03b11c719c84fc166b0b1d5341ef56d8253dfa55badf3"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\fixtures\\ipv6-cert.pem",
+      "sha256": "0733f6029a220dd553414b35af6c6a53feafdf0c056018d1a9b77604ffd29922"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\egress-probe.test.mjs",
+      "sha256": "1c75cb185ba92bb4b3280068ca2a90bda0aa8423b7bcf13618016b8562ee1b11"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\cloud-egress-probe.mjs",
+      "sha256": "8f40ae57b655ecdb44da2258a48cab55f385b2db2f4d8f17a7b7b975bb2929c2"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\component-transport.test.mjs",
+      "sha256": "aab82905d180d1180c059118e6363bfe978f7851cff3802415efe2d0180a2c19"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\api-server.mjs",
+      "sha256": "a57c72733a746d725a5ff0f9a8cb8fd81a5fb30bd28ac5ab63deb97aae4e4ee0"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\component-handler.test.mjs",
+      "sha256": "880e9851076025e9e773bf8b91a745a365c0505015fe10466d9d975fd461632e"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\build-environment.test.mjs",
+      "sha256": "cca874d048b7ed672d84a21b955a6565985a12f0e4447864197858f19f4b2af9"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\auth.test.mjs",
+      "sha256": "49b75f8040a2154377f5132c20492155c8c95796e8244c479ca3c37d51bae797"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\auth-postgres.contract.mjs",
+      "sha256": "e3374787be73be06e9c49058af8dcc35641db29eb08899e1891727eb2518aada"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\assembly.test.mjs",
+      "sha256": "3fb5869c693c9fadd0e43cd1b3bbd75588726b2119585340c7bd9489804e06f3"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\api-server.test.mjs",
+      "sha256": "74071e7c5d16e500e02e567212becf7b95d71d4795d0b62b723540c9b488f23c"
+    },
+    {
+      "path": "webos\\ddli-lite\\tests\\api-assembly.test.mjs",
+      "sha256": "ab420217f70410f7bec94c28ee05fccdead02edc92a85c1b40443066d8334c57"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\assemble-vps-api.mjs",
+      "sha256": "f66a13a159a3859ebe11c136a088a69a6074af13568795206ac53b251e6b9675"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\public-native\\provenance.json",
+      "sha256": "bae7827ed3551cff1d89fd64ab059aaf7b37a549bedd5b4903b14da7488bf0c2"
+    },
+    {
+      "path": "webos\\ddli-lite\\src\\pdf-worker.mjs",
+      "sha256": "97c77aff5bb06c0bed2936c864ff309c229b9bb36ceaf8367ccb56e72a803fc7"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\verify-cli-regions.mjs",
+      "sha256": "156c673ccbef3004850a34ae9869855d16cbe22cebfa138943154fc29a063334"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\test-postgres.mjs",
+      "sha256": "d49e3e6fa890590da33b0daee05ea8c4c5e1e0cdc0dc5ca1268757f683f55a49"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\serve-vps-api.mjs",
+      "sha256": "87473719f573104570945205c1cda8f11b0f024ccc0acaa6f8069cba7d995db0"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\serve-local.mjs",
+      "sha256": "6e3cb0bb7719941e86ac9e6b3683b3ed0c4cd93ddf8f072771399a3b8fd1fa13"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\run-local.ps1",
+      "sha256": "35994ef93e465f6d58aa6b9ec678b97a9b1b4a2ee794cf453c94a7b11c01a9f6"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\provision-local.mjs",
+      "sha256": "6b374c7afd1b46b5a2f24cc39052156d057e6e9d3d0f35224c5b8f2914853f23"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\prepare-public.mjs",
+      "sha256": "05aabf97f2f642b1fa26d7943534c86bf1bdb44798f998b9e0fa1c1b0b5ab859"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\inspect-component-seams.mjs",
+      "sha256": "55d19ec29c9344144823ce916a62fa34ec0259dbf1daeecefd78b8856daf188c"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\diagnose-ui.mjs",
+      "sha256": "52a5e39caacf4e43ef188ec10f7c675a5c3bbdfdf2b2db1b6135ae34a3c6d58e"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\diagnose-login.mjs",
+      "sha256": "710d3cd0a6deb13ee5e6da8f989fc65006e7f544e6c208dc4a60b472867d7b7c"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\check-pg-ssh.mjs",
+      "sha256": "a8160273c655d26876e0def36d8442caf728689c12e43f56bc81f2ad4df35709"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\browser-fixture.mjs",
+      "sha256": "682fbd5e219e911457fd3617a8f47d247308bd575033f4bbac8f0f644b240827"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\assemble-https-probe.mjs",
+      "sha256": "1df447d6fb9bc5a602fd6e059488f13c86a78dacbb143a832e211a57d132682c"
+    },
+    {
+      "path": "webos\\ddli-lite\\scripts\\assemble-egress-probe.mjs",
+      "sha256": "2d6dd220daadef03ef29c31c2913f21167f7b493b68f9069b18378a862f025e1"
+    },
+    {
+      "path": "webos\\ddli-lite\\schema.sql",
+      "sha256": "be5ac24523e8eafed12de053bb26f27bfa0ee27bed4215e158520bc54d43a295"
+    },
+    {
+      "path": "webos\\ddli-lite\\README.md",
+      "sha256": "892f5dcb9ef55e43daa8e3ca1f05f866b243a1c055d59b3f4c8d297351563c3b"
+    },
+    {
+      "path": "webos\\ddli-lite\\package.json",
+      "sha256": "700ee02c640032f8802b95642ddc35f9b792cba8b58e34706474b5a567a7a3b8"
+    },
+    {
+      "path": "webos\\ddli-lite\\package-lock.json",
+      "sha256": "b4e7c2ba186073e3980b09b20da232df7eb8ce736e6a0099fd18d536dc7c46ce"
+    },
+    {
+      "path": "webos\\ddli-lite\\deploy\\provision-remote-pg18.sh",
+      "sha256": "949d03c87f81d733119605db89b4e33896c531494215dbf8f0632c1626931673"
+    },
+    {
+      "path": "webos\\ddli-lite\\deploy\\Dockerfile.api",
+      "sha256": "a26ed1f1aea8c157707843b9553b1572acd3d51e24bfe8b3999fe229e9caf6cd"
+    },
+    {
+      "path": "webos\\ddli-lite\\config\\makers-config.example.json",
+      "sha256": "223d5ff6a7f8a879fb84b5b93a3569d7fba718b45592fdf0e10952600bb760ef"
+    },
+    {
+      "path": "webos\\ddli-lite\\cloud-functions\\dtab\\[[default]].js",
+      "sha256": "290eace764d1f3bd127c04a9f3d4bb51394e97dfb58040ec15b93ea4ca2e76f6"
+    }
+  ],
+  "unresolved": [
+    "webos\\ddli-lite\\src\\public-native\\vendor-element-plus-CRt18gND.js",
+    "webos\\ddli-lite\\tests\\unlisted-module.mjs",
+    "webos\\itab-probe\\vendor-element-plus-CRt18gND.js",
+    "webos\\ddli-lite\\scripts\\defaults.mjs",
+    "webos\\webos\\ddli-lite\\generated\\entry.mjs",
+    "webos\\ddli-lite\\webos\\ddli-makers\\native-response.mjs",
+    "webos\\ddli-lite\\webos\\ddli-lite\\generated\\native.mjs",
+    "webos\\ddli-makers",
+    "webos\\ddli-lite\\tests\\not-reviewed.mjs",
+    "webos\\ddli-lite\\tests\\browser-only.js",
+    "webos\\ddli-lite\\tests\\missing.mjs",
+    "webos\\ddli-lite\\https-proxy.mjs"
+  ],
+  "runtimeReady": false
+}

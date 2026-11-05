@@ -1,0 +1,17 @@
+import {createHash} from 'node:crypto';
+export const groupsModulePath='/chunks/HomeNavGroup-CBVR3ude.js';
+export function adaptItabGroupsModule(bytes){
+ if(createHash('sha256').update(bytes).digest('hex')!=='fa0fd73de7b25b3755c0bc72318e9c912b5b6711904bd0000327168b1a591001')throw Error('ITAB_GROUPS_MODULE_CHANGED');
+ let source=bytes.toString();
+ // Original add/edit/delete only mutates the local store; unlike drag reorder,
+ // these operations never call SAVE_CONFIG. Keep the native UI and persistence
+ // transport, but explicitly save the changed navigation after Vue's store tick.
+ const save='queueMicrotask(()=>import("./save_config-C9LmUyD5.js").then(api=>api.SAVE_CONFIG("navConfig",true)).catch(()=>alert("分组保存失败，请手动保存后重试")))';
+ for(const [before,after] of [
+  ['Ze.name="常用",delete Ze.id}function ra','Ze.name="常用",delete Ze.id;'+save+'}function ra'],
+  ['.then(()=>{Fe.value.splice(ta,1),a.id===H.value',
+   '.then(()=>{const index=Fe.value.findIndex(group=>group.id===a.id);if(index<0||Fe.value[index]!==a)return;if(Fe.value.length<2)return void o("至少预留一个分组");Fe.value.splice(index,1),a.id===H.value'],
+  ['a.id===H.value&&R(Fe.value[0].id)})','a.id===H.value&&R(Fe.value[0].id);'+save+'}).catch(error=>{if(error!=="cancel"&&error!=="close")alert("分组删除未完成，请刷新核对后重试")})'],
+ ]){if(source.split(before).length!==2)throw Error('ITAB_GROUPS_SEAM_CHANGED');source=source.replace(before,after);}
+ return Buffer.from(source);
+}
