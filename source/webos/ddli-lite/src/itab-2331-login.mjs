@@ -18,7 +18,8 @@ export function adaptItabLoginModule(bytes) {
   source = once(source, 'placeholder:"请输入手机号或邮箱"', 'placeholder:"请输入用户名"');
   source = once(source, 'maxlength:"20"', 'maxlength:"72"');
   source = source.replaceAll('请输入6-18位密码','请输入密码');
-  source = once(source, '欢迎登录您的iTab', '欢迎登录 DDLI Tab');
+  source = once(source, '欢迎登录您的iTab', '欢迎登录 DTab');
+  source = once(source, '"register"==e.type?"欢迎注册iTab":"忘记密码"', '"register"==e.type?"欢迎注册 DTab":"忘记密码"');
   // Keep the existing password form; do not mount unrelated account providers.
   source = once(source, 'x(t(Te,{onLoginThird:_},null,512),[[w,"login"==l.value]])', 'v("",!0)');
   source = once(source, 'ye={class:"ar",style:{margin:"-15px 0 10px 0"}}', 'ye={class:"ar",style:{margin:"0 0 12px 0"}}');

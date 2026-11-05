@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "origin": "iTab public WEB guest default templates",
+  "origin": "DTab public WEB guest default templates",
   "version": "2.3.13",
   "sourceRequest": "/itab/defaultNavConfig?lang=cn&type=add",
   "navConfig": [
@@ -170,7 +170,7 @@
               "id": "-GlRzTMT11",
               "url": "https://itab.link",
               "type": "icon",
-              "name": "iTab新标签页",
+              "name": "DTab新标签页",
               "src": "https://files.itab.link/icons/itab.svg",
               "backgroundColor": "#1581ff",
               "view": 1,
@@ -353,7 +353,7 @@
           "id": "guide-1",
           "url": "itab://guide",
           "type": "icon",
-          "name": "iTab新手引导",
+          "name": "DTab新手引导",
           "src": "https://files.itab.link/icons/guide.svg",
           "backgroundColor": "#febc04",
           "size": "1x1",

@@ -61,7 +61,7 @@ export async function mergeInitialApps(local, remote) {
   const keep = []
   for (const row of cached.notes) {
     let unmodified = false
-    if (row.id === '1' && row.title === 'iTab操作小技巧' && !row.fixed &&
+    if (row.id === '1' && (row.title === 'iTab操作小技巧' || row.title === 'DTab操作小技巧') && !row.fixed &&
         row.ct === 1634357234543 && row.ut === 1634357234543) {
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(row.content))
       unmodified = [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') ===

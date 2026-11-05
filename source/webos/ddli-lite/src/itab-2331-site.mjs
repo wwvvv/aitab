@@ -15,6 +15,9 @@ export function adaptItabSiteModule(path,bytes){
   // Weather data is licensed CC BY 4.0 and must be credited where users can see it.
   source=once(source,'免责声明</a>','免责声明</a><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" data-v-52d0bc7d> 🌤 天气数据 Open-Meteo </a>');
   source=once(source,'href="https://itab.link/about/about.html"','href="/dtab/site/contact"');
+  source=once(source,'"❤️ 给iTab一个好评"','"❤️ 给DTab一个好评"');
+  source=source.replaceAll('iTab致力于','DTab致力于').replaceAll('与此同时，iTab若要','与此同时，DTab若要').replaceAll('如果iTab对您有价值','如果DTab对您有价值');
+  source=once(source,'alt="itab"','alt="dtab"');
  }else if(path.includes('/openFeedback-')){
   // Existing feedback slots now use the site's contact link, with no identity handoff.
   source='function n(){return "/dtab/site/contact"}function r(){window.open(n(),"_blank","noopener,noreferrer")}export{n as b,r as o};';

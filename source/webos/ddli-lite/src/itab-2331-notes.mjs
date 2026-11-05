@@ -95,6 +95,7 @@ export function adaptItabNotesStore(bytes){
  if(createHash('sha256').update(bytes).digest('hex')!=='5569c4c0fa429bf058295dc3f6cb402e24098e5b9674a8ebcd840c1c96e5f624')throw Error('ITAB_NOTES_MODULE_CHANGED');
  let source=bytes.toString();
  const replacements=[
+  ['title:"iTab操作小技巧"','title:"DTab操作小技巧"'],
   ['function dt(t,e,{keepLut:n=!0}={}){if(!e)return;if(e.deleted)return void ct(t);const i=ut(t);',
    'function dt(t,e,{keepLut:n=!0}={}){if(!e)return;const i=ut(t);if(i&&Number(e.version)<Number(i.version))return;if(i?.is_dirty&&Number(i.clientSeq)>Number(e.clientSeq)){if(Number(e.version)>Number(i.version))i.version=Number(e.version);return}if(e.deleted)return void ct(t);'],
   ['applyPushResult:function(t){if(!t)return;const{status:e,id:n,note:i,replica:o}=t;',

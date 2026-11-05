@@ -10,6 +10,19 @@ export async function loadItab2331Defaults(directory){
  const begin=store.indexOf(',p={lang:'),end=store.indexOf(',m=Object.freeze',begin);
  if(!nav.startsWith('const i=')||!nav.trim().endsWith(';export{i as default};')||begin<0||end<begin)throw Error('ITAB_DEFAULTS_SEAM_CHANGED');
  const evaluate=text=>JSON.parse(JSON.stringify(vm.runInNewContext('('+text+')',Object.create(null),{timeout:100,contextCodeGeneration:{strings:false,wasm:false}})));
- const result={schemaVersion:1,navConfig:evaluate(nav.slice(8,nav.indexOf(';export{i as default};'))),baseConfig:evaluate(store.slice(begin+3,end)),unionConfig:[],createdBy:'iTab 2.3.31 bundled defaults'};
+ const rawNav=evaluate(nav.slice(8,nav.indexOf(';export{i as default};')));
+ for(const group of (rawNav||[])){
+  for(const item of (group.children||[])){
+   if(item.name==='iTab新标签页')item.name='DTab新标签页';
+   if(item.name==='iTab新手引导')item.name='DTab新手引导';
+   if(Array.isArray(item.children)){
+    for(const sub of item.children){
+     if(sub.name==='iTab新标签页')sub.name='DTab新标签页';
+     if(sub.name==='iTab新手引导')sub.name='DTab新手引导';
+    }
+   }
+  }
+ }
+ const result={schemaVersion:1,navConfig:rawNav,baseConfig:evaluate(store.slice(begin+3,end)),unionConfig:[],createdBy:'iTab 2.3.31 bundled defaults'};
  if(!validDesktop(result))throw Error('ITAB_DEFAULTS_INVALID');return result;
 }
