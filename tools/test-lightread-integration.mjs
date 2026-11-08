@@ -16,7 +16,7 @@ try{
  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.locator('.notes-icon').first().waitFor();
  const guide=page.getByRole('dialog').filter({hasText:'新增全局快捷搜索'});if(await guide.count())await guide.locator('div.absolute.top-3.right-3.cursor-pointer').click();
  await page.evaluate(async()=>{const {a3}=await import('/chunks/stocksCache-Bg9B71aN.js');a3.setDialogIcon();});
- const add=page.getByRole('dialog').filter({hasText:'小组件'});await add.getByRole('button',{name:'添加',exact:true}).first().click();await add.locator('[title="关闭"]').click();
+ const add=page.getByRole('dialog').filter({hasText:'小组件'});await add.getByText('效率',{exact:true}).click();await add.getByRole('button',{name:'添加',exact:true}).first().click();await add.locator('[title="关闭"]').click();
  const card=page.locator('#app-main .ddli-reader-card').first();await card.waitFor();await card.click();
  const frameElement=page.locator('.d-dialog iframe.ddli-lightread-frame');await frameElement.waitFor();const frame=await frameElement.contentFrame();
  await frame.locator('input[type=file][multiple]').first().waitFor({state:'attached',timeout:20000});

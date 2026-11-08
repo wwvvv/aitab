@@ -77,17 +77,31 @@ export function installDDLI(pinia: Pinia) {
   const publish=()=>{
     if(!library.loaded||switching)return
     const scope=ddliIdentity.value?.scope||'guest'
-    const book=[...library.books].sort((a,b)=>(b.lastReadAt||0)-(a.lastReadAt||0))[0]
-    const summary=book?{scope,id:book.id,title:book.title,progress:book.progress||0,lastReadAt:book.lastReadAt||0,localOnly:book.noSync===true,count:library.books.length}:{scope,count:0}
+    const sorted=[...library.books].sort((a,b)=>(b.lastReadAt||0)-(a.lastReadAt||0))
+    const book=sorted[0]
+    const recentBooks=sorted.slice(0,3).map(b=>({
+      id:b.id,title:b.title,author:b.author||'',format:b.format,
+      progress:b.progress||0,lastReadAt:b.lastReadAt||0
+    }))
+    const summary=book?{
+      scope,id:book.id,title:book.title,author:book.author||'',format:book.format,
+      progress:book.progress||0,lastReadAt:book.lastReadAt||0,readingSeconds:book.readingSeconds||0,
+      localOnly:book.noSync===true,count:library.books.length,recentBooks
+    }:{scope,count:0,recentBooks:[]}
     try{localStorage.setItem(SUMMARY_KEY+':'+scope,JSON.stringify(summary))}catch{}
     if(window.parent!==window)window.parent.postMessage({type:'ddli-lightread-summary',summary},location.origin)
   }
-  watch(()=>[library.loaded,...library.books.map(b=>[b.id,b.title,b.progress,b.lastReadAt])],publish,{deep:true})
-  const resume=new URL(location.href).searchParams.get('resume')==='1'
+  watch(()=>[library.loaded,...library.books.map(b=>[b.id,b.title,b.author,b.format,b.progress,b.lastReadAt,b.readingSeconds])],publish,{deep:true})
+  const params=new URL(location.href).searchParams
+  const resume=params.get('resume')==='1'
+  const targetBookId=params.get('bookId')||''
   // Direct book/PWA links need the same library state as the desktop card.
   router.isReady().then(async()=>{
     await library.refresh()
-    const book=[...library.books].filter(b=>b.lastReadAt).sort((a,b)=>(b.lastReadAt||0)-(a.lastReadAt||0))[0]
-    if(resume&&book&&router.currentRoute.value.path==='/library')await router.replace((book.format==='pdf'?'/read-paper/':book.format==='djvu'?'/read-djvu/':'/read/')+book.id)
+    const target=targetBookId?library.books.find(b=>b.id===targetBookId):null
+    const book=target||([...library.books].filter(b=>b.lastReadAt).sort((a,b)=>(b.lastReadAt||0)-(a.lastReadAt||0))[0])
+    if((target||(resume&&book))&&book&&router.currentRoute.value.path==='/library'){
+      await router.replace((book.format==='pdf'?'/read-paper/':book.format==='djvu'?'/read-djvu/':'/read/')+book.id)
+    }
   }).catch(error=>{if(error.code!=='DDLI_IDENTITY_CHANGED')toast(error.message,'error')})
 }

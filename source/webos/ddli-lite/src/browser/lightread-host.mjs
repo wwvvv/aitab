@@ -2,6 +2,17 @@
 export const LIGHTREAD_URL='/lightread/';
 export const LIGHTREAD_THEME_KEY='ddli-lightread-theme-v1';
 export const LIGHTREAD_SUMMARY_KEY='ddli-lightread-summary-v2';
+export const LIGHTREAD_TARGET_KEY='ddli-lightread-target-v1';
+export function formatRelativeReadTime(ts){
+ if(!ts||!Number.isFinite(ts)||ts<=0)return '';
+ const diff=Math.max(0,Date.now()-ts),min=Math.floor(diff/60000);
+ if(min<1)return '刚刚';
+ if(min<60)return min+'分钟前';
+ const hr=Math.floor(min/60);
+ if(hr<24)return hr+'小时前';
+ const day=Math.floor(hr/24);
+ return day<30?day+'天前':'较早前';
+}
 export const mobileReader=()=>matchMedia('(max-width: 720px)').matches;
 export function captureLightReadTheme(element=document.documentElement){
  const cs=getComputedStyle(element),root=getComputedStyle(document.documentElement),read=(...names)=>names.map(n=>cs.getPropertyValue(n).trim()||root.getPropertyValue(n).trim()).find(Boolean)||'';
@@ -33,5 +44,15 @@ export async function lightReadSummary(){
  const check=await fetch('/dtab/auth/session',{credentials:'same-origin',cache:'no-store'});
  if(!check.ok||(await check.json()).data?.user?.userId!==scope)return null;
  if(cached?.localOnly&&cached.lastReadAt>(book?.lastReadAt?Date.parse(book.lastReadAt):0))return cached;
- return book?{scope,id:book.id,title:book.title,progress:book.progress?.lightread?.progress??book.progress?.percentage??0,count:books.length}:null;
+ const recentBooks=books.slice(0,3).map(b=>({
+  id:b.id,title:b.title,author:b.author||'',format:b.format||'txt',
+  progress:b.progress?.lightread?.progress??b.progress?.percentage??0,
+  lastReadAt:b.lastReadAt?Date.parse(b.lastReadAt):0
+ }));
+ return book?{
+  scope,id:book.id,title:book.title,author:book.author||'',format:book.format||'txt',
+  progress:book.progress?.lightread?.progress??book.progress?.percentage??0,
+  lastReadAt:book.lastReadAt?Date.parse(book.lastReadAt):0,
+  count:books.length,recentBooks
+ }:null;
 }
