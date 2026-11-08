@@ -1,0 +1,9 @@
+# Reuse the locally built Node 24 DDLI image; no Docker Hub pull is required.
+FROM ddlitab-history2331-web:local
+WORKDIR /app
+COPY webos ./webos
+COPY vendor/itab-2.3.31 ./vendor/itab-2.3.31
+COPY container/reader-entry.mjs ./container/reader-entry.mjs
+USER node
+EXPOSE 18139
+CMD ["node","/app/container/reader-entry.mjs"]

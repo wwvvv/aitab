@@ -9,6 +9,7 @@ const sources=[
  'src/https-proxy.mjs',
  'src/service-auth.mjs',
  'src/cloud-routes.mjs',
+ 'src/reader-contract.mjs',
  'src/component-transport.mjs'
 ]
 export async function assembleHttpsProbe({output}={}){

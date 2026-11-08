@@ -50,7 +50,7 @@ test('the existing CLI builds an importable minimal probe without copying enviro
  assert.deepEqual(names,[
   'cloud-functions/check.js','edgeone.json','package.json','public/index.html',
   'scripts/cloud-api-probe.mjs','src/cloud-routes.mjs','src/component-transport.mjs',
-  'src/https-proxy.mjs','src/service-auth.mjs'
+  'src/https-proxy.mjs','src/reader-contract.mjs','src/service-auth.mjs'
  ])
  for(const name of names){
   const text=await fs.readFile(path.join(output,name),'utf8')

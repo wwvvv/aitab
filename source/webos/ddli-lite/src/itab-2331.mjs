@@ -1,3 +1,4 @@
+import {readerRegistryPaths,adaptReaderRegistry} from './itab-2331-reader.mjs';
 import {notesSyncModulePath,adaptItabNotesSync} from './itab-2331-notes-sync.mjs';
 import {websitePanelModulePath,adaptItabWebsitePanel} from './itab-2331-websites.mjs';
 import {wallpaperPanelModulePath,adaptItabWallpaperPanel} from './itab-2331-wallpapers.mjs';
@@ -22,7 +23,7 @@ import {identityModulePath,adaptItabIdentityModule} from './itab-2331-identity.m
 import { loginModulePath, adaptItabLoginModule } from './itab-2331-login.mjs';
 import { requestModulePath, adaptItabRequestModule } from './itab-2331-request.mjs';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.wav':'audio/wav' };
+const types = { '.txt':'text/plain; charset=utf-8', '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.wav':'audio/wav' };
 function requireValid(ok) { if (!ok) throw Error('ITAB_2331_INPUT_REJECTED'); }
 async function list(root, prefix = '') {
   const result = [];
@@ -78,6 +79,18 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(notesContentModulePath,adaptItabNotesContent(assets.get(notesContentModulePath)));
   assets.set(identityModulePath,adaptItabIdentityModule(assets.get(identityModulePath)));
   assets.set(loginModulePath, adaptItabLoginModule(assets.get(loginModulePath)));
+  for(const name of readerRegistryPaths)assets.set(name,adaptReaderRegistry(name,assets.get(name)));
+  for(const name of ['reader-card.mjs','reader-dialog.mjs','reader-content.mjs','lightread-host.mjs','lightread-content.mjs'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
+  for(const name of ['index.html','reader-page.mjs'])assets.set('/__ddli/reader/'+name,await readFile(new URL('./browser/reader/'+name,import.meta.url)));
+  for(const name of ['reader-api.mjs','reader-text.mjs','reader-guest.mjs'])assets.set('/__ddli/reader/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
+  assets.set('/__ddli/reader-contract.mjs',await readFile(new URL('./reader-contract.mjs',import.meta.url)));
+  const readerVendor=JSON.parse(await readFile(new URL('../vendor/reader/provenance.json',import.meta.url),'utf8'));
+  for(const entry of readerVendor.files){
+    requireValid(/^[A-Za-z0-9._-]+$/.test(entry.file));
+    const bytes=await readFile(new URL('../vendor/reader/'+entry.file,import.meta.url));
+    requireValid(bytes.length===entry.bytes&&hash(bytes)===entry.sha256);
+    assets.set('/__ddli/reader/vendor/'+entry.file,bytes);
+  }
   for (const name of ['session-client.mjs','native-bridge.mjs','web-compat.js','personal-cache.mjs','startup.mjs','registration.mjs','identity-guard.mjs','save-scheduler.mjs','desktop-reset.mjs','history-controller.mjs','history-ui.mjs']) assets.set('/__ddli/' + name, await readFile(new URL('./browser/' + name, import.meta.url)));
   for (const name of ['/newtab.html','/index.html','/app.html']) {
     if (!assets.has(name)) continue;

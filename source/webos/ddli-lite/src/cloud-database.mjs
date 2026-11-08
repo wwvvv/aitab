@@ -18,12 +18,13 @@ export const DATABASE_MIGRATIONS = Object.freeze([
   {version:7, file:'migrations/007-website-categories.sql'},
   {version:8, file:'migrations/008-site-basics.sql'},
   {version:9, file:'migrations/009-public-wallpapers.sql'},
-  {version:10, file:'migrations/010-public-widgets.sql'}
+  {version:10, file:'migrations/010-public-widgets.sql'},
+  {version:11, file:'migrations/011-reader.sql'}
 ].map(Object.freeze))
 export const DATABASE_TABLES = Object.freeze([
   'members','sessions','login_buckets','documents','schema_version','administrators',
   'site_settings','notes_state','notes_v2','notes_receipts','history_snapshots',
-  'history_receipts','public_websites','public_wallpapers','public_widgets'
+  'history_receipts','public_websites','public_wallpapers','public_widgets','reader_books'
 ])
 const grant = (table, privileges, columnPrivileges = {}) => Object.freeze({
   table, privileges:Object.freeze(privileges), columnPrivileges:Object.freeze(
@@ -45,6 +46,7 @@ export const RUNTIME_PRIVILEGES = Object.freeze([
   grant('public_websites',['SELECT','INSERT','UPDATE']),
   grant('public_wallpapers',['SELECT','INSERT','UPDATE']),
   grant('public_widgets',['SELECT','INSERT','UPDATE']),
+  grant('reader_books',['SELECT','INSERT','UPDATE','DELETE']),
   grant(MIGRATION_TABLE,['SELECT'])
 ])
 const fail = code => { throw Object.assign(new Error(code), {code}) }

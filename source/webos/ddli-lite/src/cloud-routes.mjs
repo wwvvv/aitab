@@ -1,3 +1,4 @@
+import {readerRoute,READER_UPLOAD_LIMIT} from './reader-contract.mjs'
 // Shared, dependency-free transport allowlist. Runtime handlers still enforce auth,
 // CSRF, query schemas and application validation; this module never selects a host.
 export const JSON_RESPONSE_LIMIT=1024*1024
@@ -45,7 +46,7 @@ export function componentRoute(path){
   return componentFile.test(path)?{methods:['GET'],multipart:false,file:true}:undefined
 }
 export function transportMethods(path){
-  return apiMethods.get(path)||
+  return apiMethods.get(path)||readerRoute(path)?.methods||
     (/^\/dtab\/admin\/users\/[A-Za-z0-9_-]{1,120}\/(disabled|password)$/.test(path)?['PUT']:undefined)||
     (/^\/dtab\/admin\/(websites|wallpapers)\/[A-Za-z0-9-]{1,40}$/.test(path)?['PUT']:undefined)||
     (/^\/dtab\/admin\/widgets\/[a-f0-9]{24}$/.test(path)?['PUT']:undefined)||
@@ -58,6 +59,9 @@ export function canonicalTransportPath(value){
   return raw.startsWith('/')&&!raw.startsWith('//')&&!/[%\\\x00-\x20\x7f]/.test(raw)&&!raw.split('/').some(x=>x==='.'||x==='..')
 }
 export function requestBodyLimit(path,headers){
+  if(path==='/dtab/reader/books')return READER_UPLOAD_LIMIT
+  if(readerRoute(path)?.action==='progress')return 8192
+  if(readerRoute(path)?.action==='lightread')return 16384
   if(path==='/stat/updateSearchEngien')return 1024
   if(/^\/dtab\/history\/(list|create|preview|restore|receipt)$/.test(path))return 16384
   if(['/dtab/notes/sync','/dtab/notes/push'].includes(path))return 3000000
@@ -66,6 +70,6 @@ export function requestBodyLimit(path,headers){
 }
 export function responseBodyLimit(path,response){
   if(path==='/dtab/notes/sync')return 4*1024*1024
-  return (componentRoute(path)?.file||backupFile.test(path))&&response.ok&&!/\bjson\b/i.test(response.headers.get('content-type')||'')
+  return (componentRoute(path)?.file||backupFile.test(path)||readerRoute(path)?.action==='file')&&response.ok&&!/\bjson\b/i.test(response.headers.get('content-type')||'')
     ?FILE_RESPONSE_LIMIT:JSON_RESPONSE_LIMIT
 }

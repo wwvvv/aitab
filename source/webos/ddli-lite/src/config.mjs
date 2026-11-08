@@ -62,10 +62,12 @@ export function buildConfig(environment) {
   if (!user || !password || !host || !/^ddli_lite_[a-z0-9_]{1,48}$/.test(name) ||
       [host, user, password, name].some(value => /[\u0000-\u001f\u007f]/.test(value))) fail('LITE_DATABASE_INVALID')
   const historyContainer = env.DDLI_LITE_CONTAINER === 'history'
-  const container = env.DDLI_LITE_CONTAINER === '1' || historyContainer
+  const readerContainer = env.DDLI_LITE_CONTAINER === 'reader'
+  const container = env.DDLI_LITE_CONTAINER === '1' || historyContainer || readerContainer
   if (env.DDLI_LITE_CONTAINER !== undefined && !container) fail('LITE_CONTAINER_FLAG_INVALID')
-  if (container && (mode !== 'local' || host !== 'ddlitab-db' ||
-      (historyContainer ? !/^ddli_lite_historyui_[0-9]+_[a-f0-9]{6}$/.test(name) || origin.origin !== 'http://127.0.0.1:18149' : name !== 'ddli_lite_2331'))) fail('LITE_CONTAINER_DATABASE_INVALID')
+  if (container && (mode !== 'local' ||
+      (readerContainer ? host !== '127.0.0.1' || Number(database.port || 5432) !== 5432 || name !== 'ddli_lite_reader_preview' || origin.origin !== 'http://127.0.0.1:18139' :
+      host !== 'ddlitab-db' || (historyContainer ? !/^ddli_lite_historyui_[0-9]+_[a-f0-9]{6}$/.test(name) || origin.origin !== 'http://127.0.0.1:18149' : name !== 'ddli_lite_2331')))) fail('LITE_CONTAINER_DATABASE_INVALID')
   if (mode === 'local' && !container && !isLoopback(host)) fail('LITE_LOCAL_DATABASE_REQUIRED')
   if (mode === 'makers' && isLoopback(host)) fail('LITE_EXTERNAL_DATABASE_REQUIRED')
   if (mode === 'api' && !isLoopback(host)) fail('LITE_API_LOOPBACK_DATABASE_REQUIRED')

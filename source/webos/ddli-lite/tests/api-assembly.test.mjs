@@ -32,7 +32,7 @@ test('CLI assembles current API and independent engine without historical manife
   const parent = await fresh(), output = path.join(parent, 'assembly')
   execFileSync(process.execPath, [path.join(root, 'webos/ddli-lite/scripts/assemble-vps-api.mjs'), output])
   const manifest = JSON.parse(await readFile(path.join(output, 'assembly-manifest.json')))
-  for (const name of ['runtime.mjs', 'component-handler.mjs', 'component-transport.mjs', 'pdf-worker.mjs'])
+  for (const name of ['runtime.mjs', 'component-handler.mjs', 'component-transport.mjs', 'pdf-worker.mjs', 'reader.mjs', 'reader-handler.mjs', 'reader-contract.mjs'])
     assert.ok(manifest.files.some(f => f.path === 'webos/ddli-lite/src/' + name))
   assert.deepEqual((await readdir(path.join(output, 'webos/ddli-lite/tools/pdf-engine'))).sort(),
     ['README.md', 'engine.mjs', 'ocr-models.mjs', 'ocr.mjs', 'package-lock.json', 'package.json', 'worker.mjs'])
@@ -50,7 +50,7 @@ test('CLI assembles current API and independent engine without historical manife
   assert.equal(pkg.scripts.database,'node tools/cloud-database.mjs')
   assert.equal(pkg.scripts.catalog,'node tools/cloud-catalog.mjs')
   assert.match(await readFile(path.join(output,'tools/cloud-database.mjs'),'utf8'),/\.\.\/webos\/ddli-lite\/src\/cloud-database\.mjs/)
-  assert.equal((await loadDatabaseMigrations({root:path.join(output,'webos/ddli-lite')})).length,9)
+  assert.equal((await loadDatabaseMigrations({root:path.join(output,'webos/ddli-lite')})).length,10)
   for(const name of ['deployment-config','cloud-database','legacy-v2-schema','cloud-catalog','cloud-routes','admin-backups'])
     assert.ok(manifest.files.some(file=>file.path==='webos/ddli-lite/src/'+name+'.mjs'))
   for(const name of ['ddli-api.service','ddli-backup.service','ddli-backup.timer','Caddyfile'])

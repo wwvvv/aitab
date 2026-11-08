@@ -1,3 +1,5 @@
+import {createReader} from './reader.mjs'
+import {createReaderHandler} from './reader-handler.mjs'
 import {createSiteTemplate} from './site-template.mjs'
 import {createAdmin} from './admin.mjs'
 import {createAdminHandler} from './admin-handler.mjs'
@@ -65,6 +67,7 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
       origin: config.origin, csrfSecret: config.csrfSecret, cookieName, initialDesktop: template.desktop, allowLocal: config.mode === 'local' })
     const componentHandler = createComponentHandler({ auth, origin: config.origin,
       csrfSecret: config.csrfSecret, cookieName, allowLocal: config.mode === 'local' })
+    const readerHandler = createReaderHandler({reader:createReader({pool}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'})
     let closed = false, closing
     const route = request => {
         const path = new URL(request.url).pathname
@@ -74,6 +77,7 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
         if (path.startsWith('/dtab/admin/')) return adminHandler(request)
         if (notesHandler && path.startsWith('/dtab/notes/')) return notesHandler(request)
         if (path.startsWith('/dtab/history/')) return historyHandler ? historyHandler(request) : unavailable()
+        if (path.startsWith('/dtab/reader/')) return readerHandler(request)
         if (path.startsWith('/dtab/components/')) return componentHandler(request)
         return path.startsWith('/dtab/auth/') ? authHandler(request) : documentHandler(request)
     }

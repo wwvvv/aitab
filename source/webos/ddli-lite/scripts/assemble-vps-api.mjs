@@ -19,7 +19,7 @@ export const apiSources = Object.freeze([
   ...['runtime', 'config', 'deployment-config', 'cloud-database', 'legacy-v2-schema', 'cloud-catalog', 'cloud-routes', 'admin-backups', 'auth', 'auth-handler', 'handler', 'documents', 'public',
     'template', 'site-template', 'site-settings', 'admin', 'admin-handler', 'websites', 'website-contract', 'wallpapers', 'wallpaper-contract', 'widgets', 'widget-contract', 'itab-icons', 'weather', 'degrade', 'native', 'api-server', 'service-auth', 'https-proxy',
     'component-transport', 'component-handler', 'pdf-worker', 'notes-v2', 'notes-v2-state',
-    'history', 'history-handler', 'history-protocol', 'history-notes',
+    'history', 'history-handler', 'history-protocol', 'history-notes', 'reader', 'reader-handler', 'reader-contract',
     'notes-v2-protocol', 'notes-v2-page', 'notes-v2-merge', 'notes-v2-handler'].map(n => lite + 'src/' + n + '.mjs'),
   ...['native.mjs', 'handler.mjs', 'provenance.json',
     ...Object.keys(publicSourcePins).filter(n => n !== 'bridge.mjs')].map(n => lite + 'src/public-native/' + n),
@@ -28,7 +28,7 @@ export const apiSources = Object.freeze([
   'webos/itab-probe/native-apps-contract.mjs', 'webos/ddli-makers/native-response.mjs',
   ...['serve-vps-api.mjs','check-remote-pg.mjs','remote-pg-check.mjs'].map(n=>lite+'scripts/'+n), 'webos/itab-probe/native-defaults.json',
   lite + 'schema.sql',
-  ...['003-admin.sql','004-notes-v2.sql','005-history.sql','006-public-websites.sql','007-website-categories.sql','008-site-basics.sql','009-public-wallpapers.sql','010-public-widgets.sql'].map(n=>lite+'migrations/'+n),
+  ...['003-admin.sql','004-notes-v2.sql','005-history.sql','006-public-websites.sql','007-website-categories.sql','008-site-basics.sql','009-public-wallpapers.sql','010-public-widgets.sql','011-reader.sql'].map(n=>lite+'migrations/'+n),
   ...['api.config.example.json','makers.config.example.json','backup.config.example.json','ddli-api.service','ddli-backup.service','ddli-backup.timer','Caddyfile','provision-remote-pg18.sh'].map(n=>lite+'deploy/'+n),
   ...['engine.mjs', 'worker.mjs', 'ocr.mjs', 'ocr-models.mjs', 'package.json', 'package-lock.json', 'README.md'].map(n => engine + n),
 ])

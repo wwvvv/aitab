@@ -20,6 +20,7 @@ const sources = [
   'webos/ddli-lite/src/website-contract.mjs',
   'webos/ddli-lite/src/wallpaper-contract.mjs',
   'webos/ddli-lite/src/widget-contract.mjs',
+  'webos/ddli-lite/src/reader-contract.mjs',
   ...['native.mjs','handler.mjs','provenance.json',...Object.keys(publicSourcePins).filter(x=>x!=='bridge.mjs')].map(x=>'webos/ddli-lite/src/public-native/'+x),
   ...['makers-handler.mjs','https-proxy.mjs','component-transport.mjs','service-auth.mjs','cloud-routes.mjs','template.mjs'].map(x=>'webos/ddli-lite/src/'+x),
   'webos/ddli-api/src/lib/contracts.mjs','webos/itab-probe/native-apps-contract.mjs',

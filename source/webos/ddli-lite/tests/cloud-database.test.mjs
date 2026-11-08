@@ -55,14 +55,14 @@ function fakePool({initialized=false,legacy=false,rows=[],admin=false,usernameEx
     get state(){return state},get released(){return released},get ended(){return ended}}
 }
 
-test('the complete base and eight migration files form a contiguous, transactional bundle',()=>{
-  assert.deepEqual(migrations.map(m=>m.version),[2,3,4,5,6,7,8,9,10])
-  assert.equal(DATABASE_TABLES.length,15)
+test('the complete base and nine migration files form a contiguous, transactional bundle',()=>{
+  assert.deepEqual(migrations.map(m=>m.version),[2,3,4,5,6,7,8,9,10,11])
+  assert.equal(DATABASE_TABLES.length,16)
   for (const migration of migrations) {
     assert.match(migration.sha256,/^[a-f0-9]{64}$/)
     assert.doesNotMatch(migration.sql,/^\s*(BEGIN|COMMIT);/im)
   }
-  assert.equal(DATABASE_MIGRATIONS.at(-1).file,'migrations/010-public-widgets.sql')
+  assert.equal(DATABASE_MIGRATIONS.at(-1).file,'migrations/011-reader.sql')
 })
 test('checksums are portable across CRLF and LF; transaction control cannot escape the caller',()=>{
   const input={version:2,file:'schema.sql',text:'-- header\nBEGIN;\nSELECT 1;\nCOMMIT;\n'}
@@ -75,20 +75,20 @@ test('planning only advances a validated prefix and detects edited, unknown, dup
   const applied=history()
   const plan=planDatabaseMigrations(migrations,applied.slice(0,3))
   assert.deepEqual(plan.alreadyApplied,[2,3,4])
-  assert.deepEqual(plan.pending.map(x=>x.version),[5,6,7,8,9,10])
+  assert.deepEqual(plan.pending.map(x=>x.version),[5,6,7,8,9,10,11])
   assert.equal(planDatabaseMigrations(migrations,applied).pending.length,0)
   assert.throws(()=>planDatabaseMigrations(migrations,[{...applied[0],sha256:'f'.repeat(64)}]),{code:'DB_MIGRATION_CHECKSUM_MISMATCH'})
-  for (const invalid of [applied.slice(1),[applied[0],applied[0]],[...applied,{version:11}]]) {
+  for (const invalid of [applied.slice(1),[applied[0],applied[0]],[...applied,{version:12}]]) {
     assert.throws(()=>planDatabaseMigrations(migrations,invalid),{code:'DB_MIGRATION_HISTORY_INVALID'})
   }
 })
 test('a fresh migration commits all versions together; replay executes no schema migration SQL',async()=>{
   const pool=fakePool()
-  assert.deepEqual(await migrateDatabase(options(pool)),{applied:[2,3,4,5,6,7,8,9,10],alreadyApplied:[]})
-  assert.equal(pool.state.rows.length,9)
+  assert.deepEqual(await migrateDatabase(options(pool)),{applied:[2,3,4,5,6,7,8,9,10,11],alreadyApplied:[]})
+  assert.equal(pool.state.rows.length,10)
   assert.equal(pool.queries.filter(q=>q.sql.includes('pg_advisory_xact_lock')).length,1)
   const before=pool.queries.length
-  assert.deepEqual(await migrateDatabase(options(pool)),{applied:[],alreadyApplied:[2,3,4,5,6,7,8,9,10]})
+  assert.deepEqual(await migrateDatabase(options(pool)),{applied:[],alreadyApplied:[2,3,4,5,6,7,8,9,10,11]})
   assert.equal(pool.queries.slice(before).some(q=>migrations.some(m=>q.sql===m.sql)),false)
   assert.equal(pool.released,2)
 })
@@ -136,7 +136,7 @@ test('status is read only and reports pending versions without creating anything
   const pool=fakePool()
   const status=await getDatabaseStatus(options(pool))
   assert.equal(status.ready,false)
-  assert.equal(status.pending.length,9)
+  assert.equal(status.pending.length,10)
   assert.match(pool.queries[0].sql,/READ ONLY/)
   assert.equal(pool.queries.some(q=>/^(CREATE|INSERT|UPDATE|GRANT|REVOKE)/.test(q.sql)),false)
 })
@@ -217,7 +217,7 @@ test('CLI reads a private configuration file and --help never creates a connecti
       Pool:TestPool,stdout:x=>out.push(x),stderr:x=>errors.push(x),env:{}
     }),0)
     assert.equal(pool.ended,1)
-    assert.equal(JSON.parse(out[0]).pending.length,9)
+    assert.equal(JSON.parse(out[0]).pending.length,10)
     assert.equal(out.join('').includes('synthetic-test-secret'),false)
     if(process.platform!=='win32') {
       await chmod(file,0o644)
@@ -275,15 +275,15 @@ test('ordinary migrate/status still refuse unmanaged schemas and never silently 
 test('explicit adoption records the verified baseline without replaying base DDL and commits later migrations',async()=>{
   const pool=fakePool({legacy:true})
   const result=await adoptLegacyV2Database(options(pool))
-  assert.deepEqual(result.applied,[3,4,5,6,7,8,9,10])
+  assert.deepEqual(result.applied,[3,4,5,6,7,8,9,10,11])
   assert.deepEqual(result.adopted,[2])
   assert.deepEqual(result.alreadyApplied,[])
   assert.equal(result.baseline.schemaSha256,LEGACY_V2_CATALOG_SHA256)
   assert.equal(pool.queries.some(q=>q.sql===migrations[0].sql),false)
   assert.equal(pool.queries.filter(q=>q.sql.startsWith('LOCK TABLE ')).length,1)
-  assert.equal(pool.state.rows.length,9)
+  assert.equal(pool.state.rows.length,10)
   assert.equal(pool.queries.at(-1).sql,'COMMIT')
-  assert.deepEqual(await migrateDatabase(options(pool)),{applied:[],alreadyApplied:[2,3,4,5,6,7,8,9,10]})
+  assert.deepEqual(await migrateDatabase(options(pool)),{applied:[],alreadyApplied:[2,3,4,5,6,7,8,9,10,11]})
 })
 test('explicit adoption refuses fresh or already managed databases',async()=>{
   for(const pool of [fakePool(),fakePool({initialized:true,rows:history()})]){
