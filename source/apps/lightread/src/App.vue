@@ -174,16 +174,24 @@ const settingsNav = { path: '/settings', labelKey: 'nav.settings', icon: 'M9 3h6
   <div class="shell" :class="{ immersive }">
     <aside v-if="!immersive" class="sidebar">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="30" height="30">
+        <svg viewBox="0 0 512 512" width="30" height="30">
           <defs>
-            <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82FF" /><stop offset="1" stop-color="#0F4FE3" /></linearGradient>
+            <clipPath id="sidebar-logo-clip"><rect width="512" height="512" rx="112" /></clipPath>
+            <linearGradient id="sidebar-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#3B82F6" />
+              <stop offset="45%" stop-color="#1D4ED8" />
+              <stop offset="100%" stop-color="#0F172A" />
+            </linearGradient>
           </defs>
-          <rect width="48" height="48" rx="11" fill="url(#logo-bg)" />
-          <g transform="translate(24 25.6) scale(1.5) translate(-12 -12.4)">
-            <path d="M11.25 6.2C9.3 4.9 6.6 4.4 3 4.6v13.9c3.5-.2 6.2.3 8.25 1.6z" fill="#fff" />
-            <path d="M12.75 6.2c1.95-1.3 4.65-1.8 8.25-1.6v13.9c-3.5-.2-6.2.3-8.25 1.6z" fill="#fff" fill-opacity=".78" />
+          <g clip-path="url(#sidebar-logo-clip)">
+            <rect width="512" height="512" fill="url(#sidebar-logo-bg)" />
+            <path d="M112 340 C170 324 220 334 256 360 C292 334 342 324 400 340 L400 185 C342 169 292 179 256 205 C220 179 170 169 112 185 Z" fill="#0F172A" fill-opacity="0.35" />
+            <path d="M108 330 C168 313 220 324 256 352 C292 324 344 313 404 330 L404 174 C344 157 292 168 256 196 C220 168 168 157 108 174 Z" fill="#CBD5E1" />
+            <path d="M113 323 C171 307 221 318 255 344 L255 188 C221 162 171 151 113 167 Z" fill="#FFFFFF" />
+            <path d="M399 323 C341 307 291 318 257 344 L257 188 C291 162 341 151 399 167 Z" fill="#F8FAFC" />
+            <path d="M243 165 L269 165 L269 290 L256 275 L243 290 Z" fill="#F59E0B" />
+            <path d="M374 105 C374 125 381 132 401 132 C381 132 374 139 374 159 C374 139 367 132 347 132 C367 132 374 125 374 105 Z" fill="#FDE047" />
           </g>
-          <path d="M37 7.2c0 2.6.9 3.5 3.5 3.5-2.6 0-3.5.9-3.5 3.5 0-2.6-.9-3.5-3.5-3.5 2.6 0 3.5-.9 3.5-3.5z" fill="#FFC53D" />
         </svg>
         <span class="logo-text">{{ t('app.name') }}</span>
       </div>

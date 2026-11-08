@@ -1075,7 +1075,7 @@ const APPEARANCE_OPTIONS = [
       <h2 id="settings-sync-heading" tabindex="-1">{{ t('settings.syncSection') }}</h2>
 
       <!-- 同步状态: 账号与 WebDAV 共用, 有同步目标时显示 -->
-      <div v-if="syncReady" class="sync-bar">
+      <div v-if="syncReady && !hostedByDDLI" class="sync-bar">
         <div class="sync-bar-main">
           <span class="sync-bar-icon" :class="{ error: syncStatus.error }" aria-hidden="true">
             <svg v-if="syncStatus.error" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5m0 3.5h.01M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
@@ -1352,6 +1352,21 @@ const APPEARANCE_OPTIONS = [
       <h2 id="settings-reading-heading" tabindex="-1">{{ t('settings.reading') }}</h2>
       <div class="row">
         <div class="row-text">
+          <div class="row-title">{{ t('settings.dailyGoal') }}</div>
+          <div class="row-desc">{{ t('stats.goalHint') }}</div>
+        </div>
+        <div class="segmented" role="group" :aria-label="t('settings.dailyGoal')">
+          <button
+            v-for="m in [0, 15, 30, 60]"
+            :key="m"
+            :aria-pressed="settings.dailyGoalMinutes === m"
+            :class="{ active: settings.dailyGoalMinutes === m }"
+            @click="settings.dailyGoalMinutes = m"
+          >{{ m === 0 ? t('stats.goalOff') : t('settings.goalMinutes', { m }) }}</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
           <div class="row-title">{{ t('settings.pdfRenderer') }}</div>
           <div class="row-desc">{{ t('settings.pdfRendererDesc') }}</div>
         </div>
@@ -1513,6 +1528,9 @@ const APPEARANCE_OPTIONS = [
           <div class="row-title">{{ t('settings.storageBackend') }}</div>
           <div class="row-desc">{{ hostedByDDLI ? t(loggedIn ? 'ddli.storageAccount' : 'ddli.storageGuest') : storageKind === 'filesystem' ? t('settings.storageDesktop') : t('settings.storageWeb') }}</div>
         </div>
+        <span v-if="hostedByDDLI" class="version-chip">
+          {{ loggedIn ? `${library.books.length} / 50 本` : `${library.books.length} 本` }}
+        </span>
       </div>
       <div v-if="isTauri()" class="row">
         <div class="row-text">

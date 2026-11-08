@@ -24,7 +24,15 @@ function returnToDDLI() {
   if (window.parent !== window) window.parent.postMessage({type:'ddli-lightread-desktop',login:!ddliIdentity.value?.user},location.origin)
   else location.assign('/')
 }
-
+async function doDDLIRefresh() {
+  if (syncState.running) return
+  try {
+    await syncNow()
+    toast(t('ddli.refreshed'), 'success', 3500)
+  } catch (e: any) {
+    toast(errorText(e, t('sync.failed')), 'error', 5000)
+  }
+}
 
 const settings = useSettings()
 
@@ -222,11 +230,21 @@ const WHAT_SYNCS = ['account.what.progress', 'account.what.notes', 'account.what
 <template>
   <div v-if="hostedByDDLI" class="account">
     <div class="conn-card account-id">
-      <span class="avatar" aria-hidden="true">{{ (ddliIdentity?.user?.username || 'D').slice(0,1).toUpperCase() }}</span>
+      <span class="avatar" aria-hidden="true">
+        <template v-if="ddliIdentity?.user?.username">{{ ddliIdentity.user.username.slice(0,1).toUpperCase() }}</template>
+        <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20.5a8 8 0 0 1 16 0" /></svg>
+      </span>
       <div class="id-text">
         <div class="id-email">{{ ddliIdentity?.user?.username || t('ddli.guest') }}</div>
-        <div class="id-sub">{{ ddliIdentity?.user ? t('ddli.cloudHint') : t('ddli.guest') }}</div>
+        <div class="id-sub">
+          <span v-if="ddliIdentity?.user" class="chip-ok">{{ t('ddli.cloud') }}</span>
+          <span v-else class="chip-ok">{{ t('ddli.local') }}</span>
+          <span>{{ ddliIdentity?.user ? t('ddli.cloudHint') : t('ddli.storageGuest') }}</span>
+        </div>
       </div>
+      <button v-if="ddliIdentity?.user" class="btn btn-sm btn-primary id-logout" :disabled="syncState.running" @click="doDDLIRefresh">
+        {{ syncState.running ? t('sync.running') : t('sync.now') }}
+      </button>
       <button class="btn btn-sm id-logout" @click="returnToDDLI">{{ t(ddliIdentity?.user ? 'ddli.desktop' : 'ddli.login') }}</button>
     </div>
     <div class="id-foot"><span class="foot-text">{{ t('ddli.localHint') }}</span></div>
