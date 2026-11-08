@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { pingUsage } from './services/usageStats'
-import { isDDLI } from './ddli-session'
+import { isDDLI } from './ddli/session'
 const hostedByDDLI = isDDLI()
 
 import { localPack, localTtsAvailable, refreshLocalPack } from './services/localTts'

@@ -5,7 +5,7 @@ import {readerBookId,readerMetadata,readerProgress,readerRoute,READER_MAX_FILE_B
 import {createReaderHandler} from '../src/reader-handler.mjs';
 import {csrfFor} from '../../ddli-api/src/lib/contracts.mjs';
 import {transportMethods,requestBodyLimit,responseBodyLimit} from '../src/cloud-routes.mjs';
-import {decodeReaderText,readerTextChapters} from '../src/browser/reader-text.mjs';
+import {decodeReaderText,readerTextChapters} from '../src/browser/reader/reader-text.mjs';
 import {adaptReaderRegistry,readerRegistryPaths} from '../src/itab-2331-reader.mjs';
 const origin='https://reader.test',token='a'.repeat(43),secret='s'.repeat(40),id='12345678-1234-4123-8123-123456789abc';
 const progress={location:'epubcfi(/6/2!/4/1:0)',percentage:.25,chapter:'第一章',fontSize:20,theme:'sepia'};

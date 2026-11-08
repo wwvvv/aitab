@@ -10,7 +10,7 @@
  * 本模块顶层不依赖 vue / pinia / 书库; 存储、设备 id、书架均可注入, 可在 node 里测试.
  */
 import type Dexie from 'dexie'
-import { ddliStorageName } from '../ddli-session'
+import { ddliStorageName } from '../ddli/session'
 
 import type { Table } from 'dexie'
 import { createDexieSyncStore, type SyncStore } from './sync/baseline.ts'

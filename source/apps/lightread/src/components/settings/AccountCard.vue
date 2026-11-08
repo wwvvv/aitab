@@ -18,7 +18,7 @@ import {
 import { toast } from '../../services/toast'
 import { errorText } from '../../services/errorText'
 import { t } from '../../i18n'
-import { isDDLI, ddliIdentity } from '../../ddli-session'
+import { isDDLI, ddliIdentity } from '../../ddli/session'
 const hostedByDDLI = isDDLI()
 function returnToDDLI() {
   if (window.parent !== window) window.parent.postMessage({type:'ddli-lightread-desktop',login:!ddliIdentity.value?.user},location.origin)

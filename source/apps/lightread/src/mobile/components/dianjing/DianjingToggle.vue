@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import AppSelect from '../../components/AppSelect.vue'
+import AppSelect from '../../../components/AppSelect.vue'
 import DianjingDensityControl from './DianjingDensityControl.vue'
-import { readDensity, setDensity } from '../services/dianjingDensity'
-import { dianjingAppearance } from '../services/dianjingAppearance'
-import { WORD_GUIDE_STOPS, guideIntensity, intensityFromSlider, intensityToSlider } from '../services/dianjingIntensity'
-import { djColors, djThemeName } from '../services/dianjing/theme'
+import { readDensity, setDensity } from '../../services/dianjingDensity'
+import { dianjingAppearance } from '../../services/dianjingAppearance'
+import { WORD_GUIDE_STOPS, guideIntensity, intensityFromSlider, intensityToSlider } from '../../services/dianjingIntensity'
+import { djColors, djThemeName } from '../../services/dianjing/theme'
 /**
  * 点睛阅读, 放在「阅读模式」面板顶部 (docs/reader-panels.md §3.2, docs/manual/05-点睛阅读.md)。
  * 关: 标题 + 副标题 + 总开关。开: 「基础 / 智能」两个版本, 下面只显示所选版本的选项——
@@ -12,14 +12,14 @@ import { djColors, djThemeName } from '../services/dianjing/theme'
  *   智能 (AI): 密度、标记、体裁、速读 / 脉络入口与本章状态; AI 用不了时可一步「先用基础版」。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { t } from '../../i18n'
-import { useSettings } from '../../stores/settings'
-import type { Dianjing } from '../../composables/useDianjing'
-import AppModal from '../../components/AppModal.vue'
-import { GUIDE_COLORS, GUIDE_COLOR_DEFAULT, guideAccent } from '../../services/readingModes/wordGuideIntensity'
-import { READER_THEMES, resolveReaderTheme, resolveReaderColors } from '../../services/readerTheme'
-import { resolvedTheme } from '../../services/appearance'
-import type { DjLevel } from '../../services/dianjing/level'
+import { t } from '../../../i18n'
+import { useSettings } from '../../../stores/settings'
+import type { Dianjing } from '../../../composables/useDianjing'
+import AppModal from '../../../components/AppModal.vue'
+import { GUIDE_COLORS, GUIDE_COLOR_DEFAULT, guideAccent } from '../../../services/readingModes/wordGuideIntensity'
+import { READER_THEMES, resolveReaderTheme, resolveReaderColors } from '../../../services/readerTheme'
+import { resolvedTheme } from '../../../services/appearance'
+import type { DjLevel } from '../../../services/dianjing/level'
 
 const props = defineProps<{ dj: Dianjing }>()
 const emit = defineEmits<{ 'open-settings': []; 'open-outline': []; 'open-skim': [] }>()

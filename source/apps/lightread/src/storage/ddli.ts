@@ -2,7 +2,7 @@
 // local, in an account-specific Dexie database. Guest data never enters this adapter.
 import { DexieStorage } from './dexie'
 import type { BookMeta, NewBookMeta, LibraryStorage } from './types'
-import { ddliClient, ddliStorageName, trackDDLIWrite } from '../ddli-session'
+import { ddliClient, ddliStorageName, trackDDLIWrite } from '../ddli/session'
 import { toast } from '../services/toast'
 import { t } from '../i18n'
 

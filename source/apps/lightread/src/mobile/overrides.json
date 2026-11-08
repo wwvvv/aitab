@@ -4,7 +4,7 @@
   "components/AppModal.vue",
   "components/BookCard.vue",
   "components/ConfirmHost.vue",
-  "components/DianjingToggle.vue",
+  "components/dianjing/DianjingToggle.vue",
   "components/ReadingModePanel.vue",
   "components/ToastHost.vue",
   "components/TypographyPanel.vue",

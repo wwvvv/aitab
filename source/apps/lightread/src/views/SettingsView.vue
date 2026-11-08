@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { askConfirm } from '../services/confirm'
-import { isDDLI, ddliIdentity } from '../ddli-session'
+import { isDDLI, ddliIdentity } from '../ddli/session'
 const hostedByDDLI = isDDLI()
 
 import AppSelect from '../components/AppSelect.vue'

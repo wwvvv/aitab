@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {splitReadingSettings,loadReadingConnections,saveReadingSettings,connectionKey} from '../source/apps/lightread/src/ddli-settings.ts';
+import {splitReadingSettings,loadReadingConnections,saveReadingSettings,connectionKey} from '../source/apps/lightread/src/ddli/settings.ts';
 const memory=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),data};};
 test('shared reading preferences never serialize external credentials',()=>{
  const s=splitReadingSettings({language:'zh',reader:{fontSize:20},aiApiKey:'fixture-key',webdavPass:'fixture-pass'});

@@ -3,7 +3,7 @@
  * 导出签名是 UI 依赖的契约, 不要改.
  */
 import { reactive } from 'vue'
-import { isDDLI, ddliIdentity, flushDDLIWrites } from '../../ddli-session'
+import { isDDLI, ddliIdentity, flushDDLIWrites } from '../../ddli/session'
 
 import type { SyncRemote, SyncResult } from './types'
 import { runSync } from './engine.ts'

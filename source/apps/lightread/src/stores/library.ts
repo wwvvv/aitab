@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { isDDLI, trackDDLIWrite } from '../ddli-session'
+import { isDDLI, trackDDLIWrite } from '../ddli/session'
 import { toast } from '../services/toast'
 import { t } from '../i18n'
 

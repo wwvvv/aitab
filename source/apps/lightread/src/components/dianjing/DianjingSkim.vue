@@ -4,9 +4,9 @@
  * 打开时正文里的要句加朱色底 (engine.setBand); 固定显示「适合预览和复习，不能代替细读」。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { t } from '../i18n'
-import type { Dianjing } from '../composables/useDianjing'
-import type { DjPosition } from '../services/dianjing/engine'
+import { t } from '../../i18n'
+import type { Dianjing } from '../../composables/useDianjing'
+import type { DjPosition } from '../../services/dianjing/engine'
 
 const props = defineProps<{ dj: Dianjing }>()
 const emit = defineEmits<{ close: [] }>()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isDDLI } from '../../ddli-session'
+import { isDDLI } from '../../ddli/session'
 
 import { AI_PROVIDERS } from '../../services/ai'
 import { t } from '../../i18n'

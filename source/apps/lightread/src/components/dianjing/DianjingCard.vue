@@ -5,10 +5,10 @@
  * 所有 AI 内容标明来源 (R5); 每条都能一键否掉 (R4)。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { t } from '../i18n'
-import { matchesMQ, MQ } from '../composables/useMediaQuery'
-import type { Dianjing } from '../composables/useDianjing'
-import type { KeyItem, NoteItem, TermItem } from '../services/dianjing/protocol'
+import { t } from '../../i18n'
+import { matchesMQ, MQ } from '../../composables/useMediaQuery'
+import type { Dianjing } from '../../composables/useDianjing'
+import type { KeyItem, NoteItem, TermItem } from '../../services/dianjing/protocol'
 
 const props = defineProps<{ dj: Dianjing }>()
 const emit = defineEmits<{ close: [] }>()

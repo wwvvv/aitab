@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDDLIClient} from '../source/apps/lightread/src/ddli-session.ts';
+import {createDDLIClient} from '../source/apps/lightread/src/ddli/session.ts';
 function fixture(){
  let user='alice',networkError=false,offline=false,changed=0;const writes=[];
  const client=createDDLIClient({onChange:()=>changed++,offlineGuest:()=>offline,fetchImpl:async(url,init={})=>{

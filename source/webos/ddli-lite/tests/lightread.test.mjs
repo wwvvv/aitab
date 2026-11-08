@@ -28,5 +28,5 @@ test('LightRead PWA worker and navigation are limited to its subdirectory',async
  const config=await readFile(new URL('vite.config.ts',upstream),'utf8');assert.match(config,/ddliBase = '\/lightread\/'/);assert.match(config,/scope: ddliBase/);assert.match(config,/navigateFallbackAllowlist/);assert.match(config,/display: ddli \? 'fullscreen'/);
 });
 test('LightRead bridge preserves legacy storage and restricts host messages',async()=>{
- const bridge=await readFile(new URL('src/ddli.ts',upstream),'utf8');assert.doesNotMatch(bridge,/\/dtab\/reader|indexedDB\.deleteDatabase|clearPersonalCache/);assert.match(bridge,/event\.origin\s*!==\s*location\.origin/);assert.match(bridge,/event\.source\s*!==\s*window\.parent/);assert.match(bridge,/settings\.usageStats = false/);
+ const bridge=await readFile(new URL('src/ddli/index.ts',upstream),'utf8');assert.doesNotMatch(bridge,/\/dtab\/reader|indexedDB\.deleteDatabase|clearPersonalCache/);assert.match(bridge,/event\.origin\s*!==\s*location\.origin/);assert.match(bridge,/event\.source\s*!==\s*window\.parent/);assert.match(bridge,/settings\.usageStats = false/);
 });

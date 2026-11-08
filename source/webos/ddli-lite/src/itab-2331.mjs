@@ -81,8 +81,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(loginModulePath, adaptItabLoginModule(assets.get(loginModulePath)));
   for(const name of readerRegistryPaths)assets.set(name,adaptReaderRegistry(name,assets.get(name)));
   for(const name of ['reader-card.mjs','reader-dialog.mjs','reader-content.mjs','lightread-host.mjs','lightread-content.mjs'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
-  for(const name of ['index.html','reader-page.mjs'])assets.set('/__ddli/reader/'+name,await readFile(new URL('./browser/reader/'+name,import.meta.url)));
-  for(const name of ['reader-api.mjs','reader-text.mjs','reader-guest.mjs'])assets.set('/__ddli/reader/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
+  for(const name of ['index.html','reader-page.mjs','reader-api.mjs','reader-text.mjs','reader-guest.mjs'])assets.set('/__ddli/reader/'+name,await readFile(new URL('./browser/reader/'+name,import.meta.url)));
   assets.set('/__ddli/reader-contract.mjs',await readFile(new URL('./reader-contract.mjs',import.meta.url)));
   const readerVendor=JSON.parse(await readFile(new URL('../vendor/reader/provenance.json',import.meta.url),'utf8'));
   for(const entry of readerVendor.files){

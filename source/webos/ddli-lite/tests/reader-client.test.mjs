@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createReaderApi} from '../src/browser/reader-api.mjs';
+import {createReaderApi} from '../src/browser/reader/reader-api.mjs';
 function fixture(){
  let identity=null,unavailable=false;const calls=[],local=[];
  const guest={list:async()=>{local.push('list');return {books:[{id:'guest-book'}]};},upload:async()=>{local.push('upload');return {book:{id:'guest-book'}};},file:async()=>{local.push('file');return new ArrayBuffer(1);},progress:async()=>{local.push('progress');return {book:{id:'guest-book'}};},remove:async()=>{local.push('remove');return {deleted:true};}};

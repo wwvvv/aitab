@@ -1,6 +1,6 @@
 import type { LibraryStorage } from './types'
 import { isTauri } from './types'
-import { isDDLI } from '../ddli-session'
+import { isDDLI } from '../ddli/session'
 
 
 let instance: LibraryStorage | null = null

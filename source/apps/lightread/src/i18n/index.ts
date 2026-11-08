@@ -9,7 +9,7 @@ import zh from './zh.ts'
 import en from './en.ts'
 import { zhUpload, enUpload } from './libraryUpload.ts'
 import { zhDDLI, enDDLI } from './ddli.ts'
-import { isDDLI } from '../ddli-session'
+import { isDDLI } from '../ddli/session'
 
 
 

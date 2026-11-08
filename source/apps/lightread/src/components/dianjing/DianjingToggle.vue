@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppSelect from './AppSelect.vue'
+import AppSelect from '../AppSelect.vue'
 /**
  * 点睛阅读, 放在「阅读模式」面板顶部 (docs/reader-panels.md §3.2, docs/manual/05-点睛阅读.md)。
  * 关: 标题 + 副标题 + 总开关。开: 「基础 / 智能」两个版本, 下面只显示所选版本的选项——
@@ -7,14 +7,14 @@ import AppSelect from './AppSelect.vue'
  *   智能 (AI): 密度、标记、体裁、速读 / 脉络入口与本章状态; AI 用不了时可一步「先用基础版」。
  */
 import { computed } from 'vue'
-import { t } from '../i18n'
-import { useSettings } from '../stores/settings'
-import type { Dianjing } from '../composables/useDianjing'
-import LevelSlider from './LevelSlider.vue'
-import { GUIDE_COLORS, GUIDE_COLOR_DEFAULT, WORD_GUIDE_MIN, WORD_GUIDE_STOPS, guideAccent, guideIntensity } from '../services/readingModes/wordGuideIntensity'
-import { READER_THEMES, resolveReaderTheme } from '../services/readerTheme'
-import { resolvedTheme } from '../services/appearance'
-import type { DjLevel } from '../services/dianjing/level'
+import { t } from '../../i18n'
+import { useSettings } from '../../stores/settings'
+import type { Dianjing } from '../../composables/useDianjing'
+import LevelSlider from '../LevelSlider.vue'
+import { GUIDE_COLORS, GUIDE_COLOR_DEFAULT, WORD_GUIDE_MIN, WORD_GUIDE_STOPS, guideAccent, guideIntensity } from '../../services/readingModes/wordGuideIntensity'
+import { READER_THEMES, resolveReaderTheme } from '../../services/readerTheme'
+import { resolvedTheme } from '../../services/appearance'
+import type { DjLevel } from '../../services/dianjing/level'
 
 const props = defineProps<{ dj: Dianjing }>()
 const emit = defineEmits<{ 'open-settings': []; 'open-outline': []; 'open-skim': [] }>()

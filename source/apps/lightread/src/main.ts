@@ -9,7 +9,7 @@ import { installAndroidSafeArea } from './services/systemBars'
 import { installDiagnostics } from './services/diagnostics'
 
 import { installDDLI } from './ddli'
-import { ddliClient, isDDLI } from './ddli-session'
+import { ddliClient, isDDLI } from './ddli/session'
 import { toast } from './services/toast'
 
 

@@ -1,8 +1,8 @@
 import { normalizeFocusLines, normalizeLyricAnchor } from '../services/readingModes/lyric.ts'
 import { defineStore } from 'pinia'
 import { watch } from 'vue'
-import { isDDLI, ddliIdentity } from '../ddli-session'
-import { CONNECTION_DEFAULTS, saveReadingSettings } from '../ddli-settings'
+import { isDDLI, ddliIdentity } from '../ddli/session'
+import { CONNECTION_DEFAULTS, saveReadingSettings } from '../ddli/settings'
 
 import { startSettingsTracking } from '../services/sync/settingsTracker.ts'
 import { readSyncedSettings } from '../services/sync/settingsSync.ts'

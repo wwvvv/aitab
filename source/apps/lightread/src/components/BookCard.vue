@@ -5,7 +5,7 @@ import { formatLabelOf } from '../services/plainText'
 import { formatReadingTime } from '../composables/useReadingTimer'
 import { shortAuthor, shortTitle } from '../services/displayTitle'
 import { t } from '../i18n'
-import { isDDLI } from '../ddli-session'
+import { isDDLI } from '../ddli/session'
 const hostedByDDLI=isDDLI()
 
 

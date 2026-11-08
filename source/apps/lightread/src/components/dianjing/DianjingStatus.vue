@@ -4,8 +4,8 @@
  * 额度用完 / 出错 / 离线时变成可点的小图标, 点开说明原因 (额度或密钥问题可跳设置)。
  */
 import { computed, ref } from 'vue'
-import { t } from '../i18n'
-import type { Dianjing } from '../composables/useDianjing'
+import { t } from '../../i18n'
+import type { Dianjing } from '../../composables/useDianjing'
 
 const props = defineProps<{ dj: Dianjing }>()
 const emit = defineEmits<{ 'open-settings': [] }>()

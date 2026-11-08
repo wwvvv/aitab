@@ -11,7 +11,7 @@
  * 基线对它作废, 按首次同步处理 (只并集), 不把旧远端的记录带过去, 也不产生删除.
  */
 import type Dexie from 'dexie'
-import { ddliStorageName } from '../../ddli-session'
+import { ddliStorageName } from '../../ddli/session'
 
 import type { Table } from 'dexie'
 import type { SyncBaseline, SyncRemote } from './types'

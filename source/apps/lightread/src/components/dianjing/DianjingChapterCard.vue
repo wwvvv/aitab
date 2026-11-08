@@ -4,8 +4,8 @@
  * 叙述类书籍显示「上一章回顾」(R6 不剧透)。可收起 (本节内不再出现)。
  */
 import { computed } from 'vue'
-import { t } from '../i18n'
-import type { Dianjing } from '../composables/useDianjing'
+import { t } from '../../i18n'
+import type { Dianjing } from '../../composables/useDianjing'
 
 const props = defineProps<{ dj: Dianjing }>()
 const data = computed(() => props.dj.chapterCard.value)

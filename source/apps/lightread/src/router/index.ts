@@ -1,5 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import { isDDLI } from '../ddli-session'
+import { isDDLI } from '../ddli/session'
 
 
 // Tauri 生产环境走 file 协议, 统一使用 hash 路由

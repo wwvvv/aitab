@@ -19,7 +19,7 @@ import {
 } from '../storage'
 import { importReadingLogRows, listReadingLog, normalizeRow, rowKey, type ReadingLogRow } from './readingLog.ts'
 import { t } from '../i18n'
-import { isDDLI } from '../ddli-session'
+import { isDDLI } from '../ddli/session'
 
 
 const LEGACY_JSON_FORMAT = 'org.lightread.library'

@@ -4,10 +4,10 @@
  * 两个选项: 仅本书 / 所有书。这是点睛阅读智能版的同意; 不想联网的读者可以一步「先用基础版」。
  */
 import { computed, onMounted, ref } from 'vue'
-import { t } from '../i18n'
-import { useSettings } from '../stores/settings'
-import { aiConfigured, providerById } from '../services/ai'
-import type { Dianjing } from '../composables/useDianjing'
+import { t } from '../../i18n'
+import { useSettings } from '../../stores/settings'
+import { aiConfigured, providerById } from '../../services/ai'
+import type { Dianjing } from '../../composables/useDianjing'
 
 const props = defineProps<{ dj: Dianjing }>()
 const settings = useSettings()

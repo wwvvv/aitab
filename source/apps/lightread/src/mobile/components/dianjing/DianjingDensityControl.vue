@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { t } from '../../i18n'
-import { DENSITY_AMOUNTS, densityAmount } from '../../services/dianjing/density'
+import { t } from '../../../i18n'
+import { DENSITY_AMOUNTS, densityAmount } from '../../../services/dianjing/density'
 defineProps<{ modelValue: number; disabled?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
 const presets = [

@@ -7,7 +7,7 @@
  */
 import { fetchRemote } from './net'
 import { useSettings } from '../stores/settings'
-import { isDDLI } from '../ddli-session'
+import { isDDLI } from '../ddli/session'
 
 
 export interface AiProviderPreset {

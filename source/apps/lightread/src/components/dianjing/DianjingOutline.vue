@@ -5,10 +5,10 @@
  * 默认作为右侧面板 (手机为底部抽屉); 也可以把内容嵌进阅读器侧栏 (prop embedded)。
  */
 import { computed, ref } from 'vue'
-import { t } from '../i18n'
-import { matchesMQ, MQ } from '../composables/useMediaQuery'
-import type { Dianjing } from '../composables/useDianjing'
-import type { DjPosition } from '../services/dianjing/engine'
+import { t } from '../../i18n'
+import { matchesMQ, MQ } from '../../composables/useMediaQuery'
+import type { Dianjing } from '../../composables/useDianjing'
+import type { DjPosition } from '../../services/dianjing/engine'
 
 const props = defineProps<{ dj: Dianjing; embedded?: boolean }>()
 const emit = defineEmits<{ close: []; navigate: [pos: DjPosition] }>()

@@ -1,5 +1,5 @@
 // Guest-only browser library. Separate stores keep progress writes small.
-import {READER_MAX_FILE_BYTES,READER_MAX_BOOKS,READER_MAX_LIBRARY_BYTES,READER_DEFAULT_PROGRESS,readerMetadata,readerProgress} from '../reader-contract.mjs';
+import {READER_MAX_FILE_BYTES,READER_MAX_BOOKS,READER_MAX_LIBRARY_BYTES,READER_DEFAULT_PROGRESS,readerMetadata,readerProgress} from '../../reader-contract.mjs';
 export function createGuestReader({indexedDB=globalThis.indexedDB,cryptoImpl=globalThis.crypto}={}){
  let opening;
  function database(){
