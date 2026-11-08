@@ -44,6 +44,47 @@ async function main() {
   if (res.status !== 0 && res.status !== 1) { // 1 may be warnings about drop if-exists
     throw new Error(`pg_restore failed (exit code ${res.status}): ${res.stderr}`);
   }
+  // Re-apply correct ownership and runtime role privileges after schema recreation
+  const grantSql = `
+    BEGIN;
+    ALTER SCHEMA itab_lite OWNER TO ddli_reader_owner;
+    DO $$
+    DECLARE
+        r RECORD;
+    BEGIN
+        FOR r IN (SELECT tablename FROM pg_tables WHERE schemaname = 'itab_lite') LOOP
+            EXECUTE 'ALTER TABLE itab_lite.' || quote_ident(r.tablename) || ' OWNER TO ddli_reader_owner';
+        END LOOP;
+    END $$;
+    GRANT USAGE ON SCHEMA itab_lite TO ddli_reader_runtime;
+    GRANT SELECT, INSERT ON itab_lite.members TO ddli_reader_runtime;
+    GRANT UPDATE (disabled, password_hash) ON itab_lite.members TO ddli_reader_runtime;
+    GRANT SELECT, INSERT ON itab_lite.sessions TO ddli_reader_runtime;
+    GRANT UPDATE (revoked) ON itab_lite.sessions TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON itab_lite.login_buckets TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE ON itab_lite.documents TO ddli_reader_runtime;
+    GRANT SELECT ON itab_lite.schema_version TO ddli_reader_runtime;
+    GRANT SELECT ON itab_lite.administrators TO ddli_reader_runtime;
+    GRANT SELECT, UPDATE ON itab_lite.site_settings TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE ON itab_lite.notes_state TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE ON itab_lite.notes_v2 TO ddli_reader_runtime;
+    GRANT SELECT, INSERT ON itab_lite.notes_receipts TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, DELETE ON itab_lite.history_snapshots TO ddli_reader_runtime;
+    GRANT SELECT, INSERT ON itab_lite.history_receipts TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE ON itab_lite.public_websites TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE ON itab_lite.public_wallpapers TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE ON itab_lite.public_widgets TO ddli_reader_runtime;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON itab_lite.reader_books TO ddli_reader_runtime;
+    GRANT SELECT ON itab_lite.schema_migrations TO ddli_reader_runtime;
+    COMMIT;
+  `;
+  const grantRes = spawnSync('docker', ['exec', '-i', container, 'psql', '-U', user, '-d', database], {
+    input: grantSql,
+    encoding: 'utf8'
+  });
+  if (grantRes.status !== 0) {
+    throw new Error(`Failed to grant runtime privileges: ${grantRes.stderr || grantRes.stdout}`);
+  }
 
   const countsRes = spawnSync('docker', [
     'exec', container,
