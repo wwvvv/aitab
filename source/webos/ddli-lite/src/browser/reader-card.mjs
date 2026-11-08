@@ -23,35 +23,31 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
      ]);
    }
 
-   // 1x2: 紧凑横条
+   // 1x2: 紧凑横条（标题 + 进度，不含图标/封面）
    if (s === '1x2') {
      return h('div', {
-       class: 'ddli-reader-card ddli-reader-1x2 h-full w-full flex items-center justify-between p-2.5 d-bg-panel d-label text-left overflow-hidden select-none cursor-pointer gap-2'
+       class: 'ddli-reader-card ddli-reader-1x2 h-full w-full flex flex-col justify-between p-2.5 d-bg-panel d-label text-left overflow-hidden select-none cursor-pointer'
      }, [
-       h('div', { class: 'w-9 h-11 shrink-0 rounded overflow-hidden flex items-center justify-center bg-blue-500/10' }, [
-         h('img', { src: '/lightread/reader-icon.svg', class: 'w-7 h-7 object-contain pointer-events-none' })
-       ]),
-       h('div', { class: 'flex-1 min-w-0 flex flex-col justify-between py-0.5' }, [
-         h('strong', { class: 'f13 font-bold d-elip' }, title),
-         h('div', { class: 'flex items-center gap-2 mt-1' }, [
-           h(Progress, { percentage: p, showText: false, strokeWidth: 4, class: 'flex-1' }),
-           h('span', { class: 'f11 d-label-2 font-mono shrink-0' }, p + '%')
-         ])
+       h('strong', { class: 'f13 font-bold d-elip' }, title),
+       h('div', { class: 'flex items-center gap-2 w-full' }, [
+         h(Progress, { percentage: p, showText: false, strokeWidth: 4, class: 'flex-1' }),
+         h('span', { class: 'f11 d-label-2 font-mono shrink-0' }, p + '%')
        ])
      ]);
    }
 
-   // 2x1: 垂直窄条
+   // 2x1: 垂直窄条（标题 + 进度，不含图标/封面）
    if (s === '2x1') {
      return h('div', {
-       class: 'ddli-reader-card ddli-reader-2x1 h-full w-full flex flex-col justify-between items-center p-2.5 d-bg-panel d-label text-center overflow-hidden select-none cursor-pointer'
+       class: 'ddli-reader-card ddli-reader-2x1 h-full w-full flex flex-col justify-between p-2.5 d-bg-panel d-label text-left overflow-hidden select-none cursor-pointer'
      }, [
-       h('div', { class: 'w-8 h-8 rounded-lg overflow-hidden shrink-0' }, [
-         h('img', { src: '/lightread/reader-icon.svg', class: 'w-full h-full object-cover pointer-events-none' })
-       ]),
-       h('strong', { class: 'f12 font-bold my-auto line-clamp-3 leading-tight px-1' }, title),
-       h('div', { class: 'w-full text-center' }, [
-         h('span', { class: 'f11 font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500' }, p + '%')
+       h('span', { class: 'f11 d-label-3' }, '阅读'),
+       h('strong', { class: 'f13 font-bold my-auto line-clamp-3 leading-snug' }, title),
+       h('div', { class: 'w-full' }, [
+         h('div', { class: 'flex items-center justify-between mb-1' }, [
+           h('span', { class: 'f11 font-mono font-bold d-label-2' }, p + '%')
+         ]),
+         h(Progress, { percentage: p, showText: false, strokeWidth: 4 })
        ])
      ]);
    }
