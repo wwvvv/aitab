@@ -30,7 +30,7 @@ export default {
    nextTick(()=>nav.value?.querySelector('[aria-current="page"]')?.focus());
   }
   return ()=>compactDesktop.value&&base.value.layout.view==='widget'?h('nav',{ref:nav,class:'ddli-mobile-pagination','aria-label':'桌面分页'},[
-   h(Tabs,{data:pages.value,modelValue:selected.value,style:{'--padding':'0','--height':'44px','--tabs-bg':'var(--el-bg-color-overlay)','--active-bg':'transparent','--bg-radius':'999px'},'onUpdate:modelValue':id=>controller?.go(id)},{row:({row})=>h(Button,{circle:true,'aria-label':`${row.name}，第 ${row.page+1}/${row.count} 屏`,'aria-current':row.id===selected.value?'page':null,tabindex:row.id===selected.value?0:-1,onKeydown:key},{default:()=>h('span',{class:'ddli-page-dot','aria-hidden':'true'})})})
+   h(Tabs,{data:pages.value,modelValue:selected.value,style:{'--padding':'0','--height':'44px','--tabs-bg':'transparent','--active-bg':'transparent','--bg-radius':'999px'},'onUpdate:modelValue':id=>controller?.go(id)},{row:({row})=>h(Button,{circle:true,'aria-label':`${row.name}，第 ${row.page+1}/${row.count} 屏`,'aria-current':row.id===selected.value?'page':null,tabindex:row.id===selected.value?0:-1,onKeydown:key},{default:()=>h('span',{class:'ddli-page-dot','aria-hidden':'true'})})})
   ]):null;
  }
 };

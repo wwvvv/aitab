@@ -39,7 +39,7 @@ body:has(#app-sidebar.is-autoHide:not(.active)) .ddli-taskbar-tools { background
 .ddli-mobile-pagination { display: none; }
 @media (max-width: 900px) {
  body { --ddli-sidebar-top-gap: 0px !important; --ddli-sidebar-bottom-gap: 0px !important; }
- #app-sidebar, #app-main #app-search-wrap, #app-main .app-search-box, body .ddli-taskbar-tools.mode-list { display: none !important; }
+ #app-sidebar, #app-main > .itab-date, #app-main #app-search-wrap, #app-main .app-search-box, body .ddli-taskbar-tools.mode-list { display: none !important; }
  #app-icon-grid-wrap { min-height: 0; }
  #app-main .app-icon-grid { width: 100%; max-width: none; padding: 0 !important; pointer-events: auto; }
  #app-main .app-icon-wrap { display: flex; width: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pinch-zoom; }
@@ -49,7 +49,7 @@ body:has(#app-sidebar.is-autoHide:not(.active)) .ddli-taskbar-tools { background
  #app-main .app-icon-grid .app-item { grid-column: var(--ddli-tile-column, auto) / span var(--ddli-tile-columns, 1) !important; grid-row: var(--ddli-tile-row, auto) / span var(--ddli-tile-rows, 1) !important; width: calc(var(--ddli-tile-width, 1) * var(--ddli-cell-size) + (var(--ddli-tile-width, 1) - 1) * var(--ddli-col-gap)) !important; height: calc(var(--ddli-tile-rows, 1) * var(--ddli-cell-size) + (var(--ddli-tile-rows, 1) - 1) * var(--ddli-row-gap)) !important; touch-action: pan-x pinch-zoom !important; transition: none !important; }
  .ddli-page-stop { position: absolute; top: 0; width: 1px; height: 100%; pointer-events: none; scroll-snap-align: start; scroll-snap-stop: always; }
  .ddli-mobile-pagination { display: flex; align-items: center; flex: none; width: 100%; min-height: 44px; padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); overflow-x: auto; scrollbar-width: none; }
- .ddli-mobile-pagination .d-tabs-x { flex: none; justify-content: center; width: max-content; max-width: none; margin: 0 auto; padding: 0; background: var(--el-bg-color-overlay); border-radius: 999px; }
+ .ddli-mobile-pagination .d-tabs-x { flex: none; justify-content: center; width: max-content; max-width: none; margin: 0 auto; padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 999px; }
  .ddli-mobile-pagination .d-tabs-x::before, .ddli-mobile-pagination .d-tabs-x::after { display: none; }
  .ddli-mobile-pagination .d-tabs-x-item { flex: none; padding: 0; background: transparent; }
  .ddli-mobile-pagination .el-button.is-circle { width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
