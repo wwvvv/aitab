@@ -265,7 +265,7 @@ export default {
  },
  mounted(){
   ensureWidgetPreviewStyles();
-  loadAppCenterCatalog({refresh:true}).then(()=>{if(this.centerUnmounted)return;const key=appCenterLoginKey();if(key){const app=this.items.find(item=>item.key===key);setAppCenterLoginKey(null);if(app)this.select(app);}}).catch(()=>{});
+  this.refreshCatalog();
   this.refreshStats();
   this.statsListener=event=>{const {key,adds}=event.detail;this.stats.items={...this.stats.items,[key]:{...this.stats.items[key],adds}};};
   this.focusListener=()=>this.refreshStats();
@@ -275,6 +275,15 @@ export default {
  },
  beforeUnmount(){this.centerUnmounted=true;setAppCenterLoginKey(null);this.headerObserver?.disconnect();window.removeEventListener('ddli-app-center-stats',this.statsListener);window.removeEventListener('focus',this.focusListener);},
  methods:{
+  async refreshCatalog(){
+   try{
+    await loadAppCenterCatalog({refresh:true});
+    if(this.centerUnmounted)return;
+    if(!this.availableCategories.some(([id])=>id===this.category))this.category='all';
+    const key=appCenterLoginKey();
+    if(key){const app=this.items.find(item=>item.key===key);setAppCenterLoginKey(null);if(app)this.select(app);}
+   }catch{}
+  },
   async refreshStats(){const sequence=this.statsSequence=(this.statsSequence||0)+1;try{const value=await loadAppCenterStats();if(!this.centerUnmounted&&this.statsSequence===sequence){this.stats=value;this.statsError='';}}catch(error){if(!this.centerUnmounted&&this.statsSequence===sequence)this.statsError=error.message;}},
   isInstalled(app){return isItemInstalled(app,this.installed,this.installedComponents);},
   image(url,cls,alt){return url&&!this.failedImages[url]?h('img',{key:url,class:cls,src:url,alt,loading:'lazy',onError:()=>{this.failedImages[url]=true;}}):null;},
@@ -395,8 +404,8 @@ export default {
   },
   listing(){
    const home=this.category==='all'&&!this.query.trim();let empty='';
-   if(!this.items.length)empty='暂无可添加的应用';else if(!this.filtered.length)empty=this.query.trim()?'没有找到应用':this.category==='installed'?'尚未添加应用':'没有找到应用';
-   if(empty)return h('div',{class:'ac-scroll'},[h('div',{class:'ac-empty'},[h('span',{class:'ac-empty-icon'},[icon('search',22)]),empty])]);
+   if(!this.items.length)empty='暂无可添加的应用';else if(!this.filtered.length)empty=this.query.trim()?'没有找到应用':this.category==='installed'?'尚未添加应用':'当前分类暂无应用';
+   if(empty)return h('div',{class:'ac-scroll'},[h('div',{class:'ac-empty'},[h('span',{class:'ac-empty-icon'},[icon('search',22)]),empty,this.query.trim()?h('button',{type:'button',class:'ac-action',onClick:()=>{this.query='';this.showSuggestions=false;}},'清空搜索'):this.category!=='all'?h('button',{type:'button',class:'ac-action',onClick:()=>{this.category='all';}},'查看全部应用'):null])]);
    if(home)return h('div',{class:'ac-scroll'},[
     this.section('✨ 精选推荐',this.items.filter(app=>app.featured),'featured'),
     this.section('🎮 游戏',this.items.filter(app=>tags(app).includes('game')).slice(0,10)),
@@ -417,6 +426,6 @@ export default {
  },
  render(){return h('div',{class:'ddli-app-center',style:{paddingTop:this.headerHeight+'px'}},[h('style',null,css),window.__itab_is_new_window_standalone__&&!this.parentNativeDialog?h(nativeDialogHost.default):null,h('div',{class:'ac-layout'},[
   h('aside',{class:'ac-sidebar'},[h('div',{class:'ac-brand'},[h('strong',null,'应用中心'),h('small',null,this.items.length+' 款可用应用')]),h('nav',{class:'ac-nav','aria-label':'应用分类'},this.availableCategories.map(category=>this.categoryButton(category)))]),
-  h('main',{class:'ac-main'},[appCenterCatalogState.loading||appCenterCatalogState.error?h('p',{class:'ac-status',role:appCenterCatalogState.error?'alert':'status'},appCenterCatalogState.error?'应用目录加载失败：'+appCenterCatalogState.error:'正在加载应用目录…'):null,this.selected?this.detail(this.selected):[this.searchHeader(),this.statsError?h('p',{class:'ac-status',role:'alert'},this.statsError):null,this.listing()]])
+  h('main',{class:'ac-main'},[appCenterCatalogState.loading?h('p',{class:'ac-status',role:'status'},'正在加载应用目录…'):appCenterCatalogState.error?h('div',{class:'ac-status',role:'alert'},['应用目录加载失败：'+appCenterCatalogState.error,h('button',{type:'button',class:'ac-action',onClick:()=>this.refreshCatalog()},'重试')]):this.selected?this.detail(this.selected):[this.searchHeader(),this.statsError?h('p',{class:'ac-status',role:'alert'},this.statsError):null,this.listing()]])
  ])]);}
 };
