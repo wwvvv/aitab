@@ -25,3 +25,19 @@ export function adaptItabDragInput(bytes){
  const after='this.instance.actionChecker(DDLI_dragAction),'+before;
  return Buffer.from('import {nativeDragAction as DDLI_dragAction} from "/__ddli/desktop-navigation.mjs";\n'+source.replace(before,after));
 }
+export function adaptItabDesktopPaging(bytes){
+ let source=bytes.toString();
+ for(const [before,after]of [
+  ['[c.value?(V(!0),j(ae','[(c.value||DDLI_compact.value&&Math.abs(i.value.findIndex(t=>String(t.id)===String(a.id))-i.value.findIndex(t=>String(t.id)===String(_.value)))<=1)?(V(!0),j(ae'],
+  ['["touchDisabled","index","id","isDrag","isBatchEditIcon","activeId","data","onUpdate:data"])],8,Qt)','["touchDisabled","index","id","isDrag","isBatchEditIcon","activeId","data","onUpdate:data"]),C(DDLI_PageStops,{groupId:e.id},null,8,["groupId"])],8,Qt)'],
+  ['C(Zt,{style:{flex:"1"}})','C(Zt,{style:{flex:"1"}}),C(DDLI_Pagination)']
+ ]){if(source.split(before).length!==2)throw Error('ITAB_PAGING_SEAM_CHANGED');source=source.replace(before,after);}
+ return Buffer.from('import DDLI_Pagination,{compactDesktop as DDLI_compact,PageStops as DDLI_PageStops} from "/__ddli/desktop-pagination.mjs";\n'+source);
+}
+export const gridWheelModulePath='/chunks/gridScrollEvent-DHWwR4cH.js';
+export function adaptItabGridWheel(bytes){
+ if(createHash('sha256').update(bytes).digest('hex')!=='908f08257858a18851e3fb3481de5e00f048ccf5ecc76438d53956844039386c')throw Error('ITAB_GRID_WHEEL_CHANGED');
+ const source=bytes.toString(),before='function(e){var t;if("simple"==u.value.layout.view)return;';
+ if(source.split(before).length!==2)throw Error('ITAB_GRID_WHEEL_SEAM_CHANGED');
+ return Buffer.from(source.replace(before,'function(e){var t;if(window.matchMedia("(max-width: 900px)").matches||"simple"==u.value.layout.view)return;'));
+}

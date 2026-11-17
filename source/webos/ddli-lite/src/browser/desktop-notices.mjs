@@ -9,7 +9,7 @@ export function installDesktopNotices(){
  function layout(){
   frame=0;
   const notices=[...document.querySelectorAll(selector)].filter(node=>node.getBoundingClientRect().height>0);
-  const anchors=[document.querySelector('#app-sidebar.is-bottom'),document.querySelector('#app-main .app-yiyan')].filter(Boolean);
+  const anchors=[document.querySelector('#app-sidebar.is-bottom'),document.querySelector('#app-main .app-yiyan'),document.querySelector('.ddli-mobile-pagination')].filter(Boolean);
   const wanted=new Set([...notices,...anchors]);
   for(const node of observed)if(!wanted.has(node)){resize.unobserve(node);observed.delete(node);}
   for(const node of wanted)if(!observed.has(node)){resize.observe(node);observed.add(node);}
