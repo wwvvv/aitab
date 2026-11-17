@@ -4,11 +4,11 @@
 
 本契约适用于今后**新增或修改的 UI**：先以应用中心作为中心样板，再随各模块实际修改逐步采用；不是要求一次性重画所有页面，也不表示全项目已经迁移。已有功能、安全、数据、用户桌面及原生窗口行为不能因视觉调整改变。对已批准的具体产品约束，以当前用户要求和现行项目行为为先；历史方案仅供追溯。
 
-应用中心和用户设置作为当前样板：应用中心补齐焦点、减少动效及窗口宽度适配；设置沿用原版面板与数据路径，重整抽屉导航、手机分类选择、关闭回焦及账号/备份/重置操作。后台与其他应用尚未全面迁移。下文的对比度及验收矩阵是交付目标，不表示全站已达标。
+应用中心和用户设置作为当前样板：应用中心补齐焦点、减少动效及窗口宽度适配；设置严格复用原版 `ElDrawer → d-tabs → 设置面板` 和数据路径，不再手写替代窗口、分类导航、手机下拉框或标准控件。必要适配放在对应组件模块与局部样式，不能靠全局覆盖内部定位实现。此约定替代旧手写窗口方案，不另设审核关卡。后台与其他应用尚未全面迁移；下文验收矩阵不表示全站已达标。
 
 参考来源及优先级：
 
-1. **Apple 官方** [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)、[Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility/) 和 [Design Resources](https://developer.apple.com/design/resources/)：参考清晰层级、适应性、可访问性及平台惯例；AiTab 是 Web 产品，不把 Apple 平台的点数、控件或素材许可直接当成 Web 实现要求。
+1. **Apple 官方** [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)、[Layout](https://developer.apple.com/design/human-interface-guidelines/layout)、[Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures)、[Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility/) 和 [Design Resources](https://developer.apple.com/design/resources/)：按可用空间适应布局，保留熟悉手势、系统边缘手势及重要操作的替代路径；AiTab 是 Web 产品，不把 Apple 平台的点数、控件或素材许可直接当成 Web 实现要求。
 2. **第三方解释** [apple-design skill](https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md)：借鉴即时反馈、空间一致性及可中断交互；它不是 Apple 官方规范。其建议引入弹簧库、普遍使用半透明材质等不自动适用。
 3. **第三方方法** [Taste Skill](https://www.tasteskill.dev/)：借鉴按产品场景确定方向、真实素材来源记录与真实浏览器多尺寸复核；其随机风格、图片数量和检查脚本不是本项目的强制依赖或通过标准。
 
@@ -17,6 +17,8 @@
 ## 场景与主题归属
 
 - **桌面及原生应用**：保留桌面分组、原生尺寸、窗口、关闭和既有手势；实际应用内容优先，专用日历、天气、阅读、壁纸等布局不得用封面代替。视觉修改局限于受影响区域，不重做原版桌面。
+- **紧凑桌面**：视窗宽度 ≤900 CSS px 时隐藏分组导航栏，横向滑动复用原版分组选择器；保留纵向滚动、长按拖动、多指缩放和系统边缘手势，不另建分组状态。原版快捷工具仍提供设置入口；键盘左右方向键可切组。大视窗保留顶部/底部及自动隐藏。
+- **提示区域**：不常驻右下角同步文字；使用原版提示组件，统一排列在一言上方，一言关闭时按实际底部导航和安全区定位。后台成功不打扰，失败原因及恢复操作不能省略；确认/冲突弹窗仍保留。
 - **应用中心**：作为首个样板，服务发现、分类、搜索、详情、添加和打开；已添加原生应用直接走原版窗口，使用桌面保存的实例，优先当前分组并支持文件夹；打开不新增图标，详情保留另行添加。窄屏沿用原生窗口和适应布局，不为了海报牺牲搜索、返回或操作。
 - **后台**：以信息密度、可扫描的表单和表格、可见的保存/危险操作及明确状态为先；复用现有 Vben `Page`、Ant Design Vue 和后台主题/组件约定。表格必要时在局部横向滚动，不能遮挡名称或操作；不套用营销落地页或另造后台主题。
 
