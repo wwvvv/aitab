@@ -6,12 +6,23 @@ import {randomUUID} from 'node:crypto';
 import {prepareItab2331} from '../../../../tools/prepare-itab-2331.mjs';
 import {buildItab2331Assets,isItab2331PublicAsset} from '../src/itab-2331.mjs';
 import {fileURLToPath} from 'node:url';
+import {nativeIconComponents} from '../src/app-icons.mjs';
+import {appCoverUrl} from '../src/app-cover-art.mjs';
 const root=new URL('../../../../',import.meta.url);
 test('real 2.3.31 export closes over runtime bytes, excludes private routes and refuses overwrite',async()=>{
   const name='native-2331-test-'+randomUUID();
   const result=await prepareItab2331(name);
   const inventory=JSON.parse(await readFile(new URL('artifacts/itab-2.3.31/original-inventory.json',root),'utf8'));
   const assets=await buildItab2331Assets({directory:fileURLToPath(new URL('source/vendor/itab-2.3.31',root)),inventory});
+  for(const component of nativeIconComponents){
+    const url=appCoverUrl(component);
+    assert.equal(url,`/__ddli/app-covers/${component}.webp`);
+    assert.deepEqual(assets.get(url),await readFile(new URL(`artifacts/native-covers/${component}.webp`,root)));
+  }
+  assert.equal(appCoverUrl('unknown'),'');
+  assert.equal(appCoverUrl('constructor'),'');
+  assert.ok(assets.has('/__ddli/app-cover-art.mjs'));
+  assert.ok(assets.has('/__ddli/app-icons.mjs'));
   const expected=[...assets.keys()].filter(isItab2331PublicAsset).map(p=>'public'+p).sort();
   assert.deepEqual(result.files.map(f=>f.path).sort(),expected);
   for(const item of result.files)assert.deepEqual(await readFile(path.join(result.output,item.path)),Buffer.from(assets.get(item.path.slice(6))));

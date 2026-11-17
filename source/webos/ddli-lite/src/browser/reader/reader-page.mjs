@@ -30,7 +30,7 @@ export function createReaderController({model:m,surface,nextTick}){
   const csp=doc.createElement('meta');csp.setAttribute('http-equiv','Content-Security-Policy');csp.setAttribute('content',"default-src 'none'; img-src blob: data:; style-src 'unsafe-inline' blob:; font-src blob: data:;");doc.head?.prepend(csp);
  }
  async function validateEpub(bytes){await loadLibraries();let zip;try{zip=await globalThis.JSZip.loadAsync(bytes);}catch{throw Error('文件不是有效的 EPUB，或文件已损坏');}const files=Object.values(zip.files);if(!zip.file('META-INF/container.xml'))throw Error('EPUB 缺少书籍目录文件');if(files.length>5000||files.reduce((s,f)=>s+(f._data?.uncompressedSize||0),0)>100*1024*1024)throw Error('EPUB 解压后内容过大');}
- const flatten=(items,depth=0)=>items.flatMap(x=>[{href:x.href,label:('— '.repeat(depth)+x.label).trim()},...flatten(x.subitems||[],depth+1)]);
+ const flatten=(items,depth=0)=>items.flatMap(x=>[{href:x.href,label:('- '.repeat(depth)+x.label).trim()},...flatten(x.subitems||[],depth+1)]);
  function showText(index,offset){
   const n=Math.max(0,Math.min(textChapters.length-1,index)),c=textChapters[n];if(!c||!article)return;
   restoring=true;m.chapterIndex=n;article.textContent=text.slice(c.start,c.end);m.progress.chapter=c.label;m.progress.location=String(offset??c.start);m.progress.percentage=percent(Number(m.progress.location)/Math.max(1,text.length-1));

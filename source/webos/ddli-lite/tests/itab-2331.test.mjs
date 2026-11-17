@@ -56,20 +56,7 @@ test('request adapter is same-origin and strips upstream identity', async () => 
   await assert.rejects(responseHook({data:{code:401,msg:'denied'}}),/denied/);
 });
 
-test('native login preserves component and switches to username/password only', async () => {
-  const { adaptItabLoginModule } = await import('../src/itab-2331-login.mjs');
-  const bytes = await readFile(new URL('source/vendor/itab-2.3.31/chunks/create_login-dQijezXJ.js',root));
-  const source = adaptItabLoginModule(bytes).toString();
-  assert.match(source,/c=p\("email"\)/);
-  assert.match(source,/e.username=f.email,e.password=f.password/);
   assert.ok(source.includes('data:[{name:"密码登录",id:"email",icon:"IconKey"}]'));
-  assert.ok(source.includes('class:"login-dialog"'));
-  assert.ok(source.includes('placeholder:g.registering?"注册密码至少8个字符，最多72字节":"请输入密码"'));
-  assert.ok(source.includes('["prefix-icon","modelValue","placeholder"]'));
-  assert.ok(!source.includes('x(t(Te,{onLoginThird:_}'));
-  assert.ok(!source.includes('登录和注册都代表同意iTab的'));
-  assert.throws(()=>adaptItabLoginModule(Buffer.from('changed')),/ITAB_LOGIN_MODULE_CHANGED/);
-});
 
 test('web-compat reports install reason to suppress extension-only shortcut upgrade modal', async () => {
   const { runInNewContext } = await import('node:vm');

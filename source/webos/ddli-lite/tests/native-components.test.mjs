@@ -14,6 +14,7 @@ import {buildItab2331Assets,createItab2331AssetHandler} from '../src/itab-2331.m
 import {resetModulePath,resetConfigModulePath} from '../src/itab-2331-reset.mjs'
 import {accountModulePath,adaptItabAccountModule} from '../src/itab-2331-account.mjs'
 import {createNativeBridge} from '../src/browser/native-bridge.mjs'
+import {syncReadResult} from '../src/sync-protocol.mjs'
 
 test('actual 2.3.31 assets expose component, published-template and reset APIs on both supported origins', async () => {
   const root=new URL('../../../../',import.meta.url)
@@ -138,8 +139,7 @@ test('2.3.31 native account row renders one current username on repeated renders
   const bridge=createNativeBridge({client:{
     login:async username=>(current={userId:'id-'+username,username}),refresh:async()=>current,
     logout:async()=>{current=null},
-    read:async kind=>kind==='desktop'?{revision:3,desktop:{baseConfig:{},navConfig:[]}}:
-      {revision:2,apps:{notes:[],todo:[],todoFolder:[]}},
+    sync:async()=>syncReadResult({desktop:{schemaVersion:1,baseConfig:{},navConfig:[]},apps:{schemaVersion:1,notes:[],todo:[],todoFolder:[]},notes:[],expected:{desktopRevision:3,appsRevision:2,notesCursor:0,notesEnabled:false},timestamp:1}),
   }})
   const node=(tag,props,children)=>({tag,props,children})
   for(const username of ['fixture-a','fixture-b']) {
@@ -148,6 +148,7 @@ test('2.3.31 native account row renders one current username on repeated renders
     // Execute the actual pinned component setup/render with minimal Vue primitive doubles.
     // Remount matches the account page lifecycle after logout/login, not live tab switching.
     const context={ve:value=>value,v:()=>({value:{username:'stale-cache'}}),x:value=>({value}),
+    const ddliTools={__name:'ddliTools'}
       Z:()=>{loaded=bridge.request('/user/info');return loaded},u:{},d:{},n:{},w(){},
       K:node,b:node,z:value=>value,F:value=>value==null?'':String(value),
       il:{class:'userinfo'},ml:{class:'row'},vl:{class:'username'},xl:{class:'row'}}
@@ -160,6 +161,8 @@ test('2.3.31 native account row renders one current username on repeated renders
       assert.equal(rows.length,1)
       assert.equal(rows[0].children[1].tag,'p')
       assert.equal(rows[0].children[1].children,username)
+      const tools=tree.children.find(row=>row.tag===ddliTools)
+      assert.equal(tools?.props.identity,'fixture-user-'+username)
       assert.ok(!JSON.stringify(tree).includes('stale-cache'))
       if(username==='fixture-b')assert.ok(!JSON.stringify(tree).includes('fixture-a'))
     }

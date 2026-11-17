@@ -1,0 +1,57 @@
+import test, {after} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import pg from 'pg';
+import {sessionHash} from '../src/documents.mjs';
+import {createBilling} from '../src/billing.mjs';
+
+const url=new URL(process.env.DDLI_LITE_TEST_DB||'http://invalid');
+if(url.hostname!=='127.0.0.1'||url.pathname!=='/ddli_lite_fixture')throw Error('Use isolated test-postgres runner');
+const pool=new pg.Pool({connectionString:url.href,max:6});
+const admin=new pg.Pool({connectionString:process.env.DDLI_LITE_TEST_ADMIN});
+after(async()=>{await pool.end();await admin.end();});
+const a=randomBytes(32).toString('base64url'),b=randomBytes(32).toString('base64url');
+const req=(path,body,adminMode=true)=>({admin:adminMode,method:'POST',path,body});
+test('PG wallet transactions, receipts and frozen AI settlement',async()=>{
+ await admin.query("INSERT INTO itab_lite.members(id) VALUES('billing-admin'),('billing-user')");
+ await admin.query("INSERT INTO itab_lite.administrators(member_id) VALUES('billing-admin')");
+ await admin.query("INSERT INTO itab_lite.sessions(token_hash,member_id,expires_at) VALUES($1,'billing-admin',now()+interval '1 day'),($2,'billing-user',now()+interval '1 day')",[sessionHash(a),sessionHash(b)]);
+ const billing=createBilling({pool});
+ const adjustment={requestId:randomUUID(),ownerId:'billing-user',deltaUnits:1000,reason:'fixture'};
+ const first=await billing.handle(a,req('/adjustments',adjustment));
+ assert.deepEqual(await billing.handle(a,req('/adjustments',adjustment)),first);
+ await assert.rejects(billing.handle(a,req('/adjustments',{...adjustment,deltaUnits:999})),{status:409});
+ await assert.rejects(billing.handle(b,{admin:true,method:'GET',path:'/overview'}),{status:403});
+ await billing.handle(a,req('/ai-prices',{requestId:randomUUID(),id:'fixture',expectedVersion:0,model:'fixture',unitsPerMillionInputTokens:1000000,unitsPerMillionOutputTokens:1000000,maxCostUnits:500,published:true}));
+ const input={requestId:randomUUID(),appId:'reader',model:'fixture',inputTokenLimit:40,outputTokenLimit:10,maxCostUnits:50,requestHash:'a'.repeat(64)};
+ const run=await billing.reserveAi(b,input);
+ await assert.rejects(billing.reserveAi(b,input),{status:409});
+ let wallet=await billing.handle(b,{method:'GET',path:'/wallet'});assert.equal(wallet.availableUnits,950);assert.equal(wallet.frozenUnits,50);
+ await billing.settleAi(run,'uncertain');wallet=await billing.handle(b,{method:'GET',path:'/wallet'});assert.equal(wallet.frozenUnits,50);
+ await billing.handle(a,req('/ai-resolutions',{requestId:randomUUID(),usageId:run.id,outcome:'settled',inputTokens:20,outputTokens:5,reason:'verified fixture'}));
+ wallet=await billing.handle(b,{method:'GET',path:'/wallet'});assert.equal(wallet.availableUnits,975);assert.equal(wallet.frozenUnits,0);
+ await assert.rejects(billing.settleAi(run,'released'),{status:409});
+ await billing.handle(a,req('/products',{requestId:randomUUID(),id:'context-fixture',expectedVersion:0,appId:'reader',feature:'ai-context',name:'Context',kind:'subscription',priceUnits:10,durationDays:30,policy:'',published:true}));
+ const blocked={...input,requestId:randomUUID(),extendedContext:true};
+ await assert.rejects(billing.reserveAi(b,blocked),{status:403});
+ const unchanged=await billing.handle(b,{method:'GET',path:'/wallet'});assert.equal(unchanged.availableUnits,975);assert.equal(unchanged.frozenUnits,0);
+});
+
+test('legacy migration holds unresolved reservations and credits reconciled remainder once',async()=>{
+ const token=randomBytes(32).toString('base64url'),owner='billing-legacy',conversation=randomUUID(),runId=randomUUID(),billing=createBilling({pool});
+ await admin.query('INSERT INTO itab_lite.members(id) VALUES($1)',[owner]);
+ await admin.query("INSERT INTO itab_lite.sessions(token_hash,member_id,expires_at) VALUES($1,$2,now()+interval '1 day')",[sessionHash(token),owner]);
+ await admin.query('INSERT INTO itab_lite.ai_accounts(owner_id,token_limit,used,reserved) VALUES($1,100,10,10)',[owner]);
+ await admin.query("INSERT INTO itab_lite.ai_conversations(id,owner_id,component) VALUES($1,$2,'reader')",[conversation,owner]);
+ await admin.query("INSERT INTO itab_lite.ai_runs(id,owner_id,conversation_id,component,request_hash,model,status,reserved_tokens,settlement_token_hash,lease_until) VALUES($1,$2,$3,'reader',$4,'fixture','uncertain',10,$4,now()-interval '1 minute')",[runId,owner,conversation,'a'.repeat(64)]);
+ const query=new URLSearchParams({ownerId:owner,model:'fixture'});
+ const preview=await billing.handle(a,{admin:true,method:'GET',path:'/legacy-preview',query});
+ assert.equal(preview.remainingTokens,80);assert.equal(preview.reservedTokens,10);
+ await billing.handle(a,req('/legacy-migrations',{requestId:randomUUID(),ownerId:owner,model:'fixture',priceVersion:preview.priceVersion,expectedRemainingTokens:80,reason:'initial migration'}));
+ let wallet=await billing.handle(token,{method:'GET',path:'/wallet'});assert.equal(wallet.availableUnits,80);
+ await billing.handle(a,req('/ai-resolutions',{requestId:randomUUID(),usageId:runId,outcome:'settled',inputTokens:3,outputTokens:2,reason:'verified historical use'}));
+ const next=await billing.handle(a,{admin:true,method:'GET',path:'/legacy-preview',query});assert.equal(next.remainingTokens,5);
+ await billing.handle(a,req('/legacy-migrations',{requestId:randomUUID(),ownerId:owner,model:'fixture',priceVersion:next.priceVersion,expectedRemainingTokens:5,reason:'release remainder'}));
+ wallet=await billing.handle(token,{method:'GET',path:'/wallet'});assert.equal(wallet.availableUnits,85);
+ await assert.rejects(billing.handle(a,req('/legacy-migrations',{requestId:randomUUID(),ownerId:owner,model:'fixture',priceVersion:next.priceVersion,expectedRemainingTokens:5,reason:'duplicate'})),{status:409});
+});

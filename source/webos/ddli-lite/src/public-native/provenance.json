@@ -11,6 +11,7 @@
   },
   "changes": [
     "Allow local18138 and explicitly enabled disposable-test local18139; default production validation unchanged",
-    "Add original wallpaper/list and website/list through existing catalog validator"
+    "Add original wallpaper/list and website/list through existing catalog validator",
+    "Preserve missing native stock quote fields without coercion"
   ]
 }

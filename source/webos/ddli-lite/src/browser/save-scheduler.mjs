@@ -19,7 +19,7 @@ export function createSaveScheduler({save,setTimer=setTimeout,clearTimer=clearTi
    if(previous!==undefined){clearTimer(previous.timer);pending.delete(key);}
    if(immediate)return run(field,mode);
    const item={field,mode,timer:null};
-   item.timer=setTimer(()=>{pending.delete(key);void run(field,mode);},1800);
+   item.timer=setTimer(()=>{pending.delete(key);void run(field,mode);},500);
    pending.set(key,item);
   },
   async flush(){

@@ -1,0 +1,2 @@
+  ['p("span",{class:"close-window",onClick:s[2]||(s[2]=e=>te()),title:"关闭"}','p("span",{class:"close-window",role:"button",tabindex:"0",onKeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();te()}},onClick:s[2]||(s[2]=e=>te()),title:"关闭","aria-label":"关闭"}'],
+  ['p("span",{class:"close-window",title:"关闭",onClick:s[5]||(s[5]=e=>te())}','p("span",{class:"close-window",role:"button",tabindex:"0",onKeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();te()}},title:"关闭","aria-label":"关闭",onClick:s[5]||(s[5]=e=>te())}'],

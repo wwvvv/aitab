@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import vm from 'node:vm';
-import {adaptItabComponentTransport,adaptItabComponentBar,adaptItabComponentContent,adaptItabComponentSettings} from '../src/itab-2331-components.mjs';
+import {adaptItabComponentTransport,adaptItabComponentBar,adaptItabComponentContent,adaptItabComponentSettings,adaptItabDesktopLaunchers} from '../src/itab-2331-components.mjs';
 const file=new URL('../../../../source/vendor/itab-2.3.31/chunks/subscription-DxsGWDR8.js',import.meta.url);
 test('actual 2.3.31 component module preserves exports and routes all requests through DDLI',async()=>{
   const original=await readFile(file),adapted=adaptItabComponentTransport(original).toString();
@@ -77,4 +77,35 @@ test('native settings lists only reported capabilities, clears stale rows and ha
   }
   assert.ok(source.includes('第一版免费，无需购买'));assert.ok(!source.includes('_(e.maxTimes)'));
   assert.deepEqual(await readFile(new URL('subscription-BlhkbPyB.js',file)),original);
+});
+
+test('desktop launcher keyboard activation uses the original click without intercepting child controls',async()=>{
+  const source=adaptItabDesktopLaunchers(await readFile(new URL('main-Cgoff0cd.js',file))).toString();
+  const end=source.indexOf('const __vite__mapDeps=');assert.ok(end>0);
+  const helper=source.slice(0,end);
+  for(const tail of [false,true]){
+    const item=tail?'t.app':'t';
+    const start=source.indexOf(`...DDLI_desktopLauncher(${item},`);
+    const finish=source.indexOf('},[(V(),ee(ce,null,[C(xt,',start);
+    assert.ok(start>0&&finish>start);
+    const props=source.slice(start,finish);
+    let clicks=0;
+    const context={t:tail?{app:{type:'icon',name:'添加图标',url:'itab://add'}}:{type:'component',component:'weather',size:'1x1',name:'天气'},
+      f:{value:'still'},X:fn=>fn,Ie(){},we(){},Ae(){clicks++;}};
+    vm.runInNewContext(helper+`globalThis.props=({${props}});`,context);
+    assert.equal(context.props.role,'button');assert.equal(context.props.tabindex,0);
+    assert.equal(context.props['aria-label'],tail?'添加图标':'天气');
+    let prevented=0;
+    const target={click(){context.props.onClick({});}};
+    for(const key of ['Enter',' ']){
+      context.props.onKeydown({key,target,currentTarget:target,repeat:false,preventDefault(){prevented++;}});
+    }
+    assert.equal(clicks,2);assert.equal(prevented,2);
+    context.props.onKeydown({key:'Enter',target,currentTarget:target,repeat:true,preventDefault(){prevented++;}});
+    context.props.onKeydown({key:' ',target:{},currentTarget:target,repeat:false,preventDefault(){prevented++;}});
+    assert.equal(clicks,2);assert.equal(prevented,2);
+  }
+  const context={};
+  vm.runInNewContext(helper+'globalThis.props=DDLI_desktopLauncher({type:"component",component:"weather",size:"2x2"},true);',context);
+  assert.equal(context.props.role,undefined);assert.equal(context.props.onKeydown,undefined);
 });

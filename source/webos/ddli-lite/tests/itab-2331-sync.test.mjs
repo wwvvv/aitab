@@ -16,16 +16,16 @@ test('native hydration waits for all app writes and propagates persistence failu
 });
 test('changed native module is rejected',()=>{assert.throws(()=>adaptItabSyncModule(Buffer.from('changed')),/ITAB_SYNC_MODULE_CHANGED/)});
 
-test('native save waits for server acknowledgement; failure never updates sync state',async()=>{
+test('native save distinguishes offline request failure from local write failure',async()=>{
  const source=adaptItabSyncModule(original).toString();
  const start=source.indexOf('const $=async('),end=source.indexOf(';function q(',start);
  assert.ok(start>=0&&end>start);
- for(const fail of [false,true]){
+ for(const [fail,online,localFailure] of [[false,true,false],[true,true,false],[true,false,false],[false,false,true]]){
   let resolve,reject;const acknowledgement=new Promise((a,b)=>{resolve=a;reject=b});
   const events=[],writes=[],messages=[];
   const context=vm.createContext({
-   N:async()=>({get:async()=>[],set:async()=>{}}),
-   l:{get:()=> 'ui-marker',set:(...args)=>writes.push(args)},
+   navigator:{onLine:online},N:async()=>({get:async()=>[],set:async()=>{}}),
+   l:{get:()=> 'ui-marker',set:(...args)=>{if(localFailure)throw Error('local write failed');writes.push(args)}},
    B:async()=>({localData:{baseConfig:{sample:true}},asyncParams:{'itabAsyncTime.baseConfig':10},asyncTime:{baseConfig:10}}),
    R:value=>value==null,I:{value:{ddliDesktopRevision:1,itabAsyncTime:{baseConfig:1}}},
    w:(...args)=>events.push(args),h:()=>acknowledgement,
@@ -39,17 +39,28 @@ test('native save waits for server acknowledgement; failure never updates sync s
   assert.equal(finished,false);assert.equal(writes.length,0);assert.equal(context.I.value.ddliDesktopRevision,1);
   if(fail)reject(Error('server unavailable'));else resolve({data:{ddliDesktopRevision:2}});
   await operation;
-  if(fail){assert.equal(outcome.ddliSaveFailed,true);assert.equal(outcome.error.message,'server unavailable');assert.equal(writes.length,0);assert.equal(context.I.value.ddliDesktopRevision,1);assert.ok(events.some(e=>e[0]==='备份失败'));assert.ok(!events.some(e=>e[0]==='备份成功'));assert.equal(messages.length,1);}
+  if(fail||localFailure){assert.equal(outcome.ddliSaveFailed,true);assert.equal(outcome.error.message,localFailure?'local write failed':'server unavailable');assert.equal(writes.length,0);assert.equal(context.I.value.ddliDesktopRevision,localFailure?2:1);assert.equal(events.some(e=>e[0]==='备份失败'),online||localFailure);assert.ok(!events.some(e=>e[0]==='备份成功'));assert.equal(messages.length,online||localFailure?1:0);}
   else{assert.equal(context.I.value.ddliDesktopRevision,2);assert.equal(writes.length,1);assert.ok(events.some(e=>e[0]==='备份成功'));}
+  if(fail&&!online)assert.ok(events.some(e=>e[0]===false),'offline failure closes the pending toast');
  }
 });
+test('offline local preparation failure still rejects before the cloud request',async()=>{
+ const source=adaptItabSyncModule(original).toString();
+ const start=source.indexOf('const $=async('),end=source.indexOf(';function q(',start);
+ let requested=false;
+ const context=vm.createContext({navigator:{onLine:false},N:async()=>({}),l:{get:()=> 'ui-marker'},
+  B:async()=>{throw Error('local read failed')},h:()=>{requested=true}});
+ const save=vm.runInContext(source.slice(start,end)+';$',context);
+ await assert.rejects(save('baseConfig'),/local read failed/);assert.equal(requested,false);
+});
+
 
 
 test('actual adapted native save failure blocks scheduler checkpoint until a real successful retry',async()=>{
  const source=adaptItabSyncModule(original).toString();
  const start=source.indexOf('const $=async('),end=source.indexOf(';function q(',start);
  let failed=true;const reports=[];
- const context=vm.createContext({N:async()=>({get:async()=>[],set:async()=>{}}),
+ const context=vm.createContext({navigator:{onLine:false},N:async()=>({get:async()=>[],set:async()=>{}}),
   l:{get:()=> 'ui-marker',set(){}},B:async()=>({localData:{baseConfig:{}},asyncParams:{},asyncTime:{}}),
   R:value=>value==null,I:{value:{}},w(){},h:async()=>{if(failed)throw Error('offline');return {data:{ddliDesktopRevision:2}}},
   setTimeout:fn=>{fn();return 1},t:async()=>({ElMessage(){}}),__vite__mapDeps:()=>[]});

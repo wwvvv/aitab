@@ -3,7 +3,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {createSessionTransaction} from './documents.mjs';
 import {parseNotesPush,parseNotesSync} from './notes-v2-protocol.mjs';
 import {mergeNote} from './notes-v2-merge.mjs';
-import {lockNotesState as lock} from './notes-v2-state.mjs';
+import {lockNotesState as lock,advanceSyncTimestamp} from './notes-v2-state.mjs';
 
 const reject=status=>{throw Object.assign(Error('Notes request rejected'),{status});};
 // All operations serialize on the per-owner row. A cursor cannot be observed
@@ -66,6 +66,7 @@ export function createNotesV2(pool,{clock=Date.now}={}) {
           results.push(result);
         }
         await db.query('UPDATE itab_lite.notes_state SET cursor=$2 WHERE owner_id=$1',[owner,cursor]);
+        if(!state.enabled||cursor!==Number(state.cursor))await advanceSyncTimestamp(db,owner);
         return {results};
       });
     },

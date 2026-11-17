@@ -1,7 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSessionTransaction} from './documents.mjs';
-import {lockNotesState} from './notes-v2-state.mjs';
+import {lockNotesState,advanceSyncTimestamp} from './notes-v2-state.mjs';
 import {snapshotVisibleNotes,planNotesRestore} from './history-notes.mjs';
 import {HISTORY_LIMIT,parseHistoryCreate,parseHistoryRestore} from './history-protocol.mjs';
 import {validDesktop,validApps} from '../../ddli-api/src/lib/contracts.mjs';
@@ -85,6 +85,7 @@ export function createHistory(pool){
      ON CONFLICT(owner_id,note_id) DO UPDATE SET cursor=EXCLUDED.cursor,document=EXCLUDED.document`,[owner,change.note.id,change.cursor,JSON.stringify(change.note)]);
     if(notesPlan.changes.length)await db.query('UPDATE itab_lite.notes_state SET cursor=$2 WHERE owner_id=$1',[owner,notesPlan.cursor]);
     next.notesCursor=notesPlan.cursor;
+    if(next.desktopRevision!==live.expected.desktopRevision||next.appsRevision!==live.expected.appsRevision||notesPlan.changes.length)await advanceSyncTimestamp(db,owner);
     const backupSnapshotId=randomUUID();
     await db.query(`INSERT INTO itab_lite.history_snapshots(owner_id,id,ordinal,label,reason,snapshot)
      SELECT $1,$2,COALESCE(MAX(ordinal),0)+1,$3,'before-restore',$4::jsonb FROM itab_lite.history_snapshots WHERE owner_id=$1`,[owner,backupSnapshotId,'恢复前自动保存',JSON.stringify(live)]);

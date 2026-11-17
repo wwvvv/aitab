@@ -46,7 +46,18 @@ export const RUNTIME_PRIVILEGES = Object.freeze([
   grant('public_websites',['SELECT','INSERT','UPDATE']),
   grant('public_wallpapers',['SELECT','INSERT','UPDATE']),
   grant('public_widgets',['SELECT','INSERT','UPDATE']),
+  grant('sync_receipts',['SELECT','INSERT','DELETE']),
   grant('reader_books',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('billing_wallets',['SELECT','INSERT','UPDATE']),
+  grant('billing_ledger',['SELECT','INSERT']),
+  grant('billing_configs',['SELECT','INSERT']),
+  grant('billing_orders',['SELECT','INSERT','UPDATE']),
+  grant('billing_entitlements',['SELECT','INSERT','UPDATE']),
+  grant('billing_requests',['SELECT','INSERT']),
+  grant('billing_ai_usage',['SELECT','INSERT','UPDATE']),
+  grant('billing_feature_usage',['SELECT','INSERT','UPDATE']),
+  grant('billing_legacy_migrations',['SELECT','INSERT']),
+  grant('billing_legacy_migration_runs',['SELECT','INSERT','UPDATE']),
   grant(MIGRATION_TABLE,['SELECT'])
 ])
 const fail = code => { throw Object.assign(new Error(code), {code}) }

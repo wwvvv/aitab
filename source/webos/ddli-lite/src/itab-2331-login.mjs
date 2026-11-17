@@ -16,12 +16,15 @@ export function adaptItabLoginModule(bytes) {
   if (start < 0 || end < start) throw Error('ITAB_LOGIN_VALIDATOR_CHANGED');
   source = source.slice(0,start) + 'function x(e,a,l){return /^[a-zA-Z0-9_]{3,24}$/.test(a)?l():l(new Error("用户名须为3至24位字母、数字或下划线"))}' + source.slice(end);
   source = once(source, 'placeholder:"请输入手机号或邮箱"', 'placeholder:"请输入用户名"');
+  source = once(source, 'placeholder:"请输入用户名"', '"aria-label":"用户名",autocomplete:"username",placeholder:"请输入用户名"');
+  source = once(source, 'type:"password",modelValue:r(f).password', 'type:"password","aria-label":"密码",autocomplete:"current-password",modelValue:r(f).password');
   source = once(source, 'maxlength:"20"', 'maxlength:"72"');
   source = source.replaceAll('请输入6-18位密码','请输入密码');
   source = once(source, '欢迎登录您的iTab', '欢迎登录 DTab');
   source = once(source, '"register"==e.type?"欢迎注册iTab":"忘记密码"', '"register"==e.type?"欢迎注册 DTab":"忘记密码"');
   // Keep the existing password form; do not mount unrelated account providers.
   source = once(source, 'x(t(Te,{onLoginThird:_},null,512),[[w,"login"==l.value]])', 'v("",!0)');
+  source = once(source, 'd("div",Ge,[t(L,{style:{"--height":"40px","--active-bg":"rgba(var(--alpha-color))","--active-color":"rgba(var(--alpha-bg))","--padding":"0 18px"},modelValue:c.value,"onUpdate:modelValue":a[0]||(a[0]=e=>c.value=e),data:[{name:"账号登录",id:"email",icon:"IconKey"}]},{row:i(({row:e})=>[d("div",Je,[d("i",Ne,[(s(),f(k(e.icon)))]),u(" "+m(e.name),1)])]),_:1},8,["modelValue"])])', 'v("",!0)');
   source = once(source, 'ye={class:"ar",style:{margin:"-15px 0 10px 0"}}', 'ye={class:"ar",style:{margin:"0 0 12px 0"}}');
   const policyStart = source.indexOf('d("div",aa,[a[9]');
   const policyEnd = source.indexOf('t(Xe,{modelValue:g.value',policyStart);
@@ -43,8 +46,9 @@ export function adaptItabLoginModule(bytes) {
   const successStart=source.indexOf('const _=e=>{e.token&&(function(e)');
   const successEnd=source.indexOf(';function V(){a.onClose()}',successStart);
   if(successStart<0||successEnd<successStart)throw Error('ITAB_LOGIN_SUCCESS_CHANGED');
-  // The bridge has already loaded and fully hydrated this account before resolving.
-  source=source.slice(0,successStart)+'const _=e=>{if(e.token){h.value=e.data||{};Z.set("token",e.token);Z.set("asyncTime",e.data.itabAsyncTime);V()}}'+source.slice(successEnd);
+  // Reload immediately after committing the selection so no previous identity's
+  // in-memory native stores can be synchronized under the new account.
+  source=source.slice(0,successStart)+'const _=e=>{if(e.token){h.value=e.data||{};Z.set("token",e.token);Z.set("asyncTime",e.data.itabAsyncTime);V();location.reload()}}'+source.slice(successEnd);
   return Buffer.from(source);
 }
 

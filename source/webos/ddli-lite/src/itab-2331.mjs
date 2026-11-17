@@ -1,6 +1,7 @@
 import {readerRegistryPaths,adaptReaderRegistry} from './itab-2331-reader.mjs';
 import {notesSyncModulePath,adaptItabNotesSync} from './itab-2331-notes-sync.mjs';
 import {websitePanelModulePath,adaptItabWebsitePanel} from './itab-2331-websites.mjs';
+import {settingsPanelPaths,adaptItabSettingsPanel} from './itab-2331-panels.mjs';
 import {wallpaperPanelModulePath,adaptItabWallpaperPanel} from './itab-2331-wallpapers.mjs';
 import {wallpaperGuardModulePath,adaptItabWallpaperGuard} from './itab-2331-wallpaper-guard.mjs';
 import {siteModulePaths,adaptItabSiteModule} from './itab-2331-site.mjs';
@@ -12,8 +13,10 @@ import {syncModulePath,adaptItabSyncModule,statisticsModulePath,adaptItabStatist
 import {groupsModulePath,adaptItabGroupsModule} from './itab-2331-groups.mjs';
 import {saveModulePath,adaptItabSaveModule} from './itab-2331-save.mjs';
 import {notesStoreModulePath,adaptItabNotesStore,notesContentModulePath,adaptItabNotesContent} from './itab-2331-notes.mjs';
+import {todoContentModulePath,adaptItabTodoContent} from './itab-2331-todo.mjs';
 import {verifyItab2331Inventory} from './itab-2331-inventory.mjs';
-import {componentSettingsModulePath,adaptItabComponentSettings} from './itab-2331-components.mjs';
+import {componentSettingsModulePath,adaptItabComponentSettings,adaptItabDesktopLaunchers} from './itab-2331-components.mjs';
+import {stockFeedbackChunkPaths,adaptStockFeedbackChunk} from './itab-2331-stock-feedback.mjs';
 import {componentTransportModulePath,adaptItabComponentTransport,componentBarModulePath,adaptItabComponentBar,componentContentModulePath,adaptItabComponentContent} from './itab-2331-components.mjs';
 // Version-specific native asset loader. Originals are read-only; no legacy build dependency.
 import { readFile, readdir, realpath, lstat } from 'node:fs/promises';
@@ -25,6 +28,14 @@ import { requestModulePath, adaptItabRequestModule } from './itab-2331-request.m
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = { '.txt':'text/plain; charset=utf-8', '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.wav':'audio/wav' };
 function requireValid(ok) { if (!ok) throw Error('ITAB_2331_INPUT_REJECTED'); }
+function webpDimensions(bytes) {
+  if(bytes.length<30||bytes.toString('ascii',0,4)!=='RIFF'||bytes.readUInt32LE(4)!==bytes.length-8||bytes.toString('ascii',8,12)!=='WEBP')return null;
+  const kind=bytes.toString('ascii',12,16);
+  if(kind==='VP8X')return [1+bytes.readUIntLE(24,3),1+bytes.readUIntLE(27,3)];
+  if(kind==='VP8L'&&bytes[20]===0x2f){const bits=bytes.readUInt32LE(21);return [(bits&0x3fff)+1,((bits>>>14)&0x3fff)+1];}
+  if(kind==='VP8 '&&bytes[23]===0x9d&&bytes[24]===0x01&&bytes[25]===0x2a)return [bytes.readUInt16LE(26)&0x3fff,bytes.readUInt16LE(28)&0x3fff];
+  return null;
+}
 async function list(root, prefix = '') {
   const result = [];
   for (const entry of await readdir(path.join(root, prefix), { withFileTypes:true })) {
@@ -56,6 +67,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
   requireValid(manifest.version === '2.3.31' && manifest.chrome_url_overrides?.newtab === inventory.entry && assets.has('/newtab.html'));
   // Adapt in memory only after the complete original package is verified.
   for(const name of siteModulePaths)assets.set(name,adaptItabSiteModule(name,assets.get(name)));
+  for(const name of settingsPanelPaths)assets.set(name,adaptItabSettingsPanel(name,assets.get(name)));
   assets.set(websitePanelModulePath,adaptItabWebsitePanel(assets.get(websitePanelModulePath)));
   assets.set(wallpaperPanelModulePath,adaptItabWallpaperPanel(assets.get(wallpaperPanelModulePath)));
   assets.set(wallpaperGuardModulePath,adaptItabWallpaperGuard(assets.get(wallpaperGuardModulePath)));
@@ -77,6 +89,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(notesSyncModulePath,adaptItabNotesSync(assets.get(notesSyncModulePath)));
   assets.set(notesStoreModulePath,adaptItabNotesStore(assets.get(notesStoreModulePath)));
   assets.set(notesContentModulePath,adaptItabNotesContent(assets.get(notesContentModulePath)));
+  assets.set(todoContentModulePath,adaptItabTodoContent(assets.get(todoContentModulePath)));
   assets.set(identityModulePath,adaptItabIdentityModule(assets.get(identityModulePath)));
   assets.set(loginModulePath, adaptItabLoginModule(assets.get(loginModulePath)));
   for(const name of readerRegistryPaths)assets.set(name,adaptReaderRegistry(name,assets.get(name)));
@@ -104,6 +117,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
     const entry='/__ddli/start'+name.replace('.html','.mjs');
     assets.set(entry,Buffer.from('import {prepare} from "/__ddli/startup.mjs";\ntry{await prepare();\n'+modules.map(src=>'await import('+JSON.stringify(src)+');').join('\n')+'\n}catch(error){console.error(error);document.body.textContent="页面加载未完成，请刷新重试。";}'));
     html=html.replace('<head>','<head><script src="/__ddli/web-compat.js"></script><script type="module" src="'+entry+'"></script>');
+    assets.set(entry,Buffer.from('import {prepare} from "/__ddli/startup.mjs";\nimport {installWindowViewport} from "/__ddli/window-viewport.mjs";\ninstallWindowViewport();\ntry{await prepare();\n'+modules.map(src=>'await import('+JSON.stringify(src)+');').join('\n')+'\nconst {installCloudSync}=await import("/__ddli/sync-local.mjs");const {nativeBridge}=await import("/__ddli/native-bridge.mjs");installCloudSync(nativeBridge);\nconst {restoreAppCenterLogin}=await import("/__ddli/app-center-login.mjs");await restoreAppCenterLogin();\n}catch(error){console.error(error);document.body.textContent="页面加载未完成，请刷新重试。";}'));
     assets.set(name,Buffer.from(html));
   }
   return assets;

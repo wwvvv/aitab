@@ -1,4 +1,5 @@
 import {identityGuard,watchIdentity} from './identity-guard.mjs';
+import {waitForLoginTransition} from './login-selection.mjs';
 // Run before any native store initializes: never display a former account's cache.
 export const ownerKey='ddli2331-cache-owner';
 export async function prepareNativeSession({fetchImpl=fetch,storage=localStorage,clearCache}){
@@ -14,6 +15,7 @@ export async function prepareNativeSession({fetchImpl=fetch,storage=localStorage
  return user;
 }
 export async function prepare(){
+ await waitForLoginTransition();
  await prepareSiteSettings();
  const [{default:database},{appStoreNotes:notesTable},{clearPersonalCache}]=await Promise.all([
   import('/chunks/indexdb-WNwWzq2q.js'),import('/chunks/indexdbAppStore-DQsLbYMY.js'),import('./personal-cache.mjs')]);

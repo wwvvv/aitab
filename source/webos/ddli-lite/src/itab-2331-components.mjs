@@ -1,4 +1,27 @@
 import {createHash} from 'node:crypto';
+import {dedicatedDesktopLayouts} from './itab-2331-native-apps.mjs';
+import {nativeIconComponents} from './app-icons.mjs';
+
+// Apply to the original desktop grid after the other main chunk adapters.
+export function adaptItabDesktopLaunchers(bytes){
+  let s=bytes.toString();
+  const props=(item,active='true')=>`...DDLI_desktopLauncher(${item},${active})`;
+  s=once(s,'onContextmenu:X(e=>Ie(e,t),["prevent","stop"]),onClick:e=>Ae(e,t),onMouseup:e=>we(e,t)}',
+    `${props('t')},onContextmenu:X(e=>Ie(e,t),["prevent","stop"]),onClick:e=>Ae(e,t),onMouseup:e=>we(e,t)}`);
+  s=once(s,'onContextmenu:X(e=>Ie(e,t.app),["prevent","stop"]),onClick:e=>Ae(e,t.app),onMouseup:e=>we(e,t.app)}',
+    `${props('t.app','f.value==="still"||f.value==="pop"')},onContextmenu:X(e=>Ie(e,t.app),["prevent","stop"]),onClick:e=>Ae(e,t.app),onMouseup:e=>we(e,t.app)}`);
+  s=once(s,'],42,Mt),Y("p",Kt','],16),Y("p",Kt');
+  s=once(s,'],42,Ft),Y("p",Wt','],16),Y("p",Wt');
+  const helper=`const DDLI_desktopDedicated=new Set(${JSON.stringify(dedicatedDesktopLayouts)}),DDLI_desktopIcons=new Set(${JSON.stringify(nativeIconComponents)});
+function DDLI_desktopLauncher(item,active){
+ const compact=!item.size||item.size==="mini"||item.size==="1x1";
+ const launcher=item.type==="icon"||item.type==="text"||(item.type==="component"&&compact&&(DDLI_desktopIcons.has(item.component)||!DDLI_desktopDedicated.has(item.component)));
+ if(!launcher||!active)return {};
+ return {role:"button",tabindex:0,"aria-label":String(item.url||"").includes("itab://add")?"添加图标":item.config?.name||item.name||"打开应用",onKeydown:event=>{if(event.target!==event.currentTarget||event.repeat)return;if(event.key==="Enter"||event.key===" "){event.preventDefault();event.currentTarget.click()}}};
+}
+`;
+  return Buffer.from(helper+s);
+}
 export const componentTransportModulePath='/chunks/subscription-DxsGWDR8.js';
 const expected='19e31bd0ae2fbf1b8d35842d4471f66bae90dfd0ff85b3dd9e3a7a13517afeb7';
 export const componentBarModulePath='/chunks/bar-79tjJJ6X.js';
@@ -31,6 +54,9 @@ function once(source,before,after){
 export function adaptItabComponentBar(bytes){
   if(createHash('sha256').update(bytes).digest('hex')!=='18374fdc918f70b8c87b887f33c771e406104234111885ec1c69c99eaa9e8890')throw Error('ITAB_COMPONENT_BAR_CHANGED');
   let s=bytes.toString();
+  s=once(s,'const ae=()=>{j.visible=!0,j.active=2}','const ae=event=>{window.__ddliSettingsTrigger=event?.currentTarget||document.activeElement;j.active=1;j.visible=!0}');
+  s=once(s,'d("div",{onClick:ae,class:"subscription-more flex items-center mt-2"}','d("button",{type:"button",onClick:ae,class:"subscription-more flex items-center mt-2",style:{width:"100%",border:0,background:"transparent",color:"inherit",font:"inherit",cursor:"pointer",minHeight:"44px"}}');
+  s=once(s,' 订阅中心 ',' 个人信息 ');
   s=once(s,'async function se(){if(!W.value)return;let e={membershipCode:N.type};const a=(await C(e)).data;K.value.subscribed=!!(null==a?void 0:a.id),K.value.subscribed&&(K.value.endTime=a.endTime),K.value.times=a.availableTimes,K.value.name=a.membershipName,K.value.usedTimes=a.maxTimes-a.availableTimes,K.value.maxTimes=a.maxTimes}',
     'async function se(){K.value.operations=[];if(!W.value)return;try{const a=(await C({membershipCode:N.type})).data;K.value={...K.value,subscribed:!1,name:"免费工具",operations:Array.isArray(a.operations)?a.operations:[]}}catch{K.value.operations=[]}}');
   s=once(s,'canUse:function(){return!(K.value.times<=0)}','canUse:function(){return W.value&&K.value.operations?.length>0}');

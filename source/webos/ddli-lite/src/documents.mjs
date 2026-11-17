@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { lockNotesState } from './notes-v2-state.mjs'
+import { lockNotesState, advanceSyncTimestamp } from './notes-v2-state.mjs'
 import { validDesktop, validApps } from '../../ddli-api/src/lib/contracts.mjs'
 
 const failure = status => Object.assign(new Error('Document request rejected'), { status })
@@ -72,10 +72,9 @@ export function createDocuments(pool, { notesV2 = false } = {}) {
           expectedRevision >= Number.MAX_SAFE_INTEGER || !validators[kind](document) ||
           Buffer.byteLength(JSON.stringify(document)) > 500000) throw failure(400)
       return transaction(token, async (db, owner) => {
+        const state = await lockNotesState(db, owner)
         if (notesV2 && kind === 'apps') {
-          // Same owner lock as migration: no legacy write can slip between the
-          // migration snapshot and enabling V2. Todo-only writes remain valid.
-          const state = await lockNotesState(db, owner)
+          // Serialize legacy writes with migration and sync.
           if (state.enabled) {
             const previous = await select(db, owner, kind)
             if (!isDeepStrictEqual(document.notes, previous?.document.notes || []))
@@ -90,6 +89,7 @@ export function createDocuments(pool, { notesV2 = false } = {}) {
               revision=revision+1,updated_at=now() WHERE owner_id=$1 AND kind=$2
               AND revision=$4 RETURNING revision`, [owner, kind, JSON.stringify(document), expectedRevision])
         if (!result.rowCount) return { owner, conflict: true, currentRevision: (await select(db, owner, kind))?.revision || 0 }
+        await advanceSyncTimestamp(db, owner)
         return { owner, revision: Number(result.rows[0].revision) }
       })
     },

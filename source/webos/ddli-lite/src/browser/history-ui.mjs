@@ -1,6 +1,8 @@
 import {nativeBridge} from './native-bridge.mjs';
 import {createHistoryController,createLogoutController} from './history-controller.mjs';
 import {hasPendingNotesCheckpoints} from './personal-cache.mjs';
+import {listLocalSnapshots,recordLocalSnapshot,deleteLocalSnapshot} from './sync-local.mjs';
+import {captureNativeChoice} from './login-selection.mjs';
 import {FLUSH_CONFIG} from '/chunks/save_config-C9LmUyD5.js';
 import {useNotesStore} from '/chunks/store-CuC1e9UV.js';
 import {appStoreNotes} from '/chunks/indexdbAppStore-DQsLbYMY.js';
@@ -51,7 +53,7 @@ async function flush(){
 async function confirm(preview){
  const selected=new Set(['desktop','notes','todos']);
  const summary=preview.summary;
- const message=node('div',null,[node('p',null,'恢复前会保存当前内容；每账号共保留最近 5 个恢复点。'),
+ const message=node('div',null,[node('p',null,'恢复前会保存当前内容；每账号保留最近 10 个云端恢复点。'),
   ...[['desktop','桌面（'+summary.groups+' 个分组）'],['notes','便签（'+summary.notes+' 条）'],['todos','待办（'+summary.todos+' 条）']].map(([key,label])=>
    node('label',{style:'display:block;margin:12px 0'},[node('input',{type:'checkbox',checked:true,onChange:event=>event.target.checked?selected.add(key):selected.delete(key)}),' '+label]))]);
  try{await messageBox.confirm(message,'选择恢复内容',{confirmButtonText:'确认恢复',cancelButtonText:'取消',closeOnClickModal:false,closeOnPressEscape:false});return [...selected];}
@@ -74,4 +76,18 @@ export async function createHistoryPoint(){
  return result;
 }
 export async function restoreHistoryPoint(id){return controller.restore(id);}
+export async function listLocalHistory(){return listLocalSnapshots();}
+export async function restoreLocalHistory(id){
+ const rows=await listLocalSnapshots(),row=rows.find(value=>value.id===id);
+ if(!row)throw Error('本机恢复点不存在或属于其他账号');
+ try{await messageBox.confirm('恢复后会同步至云端；将先保留当前本机副本。','恢复本机历史',{type:'warning',confirmButtonText:'恢复',cancelButtonText:'取消'});}
+ catch(error){if(error==='cancel'||error==='close')return;throw error;}
+ await recordLocalSnapshot(await captureNativeChoice());
+ await nativeBridge.restoreLocal(row.snapshot);
+}
+export async function deleteLocalHistory(id){
+ try{await messageBox.confirm('删除这个本机恢复点？','本机历史',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});}
+ catch(error){if(error==='cancel'||error==='close')return;throw error;}
+ await deleteLocalSnapshot(id);
+}
 export async function historyError(error){await messageBox.alert(error.message||'历史操作未完成，请保留当前页面后核对','历史操作未完成',{type:'error',confirmButtonText:'知道了'}).catch(()=>{});}

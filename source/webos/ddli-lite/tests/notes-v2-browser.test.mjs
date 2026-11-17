@@ -2,6 +2,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createSessionClient} from '../src/browser/session-client.mjs';
 import {createNativeBridge} from '../src/browser/native-bridge.mjs';
 import {prepareNotesMode} from '../src/browser/startup.mjs';
+import {syncReadResult} from '../src/sync-protocol.mjs';
+const cloud=notesEnabled=>syncReadResult({desktop:{schemaVersion:1,baseConfig:{},navConfig:[]},apps:{schemaVersion:1,notes:[],todo:[],todoFolder:[]},notes:[],expected:{desktopRevision:1,appsRevision:1,notesCursor:0,notesEnabled},timestamp:1});
 const reply=data=>Response.json({code:200,data});
 test('V2 client uses same-origin cookie and CSRF; changed session rejects late data',async()=>{
  let finish;const calls=[];
@@ -16,24 +18,22 @@ test('V2 client uses same-origin cookie and CSRF; changed session rejects late d
  const failure=assert.rejects(pending,/Session changed/);await client.login('b','test');finish();await failure;
  await assert.rejects(client.notes('../other',{}),/Unknown notes/);
 });
-test('V2-capable unmigrated accounts get native upgrade UI; legacy server resets mode',async()=>{
+test('V2 and legacy notes modes follow the synced account state',async()=>{
  let current={userId:'a'},enabled=true;const events=[];
  const client={login:async name=>{current={userId:name};return current;},refresh:async()=>current,
- read:async kind=>kind==='apps'?{revision:1,notesV2:enabled,apps:{notes:[],todo:[],todoFolder:[]}}:{revision:1,desktop:{baseConfig:{},navConfig:[]}},
- notes:async()=>({results:[]})};
+ sync:async()=>cloud(enabled),
+ notes:async op=>op==='sync'?{updates:[],serverTime:0}:{results:[]}};
  const bridge=createNativeBridge({client,setNotesMode:async value=>events.push(['mode',value]),clearCache:async()=>events.push(['clear']),hydrate:async()=>events.push(['hydrate'])});
- await bridge.request('/user/login',{username:'a'});assert.deepEqual(events.slice(-3),[['clear'],['mode',true],['hydrate']]);
+ await bridge.request('/user/login',{username:'a'});assert.deepEqual(events.slice(-2),[['mode',true],['hydrate']]);
  enabled=false;events.length=0;await bridge.request('/user/login',{username:'b'});
- assert.deepEqual(events.slice(-3),[['clear'],['mode',true],['hydrate']]);
- enabled=undefined;events.length=0;await bridge.request('/user/login',{username:'legacy'});
- assert.deepEqual(events,[['clear'],['mode',false],['hydrate']]);
+ assert.deepEqual(events.slice(-2),[['mode',false],['hydrate']]);
  assert.equal(bridge.handles('/itab/notes/push'),true);await bridge.request('/itab/notes/push',{deviceId:'b',notes:[]});
  assert.deepEqual(events.at(-1),['mode',true]);
 });
 test('account transition invalidates in-flight V2 replies and queued old-account pushes',async()=>{
  let current={userId:'a'},finish;let requests=0;
  const client={login:async name=>{current={userId:name};return current;},refresh:async()=>current,
-  read:async kind=>kind==='apps'?{revision:1,apps:{notes:[],todo:[],todoFolder:[]}}:{revision:1,desktop:{baseConfig:{},navConfig:[]}},
+  sync:async()=>cloud(false),
   notes:async()=>{requests++;return new Promise(resolve=>{finish=resolve;});}};
  const bridge=createNativeBridge({client});await bridge.request('/user/login',{username:'a'});
  const inFlight=bridge.request('/itab/notes/sync',{since:0});

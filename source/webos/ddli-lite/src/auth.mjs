@@ -85,6 +85,18 @@ export function createAuth({ pool }) {
         return { token, user: userDTO(current), expiresAt: new Date(row.expires_at).getTime() }
       })
     },
+    async updateProfile(token,nickname) {
+      if(typeof nickname!=='string'||!nickname.trim()||[...nickname.trim()].length>40||/[\u0000-\u001f\u007f]/.test(nickname))throw failure(400)
+      const digest=sessionHash(token)
+      await transaction(async db=>{
+        const owner=(await db.query(`SELECT m.id FROM itab_lite.members m JOIN itab_lite.sessions s ON s.member_id=m.id
+          WHERE s.token_hash=$1 AND NOT s.revoked AND NOT m.disabled AND s.expires_at>clock_timestamp() FOR UPDATE OF m`,[digest])).rows[0]
+        if(!owner)throw failure(401)
+        const updated=await db.query(`UPDATE itab_lite.members SET nickname=$2 WHERE id=$1 AND NOT disabled
+          AND EXISTS(SELECT 1 FROM itab_lite.sessions WHERE token_hash=$3 AND member_id=$1 AND NOT revoked AND expires_at>clock_timestamp())`,[owner.id,nickname.trim(),digest])
+        if(!updated.rowCount)throw failure(401)
+      })
+    },
     async changePassword(token, inputCurrentPassword, inputNewPassword) {
       const currentPassword = passwordInput(inputCurrentPassword), newPassword = passwordInput(inputNewPassword)
       if (newPassword.length < 8) throw failure(400)
@@ -102,7 +114,6 @@ export function createAuth({ pool }) {
         if (!member || !(await db.query(`SELECT 1 FROM itab_lite.sessions
           WHERE token_hash=$1 AND member_id=$2 AND NOT revoked AND expires_at>clock_timestamp()`,
           [digest, owner])).rowCount) throw failure(401)
-        if (!(await db.query('SELECT 1 FROM itab_lite.administrators WHERE member_id=$1', [owner])).rowCount) throw failure(403)
         if (!await bcrypt.compare(currentPassword, member.password_hash)) throw failure(400)
         const hash = await bcrypt.hash(newPassword, 12)
         await db.query('UPDATE itab_lite.members SET password_hash=$2 WHERE id=$1', [owner, hash])

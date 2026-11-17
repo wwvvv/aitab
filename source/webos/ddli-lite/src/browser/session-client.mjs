@@ -12,11 +12,11 @@ export function createSessionClient({fetchImpl = globalThis.fetch, onInvalidated
     const requestGeneration = generation;
     const headers = { Accept:'application/json', 'X-Dtab-Client':'newtab-v1' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    if (method !== 'GET' && csrf) {
+    if ((method !== 'GET' && csrf) || path.split('?')[0] === '/dtab/sync') {
       if (!session?.csrfToken) throw Object.assign(Error('请先登录'), {status:401});
       headers['X-Dtab-CSRF'] = session.csrfToken;
     }
-    const dataRequest=/^\/dtab\/(desktop(?:\/reset)?|apps|notes\/(sync|push))$/.test(path);
+    const dataRequest=/^\/dtab\/(desktop(?:\/reset)?|apps|notes\/(sync|push)|sync)$/.test(path.split('?')[0]);
     if(dataRequest)dataRequests++;
     try {
     const response = await fetchImpl(path, {method, headers, credentials:'same-origin', cache:'no-store', redirect:'error', ...(body === undefined ? {} : {body:JSON.stringify(body)})});
@@ -54,6 +54,19 @@ export function createSessionClient({fetchImpl = globalThis.fetch, onInvalidated
     async logout() {
       try { await request('/dtab/auth/logout','POST',{},Boolean(session)); }
       finally { invalidate(); }
+    },
+    async sync(operation,input) {
+      if(historyBusy||historyUncertain||resetting)throw Error('数据操作尚未完成');
+      let value;
+      if(operation==='read'){
+        const query=input?.timestamp&&input?.dataHash?'?'+new URLSearchParams({knownTimestamp:String(input.timestamp),knownDataHash:input.dataHash}):'';
+        value=await request('/dtab/sync'+query);
+      }else if(operation==='push')value=await request('/dtab/sync','POST',input);
+      else throw Error('Unknown sync operation');
+      if(!value||!Number.isSafeInteger(value.timestamp)||value.timestamp<0||typeof value.dataHash!=='string'||!value.expected)throw Error('同步响应缺少有效版本');
+      revisions.set('desktop',value.expected.desktopRevision);
+      revisions.set('apps',value.expected.appsRevision);
+      return structuredClone(value);
     },
     async read(kind) {
       kindCheck(kind);

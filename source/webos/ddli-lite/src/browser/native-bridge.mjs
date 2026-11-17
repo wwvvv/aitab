@@ -1,6 +1,9 @@
 import {createIdentityGuard,identityGuard} from './identity-guard.mjs';
 import { createSessionClient } from './session-client.mjs';
-export function createNativeBridge({client = createSessionClient(), hydrate = async () => {}, clearCache = async () => {}, setNotesMode = async () => {}, rememberUser = () => {}, guard = createIdentityGuard(),requireLogoutPreflight=false} = {}) {
+import {chooseLoginData,showLoginChoice,captureNativeChoice,saveLoginRecovery,withLoginTransition,markLoginTransitionDestructive,pauseLoginEditing} from './login-selection.mjs';
+import {createCloudSync} from './cloud-sync.mjs';
+import {localSyncTimestamp,setLocalSyncTimestamp} from './sync-local.mjs';
+export function createNativeBridge({client = createSessionClient(), hydrate = async () => {}, clearCache = async () => {}, setNotesMode = async () => {}, rememberUser = () => {}, guard = createIdentityGuard(),requireLogoutPreflight=false,loginChoice=null,syncClock={read:()=>0,write:()=>{}}} = {}) {
   let desktop, apps, tail = Promise.resolve(), epoch=0, transitioning=false, historyReloadRequired=false;
   const changed=()=>Object.assign(Error('账号正在切换，请等待完成后再操作'),{status:409,code:'DDLI_ACCOUNT_TRANSITION'});
   function enqueue(transition,task){
@@ -10,23 +13,73 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
     const operation=tail.then(()=>{check();return task(check);}).finally(()=>{if(transition&&expected===epoch)transitioning=false;});
     tail=operation.catch(()=>{});return operation;
   }
-  const fields = ['baseConfig','navConfig','notes','todo','todoFolder'];
+  const fields = ['baseConfig','navConfig','unionConfig','notes','todo','todoFolder'];
   const result = data => ({code:200,msg:'ok',data});
   const snapshot = () => ({...desktop.desktop,...apps.apps});
-  async function load() { desktop=await client.read('desktop'); apps=await client.read('apps'); if(typeof apps.notesV2==='boolean')await setNotesMode(true); }
+  function accept(value){
+    desktop={revision:value.expected.desktopRevision,desktop:value.desktop};
+    apps={revision:value.expected.appsRevision,apps:value.apps,notesV2:value.expected.notesEnabled};
+    return value;
+  }
+  async function verifySync(){const user=await client.refresh();guard.check(user);if(!user)throw Object.assign(Error('请先登录'),{status:401});}
+  async function applyRemote(value){
+    let notes;
+    if(value.expected.notesEnabled){
+      notes=await client.notes('sync',{since:0});
+      if(notes.serverTime!==value.expected.notesCursor)throw Object.assign(Error('便签已更新，请重新同步'),{status:409});
+    }
+    await verifySync();await setNotesMode(value.expected.notesEnabled);
+    const data={...value.desktop,...value.apps};if(notes)delete data.notes;
+    await hydrate(data,notes?{notes:notes.updates.filter(row=>!row.deleted),cursor:notes.serverTime}:undefined);
+    accept(value);
+  }
+  const sync=createCloudSync({client,capture:()=>loginChoice?loginChoice.capture():Promise.resolve({desktop:desktop.desktop,apps:apps.apps,notes:apps.apps.notes}),
+    apply:applyRemote,choose:options=>loginChoice.choose(options),backup:(...args)=>loginChoice.backup(...args),check:verifySync,
+    owner:()=>loginChoice?loginChoice.owner():client.user?.userId,localTimestamp:()=>syncClock.read(),
+    confirmed:value=>{accept(value);syncClock.write(value.timestamp);}});
+  async function load() {const value=await client.sync('read');accept(value);sync.seed(value,false);await setNotesMode(true);}
   function nativeUser(user) {
     return {...user,_id:user.userId,username:user.username,nickname:user.nickname || user.username,
       ddliDesktopRevision:desktop.revision,itabAsyncTime:Object.fromEntries(fields.map(key=>[key,['baseConfig','navConfig'].includes(key)?desktop.revision+1:apps.revision+1]))};
   }
   async function execute(path, input = {}, check=()=>{}) {
     if (path === '/user/login' || path === '/user/register') {
-      if(path==='/user/register')await client.register(input.username,input.password);
-      desktop=apps=undefined;
-      const user=await client.login(input.username,input.password);
-      guard.bind(user);historyReloadRequired=false;
-      await load(); await clearCache(); await setNotesMode(typeof apps.notesV2==='boolean'); await hydrate(snapshot()); rememberUser(user);
-      // UI presence marker only. Authentication remains in the HttpOnly cookie.
-      return {...result(nativeUser(user)),token:'ddli-cookie-session'};
+      const run=async()=>{
+        let authenticated=false,user,destructive=false;
+        let local=loginChoice?await loginChoice.capture():null;
+        const owner=loginChoice?loginChoice.owner():null;
+        try{
+          if(path==='/user/register')await client.register(input.username,input.password);
+          desktop=apps=undefined;sync.clear();
+          user=await client.login(input.username,input.password);authenticated=true;
+          guard.bind(user);historyReloadRequired=false;
+          const verify=async()=>{check();const current=await client.refresh();check();guard.check(current);if(current?.userId!==user.userId)throw changed();};
+          if(loginChoice){
+            if(owner!==null&&owner!==user.userId)await loginChoice.backup(local,owner);
+            let cloud;
+            for(;;){
+              const selected=await chooseLoginData({local,owner,user,localTimestamp:syncClock.read(),
+                read:async()=>{cloud=await client.sync('read');return cloud;},
+                replace:value=>client.sync('push',{requestId:value.requestId,baseTimestamp:cloud.timestamp,baseDataHash:cloud.dataHash,expected:value.expected,modules:{desktop:value.desktop,apps:value.apps,notes:value.notes}}),
+                choose:loginChoice.choose,recapture:async()=>{local=await loginChoice.capture();return local;},backup:loginChoice.backup,check:verify,pause:loginChoice.pause});
+              await verify();const current=await client.sync('read');await verify();
+              if(JSON.stringify(current.expected)===JSON.stringify(selected.expected)){accept(selected);sync.seed(selected);break;}
+            }
+          }else{await verify();await load();await verify();}
+          if(loginChoice){loginChoice.markDestructive();destructive=true;}
+          await clearCache();await setNotesMode(typeof apps.notesV2==='boolean');
+          await applyRemote(sync.baseline);rememberUser(user);syncClock.write(sync.baseline.timestamp);
+          return {...result(nativeUser(user)),token:'ddli-cookie-session'};
+        }catch(error){
+          if(destructive)error.ddliKeepLoginTransition=true;
+          if(authenticated){
+            if(client.user&&client.user.userId!==user.userId)error.ddliKeepLoginTransition=true;
+            else try{await client.logout();guard.bind(null);if(owner!==null)error.ddliKeepLoginTransition=true;}catch{error.ddliKeepLoginTransition=true;}
+          }
+          throw error;
+        }
+      };
+      return loginChoice?loginChoice.transition(run):run();
     }
     const user=await client.refresh(); check(); guard.check(user);
     if (!user) { desktop=apps=undefined; throw Object.assign(Error('请先登录'),{status:401}); }
@@ -34,25 +87,28 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
     if (path === '/itab/notes/sync' || path === '/itab/notes/push') {
       const operation=path.endsWith('/push')?'push':'sync';
       const data=await client.notes(operation,input);check();
-      if(operation==='push'){if(apps)apps.notesV2=true;await setNotesMode(true);}
+      if(operation==='push'){if(apps)apps.notesV2=true;await setNotesMode(true);await sync.refreshNotes();}
       return result(data);
     }
-    if (path === '/user/info') { await load(); return result(nativeUser(user)); }
-    if (path === '/itab/config') { await load(); return result(snapshot()); }
+    if (path === '/user/info') { if(!desktop||!apps)await load(); return result(nativeUser(user)); }
+    if (path === '/itab/config') { if(!desktop||!apps)await load();if(loginChoice)await sync.pull(user);return result(snapshot()); }
     if (path === '/itab/update') {
       if (!desktop || !apps) throw Error('请先加载账号数据');
       const keys=Object.keys(input);
       if (keys.some(k=>!fields.includes(k)&&k!=='saveType')) throw Error('尚未支持此配置类型');
-      if (keys.some(k=>['navConfig','baseConfig'].includes(k))) {
+      const modules={};
+      if (keys.some(k=>['navConfig','baseConfig','unionConfig'].includes(k))) {
         const next={...desktop.desktop};
-        for(const key of ['navConfig','baseConfig'])if(Object.hasOwn(input,key))next[key]=input[key];
-        const revision=await client.write('desktop',next); desktop={revision,desktop:next};
+        for(const key of ['navConfig','baseConfig','unionConfig'])if(Object.hasOwn(input,key))next[key]=input[key];
+        modules.desktop=next;
       }
       if (keys.some(k=>['notes','todo','todoFolder'].includes(k))) {
         const next={...apps.apps};
         for(const key of ['notes','todo','todoFolder'])if(Object.hasOwn(input,key))next[key]=input[key];
-        const revision=await client.write('apps',next); apps={revision,apps:next};
+        modules.apps=next;
+        if(Object.hasOwn(input,'notes'))modules.notes=input.notes;
       }
+      accept(await sync.push(modules,user));
       return result({ddliDesktopRevision:desktop.revision});
     }
     if (path === '/user/update' && Object.keys(input).every(k=>k.startsWith('itabAsyncTime.'))) {
@@ -62,6 +118,20 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
     throw Error('此账号功能尚未开放');
   }
   return { handles:path=>path.startsWith('/user/') || ['/itab/config','/itab/update','/itab/notes/sync','/itab/notes/push'].includes(path),
+    syncCheck() { return enqueue(false,async check=>{
+      if(transitioning||historyReloadRequired)return;
+      const user=await client.refresh();check();guard.check(user);if(!user)return;
+      await sync.pull(user);check();
+    }); },
+    restoreLocal(snapshot) {return enqueue(false,async check=>{
+      const user=await client.refresh();check();guard.check(user);if(!user)throw Object.assign(Error('请先登录'),{status:401});
+      const before=await loginChoice.capture();await loginChoice.backup(before,user.userId);
+      const current=await client.sync('read');check();sync.seed(current);
+      const modules={desktop:snapshot.desktop,apps:{...current.apps,...snapshot.apps},notes:snapshot.notes};
+      if(!current.expected.notesEnabled)modules.apps.notes=modules.notes;
+      const value=await sync.push(modules,user);check();await applyRemote(value);
+      return value;
+    });},
     previewDesktop() { return enqueue(false,async check=>{
       const user=await client.refresh();check();guard.check(user);
       if(!user)throw Object.assign(Error('请先登录'),{status:401});
@@ -138,11 +208,15 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
         const after=await client.refresh();guard.check(after);
         if(!user?.userId||after?.userId!==user.userId)throw changed();
       }
-      await client.logout();guard.bind(null);desktop=apps=undefined;await clearCache();
+      await client.logout();guard.bind(null);desktop=apps=undefined;sync.clear();await clearCache();
     }); },
     request(path,input) { return enqueue(path==='/user/login'||path==='/user/register',check=>execute(path,input,check)); } };
 }
-export const nativeBridge = createNativeBridge({guard:identityGuard,requireLogoutPreflight:true,setNotesMode:async enabled=>{
+export const nativeBridge = createNativeBridge({guard:identityGuard,requireLogoutPreflight:true,
+ syncClock:{read:localSyncTimestamp,write:timestamp=>{setLocalSyncTimestamp(timestamp);window.dispatchEvent(new Event('ddli-sync-saved'));}},
+ loginChoice:{capture:captureNativeChoice,backup:saveLoginRecovery,choose:showLoginChoice,transition:withLoginTransition,markDestructive:markLoginTransitionDestructive,pause:pauseLoginEditing,
+  owner:()=>{const owner=localStorage.getItem('ddli2331-cache-owner');if(!owner&&localStorage.getItem('token'))throw Error('无法确认本机缓存所属账号，请先导出并核对数据');return owner;}},
+ setNotesMode:async enabled=>{
  const {B:mode}=await import('/chunks/stocksCache-Bg9B71aN.js');
  mode.enableV2=enabled;
  if(enabled)localStorage.setItem('notesEnableV2','true');else localStorage.removeItem('notesEnableV2');
@@ -151,9 +225,15 @@ export const nativeBridge = createNativeBridge({guard:identityGuard,requireLogou
  const {default:database}=await import('/chunks/indexdb-WNwWzq2q.js');
  const {appStoreNotes:notesTable}=await import('/chunks/indexdbAppStore-DQsLbYMY.js');
  await clearPersonalCache({storage:localStorage,database,notesTable});
-},hydrate:async data=>{
+},hydrate:async(data,remoteNotes)=>{
   const {w:apply} = await import('/chunks/public-api-DXJvg-5P.js');
   await apply(data);
+  if(remoteNotes){
+    const {useNotesStore}=await import('/chunks/store-CuC1e9UV.js');
+    const notes=useNotesStore();await notes.init();
+    notes.runSilent(()=>{notes.resetLocalNotes(remoteNotes.notes);notes.setLastSyncSince(remoteNotes.cursor);});
+    await notes.persistLocalOnly();
+  }
 }});
 
 

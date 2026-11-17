@@ -28,18 +28,26 @@ try{
   }
   if(!ready)throw Error('Isolated PostgreSQL did not become ready')
   await admin.query(await readFile(new URL('../schema.sql',import.meta.url),'utf8'))
+  for(const migration of ['003-admin.sql','004-notes-v2.sql','005-history.sql','013-ai-usage.sql','021-sync.sql','022-billing.sql'])
+    await admin.query(await readFile(new URL('../migrations/'+migration,import.meta.url),'utf8'))
   // Random hex fixture password cannot contain SQL delimiters; never printed.
   await admin.query(`CREATE ROLE lite_runtime LOGIN PASSWORD '${password}'`)
   await admin.query(`GRANT USAGE ON SCHEMA itab_lite TO lite_runtime;
     GRANT SELECT ON ALL TABLES IN SCHEMA itab_lite TO lite_runtime;
     -- PostgreSQL row-locking SELECT requires UPDATE privilege on a column.
-    -- Only the lifecycle flags are writable, not identity/expiry/token hashes.
-    GRANT UPDATE(disabled) ON itab_lite.members TO lite_runtime;
+    -- Account lifecycle/profile writes; no session identity/expiry/token writes.
+    GRANT UPDATE(disabled,password_hash,nickname) ON itab_lite.members TO lite_runtime;
     GRANT UPDATE(revoked) ON itab_lite.sessions TO lite_runtime;
     GRANT INSERT ON itab_lite.sessions TO lite_runtime;
     GRANT INSERT,UPDATE,DELETE ON itab_lite.login_buckets TO lite_runtime;
-    GRANT INSERT,UPDATE ON itab_lite.documents TO lite_runtime`)
-  const contracts=['tests/postgres.contract.mjs','tests/auth-postgres.contract.mjs','tests/runtime-postgres.contract.mjs']
+    GRANT INSERT,UPDATE ON itab_lite.documents TO lite_runtime;
+    GRANT INSERT,UPDATE,DELETE ON itab_lite.notes_state,itab_lite.notes_v2 TO lite_runtime;
+    GRANT INSERT,DELETE ON itab_lite.notes_receipts,itab_lite.history_snapshots,itab_lite.history_receipts,itab_lite.sync_receipts TO lite_runtime;
+    GRANT INSERT,UPDATE ON itab_lite.billing_wallets,itab_lite.billing_orders,itab_lite.billing_entitlements,itab_lite.billing_ai_usage,itab_lite.billing_feature_usage,itab_lite.billing_legacy_migration_runs TO lite_runtime;
+    GRANT INSERT ON itab_lite.billing_ledger,itab_lite.billing_configs,itab_lite.billing_requests,itab_lite.billing_legacy_migrations TO lite_runtime;
+    GRANT UPDATE(used,reserved) ON itab_lite.ai_accounts TO lite_runtime;
+    GRANT UPDATE(status,input_tokens,output_tokens,settled_at) ON itab_lite.ai_runs TO lite_runtime`)
+  const contracts=['tests/postgres.contract.mjs','tests/auth-postgres.contract.mjs','tests/runtime-postgres.contract.mjs','tests/billing-postgres.contract.mjs']
   if(process.env.DDLI_LITE_TEST_NATIVE_STAGE) contracts.push('tests/native-postgres.contract.mjs')
   if(process.env.DDLI_LITE_FUNCTIONAL_NATIVE_STAGE) contracts.push('tests/functional-browser.contract.mjs')
   const result=spawnSync(process.execPath,process.env.DDLI_LITE_BROWSER_FIXTURE==='1'?['scripts/browser-fixture.mjs']:['--test','--test-concurrency=1',...contracts],{

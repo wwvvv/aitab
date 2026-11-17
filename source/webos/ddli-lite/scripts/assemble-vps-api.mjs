@@ -29,6 +29,7 @@ export const apiSources = Object.freeze([
   ...['serve-vps-api.mjs','check-remote-pg.mjs','remote-pg-check.mjs'].map(n=>lite+'scripts/'+n), 'webos/itab-probe/native-defaults.json',
   lite + 'schema.sql',
   ...['003-admin.sql','004-notes-v2.sql','005-history.sql','006-public-websites.sql','007-website-categories.sql','008-site-basics.sql','009-public-wallpapers.sql','010-public-widgets.sql','011-reader.sql'].map(n=>lite+'migrations/'+n),
+  ...['003-admin.sql','004-notes-v2.sql','005-history.sql','006-public-websites.sql','007-website-categories.sql','008-site-basics.sql','009-public-wallpapers.sql','010-public-widgets.sql','011-reader.sql','012-native-app-policy.sql','013-ai-usage.sql','014-app-center.sql','015-app-center-stats.sql','016-retire-mini-games.sql','017-app-management.sql','018-assets.sql','019-gallery.sql','020-asset-settings.sql','021-sync.sql','022-billing.sql'].map(n=>lite+'migrations/'+n),
   ...['api.config.example.json','makers.config.example.json','backup.config.example.json','ddli-api.service','ddli-backup.service','ddli-backup.timer','Caddyfile','provision-remote-pg18.sh'].map(n=>lite+'deploy/'+n),
   ...['engine.mjs', 'worker.mjs', 'ocr.mjs', 'ocr-models.mjs', 'package.json', 'package-lock.json', 'README.md'].map(n => engine + n),
 ])

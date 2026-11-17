@@ -22,9 +22,9 @@ export function adaptItabBackupModule(bytes){
  if(begin<0||end<begin)throw Error('ITAB_HISTORY_SEAM_CHANGED');
  source=source.slice(0,begin)+`async function ddliReadHistory(){const data=await ddliListHistory();i.value=data.snapshots.map(row=>({...row,_id:row.snapshotId,createTime:row.createdAt}));n.value=i.value[0]?.createTime??null;}
  async function p(){if(!v()||u.value)return;u.value=true;try{await ddliReadHistory()}catch(error){await ddliHistoryError(error)}finally{u.value=false}}
- function b(){r.value=[]}
+ async function b(){try{r.value=(await ddliListLocalHistory()).map(row=>({...row,ct:row.timestamp}))}catch(error){await ddliHistoryError(error)}}
  function v(){return!!U.get("token")}
- function P(){return t.alert("本站自动保留最近5个恢复点，暂不提供单独删除。","历史保留规则")}
+ function P(){return t.alert("本站自动保留最近10个云端恢复点。","历史保留规则")}
  async function L(id){if(u.value)return;u.value=true;try{await ddliRestoreHistory(id)}catch(error){await ddliHistoryError(error)}finally{u.value=false}}
  async function ddliCreate(){if(u.value)return;u.value=true;try{await ddliCreateHistory();await ddliReadHistory()}catch(error){await ddliHistoryError(error)}finally{u.value=false}}
  `+source.slice(end);

@@ -2,6 +2,7 @@ import { csrfFor, validCSRF, readCookie } from '../../ddli-api/src/lib/contracts
 
 const routes = new Map([
   ['/dtab/auth/register', 'POST'], ['/dtab/auth/registration', 'GET'], ['/dtab/auth/login', 'POST'], ['/dtab/auth/session', 'GET'], ['/dtab/auth/logout', 'POST'], ['/dtab/auth/password', 'POST'],
+  ['/dtab/auth/profile', 'POST'],
 ])
 const reply = (status, body, headers={}) => Response.json(body, {status, headers:{
   'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', ...headers,
@@ -53,8 +54,15 @@ export function createAuthHandler({auth,origin,csrfSecret,allowLocal=false,cooki
       const token=readCookie(request.headers,cookieName)
       const session=await auth.session(token)
       if(path==='/dtab/auth/session')return session ? reply(200,{code:200,data:data(session,token)}) : reply(401,{code:401,msg:'Authentication required'})
-      if(path==='/dtab/auth/password' && !session)return reply(401,{code:401,msg:'Authentication required'})
+      if(['/dtab/auth/password','/dtab/auth/profile'].includes(path) && !session)return reply(401,{code:401,msg:'Authentication required'})
       if(session && !validCSRF(request.headers.get('x-dtab-csrf'),token,csrfSecret))return reply(403,{code:403,msg:'CSRF validation failed'})
+      if(path==='/dtab/auth/profile'){
+        const input=await loginBody(request,['nickname'])
+        await auth.updateProfile(token,input.nickname)
+        const updated=await auth.session(token)
+        if(!updated)return reply(401,{code:401,msg:'Authentication required'})
+        return reply(200,{code:200,data:data(updated,token)})
+      }
       if(path==='/dtab/auth/password'){
         const input=await loginBody(request,['currentPassword','newPassword'])
         await auth.changePassword(token,input.currentPassword,input.newPassword)
@@ -66,7 +74,7 @@ export function createAuthHandler({auth,origin,csrfSecret,allowLocal=false,cooki
       return reply(200,{code:200,data:{authenticated:false}},{'Set-Cookie':cookie('',0)})
     }catch(error){
       const status=[400,401,403,409,413,415,429].includes(error.status)?error.status:502
-      const msg=path==='/dtab/auth/password' && status===400?'当前密码不正确，或新密码不符合要求':'Authentication unavailable or credentials invalid'
+      const msg=path==='/dtab/auth/password' && status===400?'当前密码不正确，或新密码不符合要求':path==='/dtab/auth/profile'&&status===400?'昵称须为1至40个字符，不能含控制字符':'Authentication unavailable or credentials invalid'
       return reply(status,{code:status,msg},status===429?{'Retry-After':'60'}:{})
     }
   }

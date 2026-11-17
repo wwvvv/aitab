@@ -110,7 +110,7 @@ test('runtime privilege contract prevents DDL, deletion of members and changes t
   const members=RUNTIME_PRIVILEGES.find(x=>x.table==='members')
   const sessions=RUNTIME_PRIVILEGES.find(x=>x.table==='sessions')
   assert.deepEqual(members.privileges,['SELECT','INSERT'])
-  assert.deepEqual(members.columnPrivileges,{UPDATE:['disabled','password_hash']})
+  assert.deepEqual(members.columnPrivileges,{UPDATE:['disabled','password_hash','nickname']})
   assert.deepEqual(sessions.columnPrivileges,{UPDATE:['revoked']})
   assert.deepEqual(RUNTIME_PRIVILEGES.find(x=>x.table==='administrators').privileges,['SELECT'])
   assert.deepEqual(RUNTIME_PRIVILEGES.find(x=>x.table==='schema_migrations').privileges,['SELECT'])

@@ -1,5 +1,5 @@
 // History is owned by the authenticated transaction, never a request ownerId.
-export const HISTORY_LIMIT=5;
+export const HISTORY_LIMIT=10;
 const fail=()=>{throw Object.assign(Error('Invalid history request'),{status:400});};
 function keys(value,allowed){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowed.includes(k)))fail();}
 function id(value){if(typeof value!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))fail();return value.toLowerCase();}

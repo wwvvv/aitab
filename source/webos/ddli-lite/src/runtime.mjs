@@ -14,6 +14,8 @@ import { createDatabasePool } from '../vendor/dalios/databaseLifecycle.js'
 import { createDocuments } from './documents.mjs'
 import { createHistory } from './history.mjs'
 import { createHistoryHandler } from './history-handler.mjs'
+import {createSync} from './sync.mjs'
+import {createSyncHandler} from './sync-handler.mjs'
 import { createNotesV2 } from './notes-v2.mjs'
 import { createNotesHandler } from './notes-v2-handler.mjs'
 import { createDocumentHandler } from './handler.mjs'
@@ -54,6 +56,8 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
     const [{ createAuth }, { createAuthHandler }] = await Promise.all([import('./auth.mjs'), import('./auth-handler.mjs')])
     const auth = createAuth({ pool })
     const adminHandler = createAdminHandler({admin:createAdmin({pool}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,backups,notesV2,historyRestore})
+    const billing=createBilling({pool})
+    const billingHandler=createBillingHandler({billing,origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'})
     const siteSettingsHandler=createSiteSettingsHandler({pool,origin:config.origin})
     const authHandler = createAuthHandler({ auth, origin: config.origin, csrfSecret: config.csrfSecret, cookieName, allowLocal: config.mode === 'local' })
     const template = createTemplate(initialDesktop)
@@ -63,6 +67,7 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
       csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'}) : null
     const historyHandler = historyRestore ? createHistoryHandler({history:createHistory(pool),origin:config.origin,
       csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'}) : null
+    const syncHandler=notesV2&&historyRestore?createSyncHandler({sync:createSync(pool,{initialDesktop:template.desktop}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'}):null
     const documentHandler = createDocumentHandler({ loadTemplate:version=>siteTemplate.snapshot(version), documents: createDocuments(pool,{notesV2}),
       origin: config.origin, csrfSecret: config.csrfSecret, cookieName, initialDesktop: template.desktop, allowLocal: config.mode === 'local' })
     const componentHandler = createComponentHandler({ auth, origin: config.origin,
@@ -71,9 +76,11 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
     let closed = false, closing
     const route = request => {
         const path = new URL(request.url).pathname
+        if(/^\/dtab\/(?:admin\/)?billing(?:\/|$)/.test(path))return billingHandler(request)
         if(siteSettingsPaths.has(path))return siteSettingsHandler(request)
         if (templatePaths.has(path)) return siteTemplate.handle(request)
         if (publicApi.paths.has(path)) return publicApi.handle(request)
+        if(path==='/dtab/sync')return syncHandler?syncHandler(request):unavailable()
         if (path.startsWith('/dtab/admin/')) return adminHandler(request)
         if (notesHandler && path.startsWith('/dtab/notes/')) return notesHandler(request)
         if (path.startsWith('/dtab/history/')) return historyHandler ? historyHandler(request) : unavailable()

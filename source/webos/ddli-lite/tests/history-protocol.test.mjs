@@ -4,8 +4,8 @@ const requestId='11111111-1111-4111-8111-111111111111',snapshotId='22222222-2222
 const expected={desktopRevision:5,appsRevision:5,notesCursor:13,notesEnabled:true};
 const restore=()=>({requestId,snapshotId,scopes:['todos','desktop','notes'],expected:{...expected}});
 const rejected=fn=>assert.throws(fn,error=>error.status===400);
-test('history manual creation has fixed five-point retention and rejects client ownership or content',()=>{
- assert.equal(HISTORY_LIMIT,5);assert.deepEqual(parseHistoryCreate({requestId,label:' 手动保存 '}),{requestId,label:'手动保存'});
+test('history manual creation has fixed ten-point retention and rejects client ownership or content',()=>{
+ assert.equal(HISTORY_LIMIT,10);assert.deepEqual(parseHistoryCreate({requestId,label:' 手动保存 '}),{requestId,label:'手动保存'});
  for(const extra of [{ownerId:'other'},{content:{}},{limit:100},{label:'x'.repeat(81)},{label:'a\nb'}])rejected(()=>parseHistoryCreate({requestId,...extra}));
 });
 test('history restore requires explicit scopes and complete expected version vector',()=>{

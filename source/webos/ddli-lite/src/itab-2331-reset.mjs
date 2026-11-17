@@ -3,11 +3,18 @@ export const resetModulePath='/chunks/reset-C3EwlGNx.js';
 export const resetConfigModulePath='/chunks/reset_config-b-gkwzGB.js';
 function pinned(bytes,hash){if(createHash('sha256').update(bytes).digest('hex')!==hash)throw Error('ITAB_RESET_MODULE_CHANGED');return bytes.toString();}
 export function adaptItabResetModule(bytes){
- const source=pinned(bytes,'e1e5adf971986e6515f87324994034af07f8c2944cc3f7df27a8d815cd2fcb13');
+ let source=pinned(bytes,'e1e5adf971986e6515f87324994034af07f8c2944cc3f7df27a8d815cd2fcb13');
  const start=source.indexOf('function _(i){'),end=source.indexOf('}(),(s,e)=>',start);
  if(start<0||end<start)throw Error('ITAB_RESET_SEAM_CHANGED');
- // Preserve the native render tree; replace only action and obsolete cache preload.
- return Buffer.from(source.slice(0,start)+'function _(kind){void t(kind)}return (s,e)=>'+source.slice(end+11));
+ // Keep the existing reset implementation and its confirmation.
+ source=source.slice(0,start)+'function _(kind){void t(kind)}return (s,e)=>'+source.slice(end+11);
+ const replace=(before,after)=>{if(source.split(before).length!==2)throw Error('ITAB_RESET_RENDER_CHANGED');source=source.replace(before,after)};
+ replace(' 重置设置 ',' 重置外观 ');
+ replace('重置成默认配置，如壁纸、布局，但不会重置图标','恢复默认壁纸和布局，保留图标分组');
+ replace('重置您的图标成默认','恢复默认图标分组和链接，保留壁纸和布局');
+ replace('m(o,{size:"small",type:"primary",onClick:e[0]||(e[0]=s=>_("base"))},{default:d(()=>e[2]||(e[2]=[l(" 重置 ")])),_:1,__:[2]})','p("button",{type:"button",class:"ddli-settings-action ddli-settings-danger",onClick:e[0]||(e[0]=s=>_("base"))},"重置外观")');
+ replace('m(o,{size:"small",type:"primary",onClick:e[1]||(e[1]=s=>_("icon"))},{default:d(()=>e[4]||(e[4]=[l(" 重置 ")])),_:1,__:[4]})','p("button",{type:"button",class:"ddli-settings-action ddli-settings-danger",onClick:e[1]||(e[1]=s=>_("icon"))},"重置图标")');
+ return Buffer.from(source);
 }
 export function adaptItabResetConfig(bytes){
  pinned(bytes,'59541bf712cc2d03ed13dbef25c908632ecc0a85370b9a462d7741b7ca630cf8');

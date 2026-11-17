@@ -199,7 +199,8 @@ async function nativePublic(path, searchParams = new URLSearchParams(), retried 
        !json.data.every((row) => row && typeof row.code === 'string' &&
          row.code.length <= 25 && typeof row.name === 'string' &&
          row.name.length <= 180 &&
-         typeof row.price === 'number' && Number.isFinite(row.price)))) {
+         ['price','change','changePct'].every(key => row[key] == null ||
+           (typeof row[key] === 'number' && Number.isFinite(row[key])))))) {
     throw new Error('Original iTab stock quotes schema mismatch')
   }
   if (path === '/todayShici' &&

@@ -1,7 +1,8 @@
 import {W as h} from '/chunks/vendor-vue-Nq1w0RH7.js';
 import {Y as Progress} from '/chunks/vendor-element-plus-n6HoeMX0.js';
 import {lightReadSummary,LIGHTREAD_TARGET_KEY,formatRelativeReadTime} from '/__ddli/lightread-host.mjs';
-export default {name:'DTabReaderCard',props:{size:String},data(){return {book:null};},
+import DesktopIcon from '/__ddli/desktop-icon.mjs';
+export default {name:'DTabReaderCard',props:{size:String,data:{type:Object,default:()=>({})}},data(){return {book:null};},
  mounted(){this.alive=true;this.sequence=0;this.refresh=async event=>{if(event?.type==='storage'&&!/^(ddli-lightread-summary|ddli-lightread-scope|token|userInfo)/.test(event.key||''))return;const sequence=++this.sequence;try{const book=await lightReadSummary();if(this.alive&&sequence===this.sequence)this.book=book;}catch{if(this.alive&&sequence===this.sequence)this.book=null;}};this.refresh();for(const event of ['ddli-lightread-updated','focus','storage'])window.addEventListener(event,this.refresh);},
  beforeUnmount(){this.alive=false;for(const event of ['ddli-lightread-updated','focus','storage'])window.removeEventListener(event,this.refresh);},
  methods:{
@@ -23,15 +24,8 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
 
    // 1x1: 默认用图标
    if (s === '1x1' || s === 'mini') {
-     return h('div', {
-       class: 'ddli-reader-card ddli-reader-1x1 h-full w-full relative overflow-hidden flex items-center justify-center p-0 select-none cursor-pointer'
-     }, [
-       h('img', {
          src: '/lightread/reader-icon.svg',
-         alt: '阅读',
-         class: 'w-full h-full object-cover pointer-events-none'
-       })
-     ]);
+     return h(DesktopIcon,{size:s,data:{...this.data,component:'reader'}});
    }
 
    // 1x2: 紧凑横条（标题 + 进度，不含图标/封面）
@@ -52,7 +46,7 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
      return h('div', {
        class: 'ddli-reader-card ddli-reader-2x1 h-full w-full flex flex-col justify-between p-2.5 d-bg-panel d-label text-left overflow-hidden select-none cursor-pointer'
      }, [
-       h('span', { class: 'f11 d-label-3' }, '阅读'),
+      h('span', { class: 'f11 d-label-2' }, '阅读'),
        h('strong', { class: 'f13 font-bold my-auto line-clamp-3 leading-snug' }, title),
        h('div', { class: 'w-full' }, [
          h('div', { class: 'flex items-center justify-between mb-1' }, [
@@ -75,15 +69,15 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
              h('img', { src: '/lightread/reader-icon.svg', class: 'w-5 h-5 rounded shrink-0 pointer-events-none' }),
              h('span', { class: 'f12 font-medium d-label-2 d-elip' }, '正在阅读')
            ]),
-           format ? h('span', { class: 'f10 font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 d-label-3 shrink-0' }, format) : null
+          format ? h('span', { class: 'f10 font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 d-label-2 shrink-0' }, format) : null
          ]),
          h('div', { class: 'my-1' }, [
            h('strong', { class: 'f15 font-bold d-elip2 leading-snug' }, title),
-           h('p', { class: 'f11 d-label-3 mt-1 d-elip' }, author || (this.book?.title ? (relTime ? `${relTime}读过` : '点击继续阅读') : '导入 EPUB / TXT'))
+          h('p', { class: 'f11 d-label-2 mt-1 d-elip' }, author || (this.book?.title ? (relTime ? `${relTime}读过` : '点击继续阅读') : '导入 EPUB / TXT'))
          ]),
          h('div', { class: 'w-full' }, [
            h('div', { class: 'flex justify-between items-center mb-1' }, [
-             h('span', { class: 'f11 d-label-3' }, relTime || '阅读进度'),
+            h('span', { class: 'f11 d-label-2' }, relTime || '阅读进度'),
              h('span', { class: 'f11 font-mono font-bold d-label-2' }, p + '%')
            ]),
            h(Progress, { percentage: p, showText: false, strokeWidth: 4 })
@@ -92,7 +86,7 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
        h('div', { class: 'flex-1 min-w-0 flex flex-col justify-between py-0.5' }, [
          h('div', { class: 'flex items-center justify-between' }, [
            h('span', { class: 'f12 font-bold d-label-2' }, '书架在读'),
-           h('span', { class: 'f11 d-label-3' }, count > 0 ? `共 ${count} 本` : '暂无藏书')
+          h('span', { class: 'f11 d-label-2' }, count > 0 ? `共 ${count} 本` : '暂无藏书')
          ]),
          h('div', { class: 'flex-1 flex flex-col justify-center gap-1.5 my-1 overflow-hidden' },
            recent.length ? recent.slice(0, 2).map(item => {
@@ -103,11 +97,11 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
                onClick: e => { e.stopPropagation(); this.selectTarget(item.id || ''); e.currentTarget.closest('.ddli-reader-card')?.click(); }
              }, [
                h('span', { class: 'f12 d-elip flex-1 font-medium' }, item.title),
-               h('span', { class: 'f11 font-mono d-label-3 shrink-0' }, itemPct + '%')
+              h('span', { class: 'f11 font-mono d-label-2 shrink-0' }, itemPct + '%')
              ]);
            }) : [
              h('div', { class: 'p-2 rounded bg-black/5 dark:bg-white/5 text-center' }, [
-               h('span', { class: 'f12 d-label-3' }, '点击导入电子书开始阅读')
+              h('span', { class: 'f12 d-label-2' }, '点击导入电子书开始阅读')
              ])
            ]
          ),
@@ -115,7 +109,7 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
            class: 'flex items-center justify-between pt-0.5',
            onClick: e => { e.stopPropagation(); this.selectTarget('__library__'); e.currentTarget.closest('.ddli-reader-card')?.click(); }
          }, [
-           h('span', { class: 'f11 d-label-3' }, this.book?.scope === 'guest' ? '本机书架' : '云端同步书架'),
+          h('span', { class: 'f11 d-label-2' }, this.book?.scope === 'guest' ? '本机书架' : '云端同步书架'),
            h('span', { class: 'f11 d-label-2 font-medium hover:underline' }, '全部书架 →')
          ])
        ])
@@ -131,17 +125,17 @@ export default {name:'DTabReaderCard',props:{size:String},data(){return {book:nu
      h('div', { class: 'flex items-center justify-between w-full gap-1' }, [
        h('span', { class: 'f12 d-label-2 font-medium' }, '阅读'),
        h('div', { class: 'flex items-center gap-1' }, [
-         format ? h('span', { class: 'f10 font-mono px-1 py-0.5 rounded bg-black/5 dark:bg-white/10 d-label-3' }, format) : null,
-         scopeText ? h('span', { class: 'f11 d-label-3 px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/5' }, scopeText) : null
+        format ? h('span', { class: 'f10 font-mono px-1 py-0.5 rounded bg-black/5 dark:bg-white/10 d-label-2' }, format) : null,
+        scopeText ? h('span', { class: 'f11 d-label-2 px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/5' }, scopeText) : null
        ])
      ]),
      h('div', { class: 'my-auto py-1' }, [
        h('strong', { class: 'f16 font-bold d-elip2 leading-snug' }, title),
-       subMeta ? h('p', { class: 'f12 d-label-3 mt-1 d-elip' }, subMeta) : null
+      subMeta ? h('p', { class: 'f12 d-label-2 mt-1 d-elip' }, subMeta) : null
      ]),
      h('div', { class: 'w-full mt-1' }, [
        h('div', { class: 'flex items-center justify-between mb-1' }, [
-         h('span', { class: 'f11 d-label-3' }, relTime || '阅读进度'),
+        h('span', { class: 'f11 d-label-2' }, relTime || '阅读进度'),
          h('span', { class: 'f11 font-mono font-bold d-label-2' }, p + '%')
        ]),
        h(Progress, { percentage: p, showText: false, strokeWidth: 5 })

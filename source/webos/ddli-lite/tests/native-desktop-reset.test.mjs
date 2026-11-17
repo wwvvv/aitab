@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createNativeBridge} from '../src/browser/native-bridge.mjs';
+import {syncReadResult} from '../src/sync-protocol.mjs';
 const selection={kind:'base',templateVersion:'1',templateContentHash:'a'.repeat(64)};
 function fixture(){
  let user={userId:'a',username:'a'},pause=false,release;
  const gate=new Promise(r=>{release=r}),applied=[],resets=[],writes=[];
+ let cloud=syncReadResult({desktop:{schemaVersion:1,baseConfig:{theme:'old'},navConfig:[]},apps:{schemaVersion:1,notes:['keep'],todo:['keep'],todoFolder:[]},notes:['keep'],expected:{desktopRevision:4,appsRevision:2,notesCursor:0,notesEnabled:false},timestamp:1});
  const client={get user(){return user},login:async name=>(user={userId:name,username:name}),refresh:async()=>user,logout:async()=>{user=null},
-  read:async kind=>kind==='desktop'?{revision:4,desktop:{baseConfig:{theme:'old'},navConfig:[]}}:{revision:2,apps:{notes:['keep'],todo:['keep'],todoFolder:[]}},
-  write:async(kind,doc)=>{writes.push({kind,doc});return 5},
+  sync:async(op,input)=>{if(op==='read')return structuredClone(cloud);writes.push(input);cloud=syncReadResult({...cloud,...input.modules,expected:{...input.expected,desktopRevision:input.expected.desktopRevision+(input.modules.desktop?1:0),appsRevision:input.expected.appsRevision+(input.modules.apps?1:0)},timestamp:cloud.timestamp+1});return cloud;},
   resetDesktop:async(s,rev)=>{resets.push({s,rev});if(pause)await gate;return {revision:5,desktop:{baseConfig:{theme:'new'},navConfig:[],unionConfig:[],notes:['must not hydrate']}}}};
  const bridge=createNativeBridge({client,hydrate:async value=>applied.push(value)});
  return {bridge,applied,resets,writes,release,hold(){pause=true},switchCookie(){user={userId:'b'}}};
@@ -20,7 +21,7 @@ test('reset uses captured identity/revision and hydrates only desktop, retaining
  assert.equal(result.data.ddliDesktopRevision,5);assert.equal(f.resets.length,1);
  assert.deepEqual(f.applied,[{baseConfig:{theme:'new'},navConfig:[],unionConfig:[]}]);
  await f.bridge.request('/itab/update',{todo:['edited']});
- assert.equal(f.writes[0].kind,'apps');assert.deepEqual(f.writes[0].doc.notes,['keep']);
+ assert.deepEqual(f.writes[0].modules.apps.notes,['keep']);
 });
 test('queued desktop edits invalidate earlier preview without sending reset',async()=>{
  const f=fixture();await f.bridge.request('/user/login',{username:'a'});

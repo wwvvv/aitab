@@ -25,8 +25,14 @@ export const apiMethods=new Map([
   ['/dtab/auth/login',['POST']],['/dtab/auth/logout',['POST']],['/dtab/auth/session',['GET']],
   ['/dtab/auth/password',['POST']],
   ['/dtab/desktop',['GET','PUT']],['/dtab/apps',['GET','PUT']],['/dtab/desktop/reset',['POST']],
+  ['/dtab/sync',['GET','POST']],
   ...['list','create','preview','restore','receipt'].map(action=>['/dtab/history/'+action,['POST']]),
   ['/dtab/notes/sync',['POST']],['/dtab/notes/push',['POST']],
+  ...['wallet','products','recharge-packages','ledger','orders','entitlements','ai-usage'].map(name=>['/dtab/billing/'+name,['GET']]),
+  ...['recharge-orders','purchases'].map(name=>['/dtab/billing/'+name,['POST']]),
+  ...['overview','wallets','ledger','orders','entitlements','ai-usage','legacy-preview'].map(name=>['/dtab/admin/billing/'+name,['GET']]),
+  ...['products','recharge-packages','ai-prices'].map(name=>['/dtab/admin/billing/'+name,['GET','POST']]),
+  ...['adjustments','refunds','ai-resolutions','legacy-migrations'].map(name=>['/dtab/admin/billing/'+name,['POST']]),
   ['/dtab/admin/users',['GET','POST']],['/dtab/admin/settings',['GET','PUT']],
   ['/dtab/admin/websites',['GET','POST']],['/dtab/admin/wallpapers',['GET','POST']],
   ['/dtab/admin/widgets',['GET']],['/dtab/admin/backups',['GET']],
@@ -63,12 +69,14 @@ export function requestBodyLimit(path,headers){
   if(readerRoute(path)?.action==='progress')return 8192
   if(readerRoute(path)?.action==='lightread')return 16384
   if(path==='/stat/updateSearchEngien')return 1024
+  if(path==='/dtab/sync')return 32*1024*1024
   if(/^\/dtab\/history\/(list|create|preview|restore|receipt)$/.test(path))return 16384
   if(['/dtab/notes/sync','/dtab/notes/push'].includes(path))return 3000000
   return componentRoute(path)?.multipart&&/^multipart\/form-data(?:;|$)/i.test(headers.get('content-type')||'')
     ?MULTIPART_REQUEST_LIMIT:LEGACY_REQUEST_LIMIT
 }
 export function responseBodyLimit(path,response){
+  if(path==='/dtab/sync')return 32*1024*1024+65536
   if(path==='/dtab/notes/sync')return 4*1024*1024
   return (componentRoute(path)?.file||backupFile.test(path)||readerRoute(path)?.action==='file')&&response.ok&&!/\bjson\b/i.test(response.headers.get('content-type')||'')
     ?FILE_RESPONSE_LIMIT:JSON_RESPONSE_LIMIT

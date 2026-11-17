@@ -32,7 +32,7 @@ try{
  if(!exists.rows[0].table){
  await pool.query(await readFile(new URL('../schema.sql',import.meta.url),'utf8'))
  await pool.query(`CREATE ROLE lite_runtime LOGIN PASSWORD '${config.runtimePassword}'`)
- await pool.query(`GRANT USAGE ON SCHEMA itab_lite TO lite_runtime; GRANT SELECT ON ALL TABLES IN SCHEMA itab_lite TO lite_runtime; GRANT UPDATE(disabled) ON itab_lite.members TO lite_runtime; GRANT UPDATE(revoked),INSERT ON itab_lite.sessions TO lite_runtime; GRANT INSERT,UPDATE,DELETE ON itab_lite.login_buckets TO lite_runtime; GRANT INSERT,UPDATE ON itab_lite.documents TO lite_runtime`)
+ await pool.query(`GRANT USAGE ON SCHEMA itab_lite TO lite_runtime; GRANT SELECT ON ALL TABLES IN SCHEMA itab_lite TO lite_runtime; GRANT UPDATE(disabled,password_hash,nickname) ON itab_lite.members TO lite_runtime; GRANT UPDATE(revoked),INSERT ON itab_lite.sessions TO lite_runtime; GRANT INSERT,UPDATE,DELETE ON itab_lite.login_buckets TO lite_runtime; GRANT INSERT,UPDATE ON itab_lite.documents TO lite_runtime`)
  }
  if(!(await pool.query("SELECT 1 FROM itab_lite.members WHERE username='local-demo'")).rowCount){
  const password=randomBytes(18).toString('base64url')
