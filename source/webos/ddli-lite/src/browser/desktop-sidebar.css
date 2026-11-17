@@ -36,12 +36,11 @@ body:has(#app-sidebar.is-autoHide:not(.active)) .ddli-taskbar-tools { background
 .sidebar-main .sidebar-item.bottom[data-v-267c01c1] span { bottom: 0; }
 .sidebar-main .sidebar-item[data-v-267c01c1] span[data-v-267c01c1]::before { top: 2px; left: 26px; width: 2px; height: 6px; box-shadow: 10px 0 rgba(var(--alpha-color), .3), 20px 0 rgba(var(--alpha-color), .3); }
 .sidebar-main .sidebar-item[data-v-267c01c1] span[data-v-267c01c1]::after { top: 2px; left: 10px; }
+/* Compact desktop pages retain native app controls, not a compressed category rail. */
 @media (max-width: 900px) {
- #app-sidebar .app-sidebar-body { grid-template-columns: auto minmax(0, 1fr) var(--ddli-taskbar-tools-width); }
-}
-@media (max-width: 640px) {
- body { --ddli-taskbar-edge: 8px; }
- #app-sidebar .app-sidebar-avatar { margin-right: 4px; }
- #app-sidebar .app-group-item, #app-sidebar .app-group-item-title { width: 60px; }
- #app-sidebar.active .app-buttons { visibility: hidden; }
+ body { --ddli-sidebar-top-gap: 0px !important; --ddli-sidebar-bottom-gap: 0px !important; --ddli-taskbar-tools-width: 176px; --ddli-taskbar-edge: max(8px, env(safe-area-inset-right)); }
+ #app-sidebar { display: none !important; }
+ #app-main .app-icon-grid { touch-action: pan-y pinch-zoom; }
+ body .ddli-taskbar-tools.mode-list { top: max(8px, env(safe-area-inset-top)); bottom: auto; height: 44px; }
+ body .ddli-taskbar-tools.mode-list .d-icon { width: 44px; height: 44px; padding: 12px; }
 }

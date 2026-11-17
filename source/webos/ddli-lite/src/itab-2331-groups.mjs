@@ -15,3 +15,13 @@ export function adaptItabGroupsModule(bytes){
  ]){if(source.split(before).length!==2)throw Error('ITAB_GROUPS_SEAM_CHANGED');source=source.replace(before,after);}
  return Buffer.from(source);
 }
+export const dragInputModulePath='/chunks/draggable-BjjyhifY.js';
+export function adaptItabDragInput(bytes){
+ if(createHash('sha256').update(bytes).digest('hex')!=='59e5530c9d613fcb6ce08c92fef5b355bcb97176292f2cc7b735d419ec4a51c8')throw Error('ITAB_DRAG_INPUT_CHANGED');
+ const source=bytes.toString(),before='this.instance.draggable({inertia:!1';
+ if(source.split(before).length!==2)throw Error('ITAB_DRAG_INPUT_SEAM_CHANGED');
+ // Interact's checker runs before its native hold timer is prepared. Choose
+ // the delay per input, not the viewport that happened to exist at mount.
+ const after='this.instance.actionChecker(DDLI_dragAction),'+before;
+ return Buffer.from('import {nativeDragAction as DDLI_dragAction} from "/__ddli/desktop-navigation.mjs";\n'+source.replace(before,after));
+}

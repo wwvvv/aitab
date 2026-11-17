@@ -18,9 +18,10 @@ export function adaptItabSyncModule(bytes){
   // A failure after the request succeeds can be a local write failure; keep
   // its notifications even offline rather than treating it as a network error.
   ['.catch(()=>{w("备份失败","close"),','.catch(error=>{if(navigator.onLine!==false||ddliRequestSucceeded){w("备份失败","close"),'],
-  ['duration:3e3,showClose:!0})})})};function q','duration:3e3,showClose:!0})})}else w(false);return {ddliSaveFailed:true,error}})};function q'],
+  ['duration:3e3,showClose:!0})})})};function q','duration:3e3,showClose:!0})})}return {ddliSaveFailed:true,error}})};function q'],
   ['h({saveType:a,...u}).then(()=>{','await h({saveType:a,...u}).then(result=>{ddliRequestSucceeded=true;I.value.ddliDesktopRevision=result.data?.ddliDesktopRevision??I.value.ddliDesktopRevision;'],
-  ['w("备份中...","loading"),await h(', 'let ddliRequestSucceeded=false;w("备份中...","loading");return await h('],
+  ['w("备份中...","loading"),await h(', 'let ddliRequestSucceeded=false;return await h('],
+  ['setTimeout(()=>{w("备份成功","check")},260)','void 0'],
   // DDLI revisions own synchronization; the legacy timestamp request is a no-op
   // and must not become a detached, potentially rejected second account request.
   ['_(c.asyncParams)||p(c.asyncParams),',''],

@@ -1,0 +1,11 @@
+/* Position the original toast and Element Plus messages as one stack. */
+body .d-toast, body .el-message, body .el-notification {
+  position: fixed;
+  top: auto !important;
+  bottom: calc(var(--ddli-notice-bottom, 16px) + env(safe-area-inset-bottom, 0px)) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - max(env(safe-area-inset-left, 0px), 16px) - max(env(safe-area-inset-right, 0px), 16px));
+  z-index: 1900 !important;
+}

@@ -39,9 +39,8 @@ test('native save distinguishes offline request failure from local write failure
   assert.equal(finished,false);assert.equal(writes.length,0);assert.equal(context.I.value.ddliDesktopRevision,1);
   if(fail)reject(Error('server unavailable'));else resolve({data:{ddliDesktopRevision:2}});
   await operation;
-  if(fail||localFailure){assert.equal(outcome.ddliSaveFailed,true);assert.equal(outcome.error.message,localFailure?'local write failed':'server unavailable');assert.equal(writes.length,0);assert.equal(context.I.value.ddliDesktopRevision,localFailure?2:1);assert.equal(events.some(e=>e[0]==='备份失败'),online||localFailure);assert.ok(!events.some(e=>e[0]==='备份成功'));assert.equal(messages.length,online||localFailure?1:0);}
-  else{assert.equal(context.I.value.ddliDesktopRevision,2);assert.equal(writes.length,1);assert.ok(events.some(e=>e[0]==='备份成功'));}
-  if(fail&&!online)assert.ok(events.some(e=>e[0]===false),'offline failure closes the pending toast');
+  if(fail||localFailure){assert.equal(outcome.ddliSaveFailed,true);assert.equal(outcome.error.message,localFailure?'local write failed':'server unavailable');assert.equal(writes.length,0);assert.equal(context.I.value.ddliDesktopRevision,localFailure?2:1);assert.equal(messages.length,online||localFailure?1:0);}
+  else{assert.equal(context.I.value.ddliDesktopRevision,2);assert.equal(writes.length,1);assert.equal(events.length,0);assert.equal(messages.length,0);}
  }
 });
 test('offline local preparation failure still rejects before the cloud request',async()=>{

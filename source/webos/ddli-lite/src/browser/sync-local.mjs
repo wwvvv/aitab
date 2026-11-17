@@ -1,6 +1,13 @@
 import {stableSync} from './cloud-sync.mjs';
 import {captureNativeChoice} from './login-selection.mjs';
 import {hasSnapshotEdits} from './sync-snapshot-change.mjs';
+import {installDesktopNotices} from './desktop-notices.mjs';
+
+async function showSyncError(message){
+ const {al:elementPlus}=await import('/chunks/vendor-element-plus-n6HoeMX0.js');
+ elementPlus.ElMessage.error({message,showClose:true,duration:0,grouping:true});
+}
+const errorText=error=>error?.message||'未知错误';
 const historyKey='ddli2331-sync-history-v1',clockKey='ddli2331-sync-clock-v1';
 export function localSyncTimestamp(storage=localStorage){
  try{const value=JSON.parse(storage.getItem(clockKey)||'null');return value?.owner===(storage.getItem('ddli2331-cache-owner')||null)&&Number.isSafeInteger(value.timestamp)?value.timestamp:0;}catch{return 0;}
@@ -29,34 +36,31 @@ export async function deleteLocalSnapshot(id){
  const run=()=>navigator.locks?navigator.locks.request(historyKey,remove):remove();
  const job=tail.then(run,run);tail=job.catch(()=>{});return job;
 }
-export function installCloudSync(bridge){
+export function installCloudSync(bridge,{notify=showSyncError,installNotices=installDesktopNotices}={}){
  let timer=null,snapshotTimer=null,checking=false,previous=null,stopped=false;
- const status=document.createElement('span');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.className='ddli-sync-status';
- status.style.cssText='position:fixed;right:12px;bottom:8px;z-index:10;font-size:12px;color:var(--d-main);pointer-events:none';document.body.append(status);
- const offlineText='离线 · 联网后同步';
- const offline=()=>{if(localStorage.getItem('token'))status.textContent=offlineText;};
- const check=async()=>{if(stopped||checking||document.visibilityState==='hidden'||!localStorage.getItem('token'))return;
-  if(!navigator.onLine){offline();return;}checking=true;
-  try{status.textContent='正在同步';await bridge.syncCheck();status.textContent=navigator.onLine?'已同步':offlineText;}
-  catch(error){status.textContent=navigator.onLine?'同步暂停：'+error.message:offlineText;}
+ const stopNotices=installNotices();
+ const report=message=>Promise.resolve(notify(message)).catch(error=>console.error('提示显示失败',error));
+ const check=async()=>{if(stopped||checking||document.visibilityState==='hidden'||!localStorage.getItem('token')||!navigator.onLine)return;
+  checking=true;
+  try{await bridge.syncCheck();}
+  catch(error){report('同步暂停：'+errorText(error)+'。请检查网络或账号后重试。');}
   finally{checking=false;}
  };
  const trigger=()=>{clearTimeout(timer);timer=setTimeout(check,120);};
  const checkpoint=()=>{clearTimeout(snapshotTimer);snapshotTimer=setTimeout(async()=>{
   try{const snapshot=await captureNativeChoice();if(previous===null||stableSync(previous)!==stableSync(snapshot)){if(previous!==null&&hasSnapshotEdits(previous,snapshot))setLocalSyncTimestamp();await recordLocalSnapshot(snapshot);previous=snapshot;}}
-  catch(error){status.textContent='本地恢复点未保存：'+error.message;}
+  catch(error){report('本地恢复点未保存：'+errorText(error)+'。请检查浏览器存储空间后重试，暂时不要清除浏览器数据。');}
  },500);};
- const saved=()=>{previous=null;status.textContent=navigator.onLine?'已同步':offlineText;checkpoint();};
- const dirty=()=>{setLocalSyncTimestamp();if(localStorage.getItem('token'))status.textContent=navigator.onLine?'待同步':offlineText;checkpoint();};
- const failed=event=>{status.textContent=navigator.onLine?'同步暂停：'+(event.detail?.message||'保存失败'):offlineText;};
+ const saved=()=>{previous=null;checkpoint();};
+ const dirty=()=>{try{setLocalSyncTimestamp();}catch(error){report('本地同步记录未保存：'+errorText(error)+'。请检查浏览器存储空间后重试。');}checkpoint();};
+ const failed=event=>{report('保存或同步未完成：'+errorText(event.detail)+'。请检查网络或账号后重试，暂时不要退出页面。');};
  for(const event of ['focus','online','pageshow'])window.addEventListener(event,trigger);
  document.addEventListener('visibilitychange',trigger);
  for(const event of ['input','change','drop','pointerup'])document.addEventListener(event,checkpoint);
  window.addEventListener('ddli-sync-saved',saved);
  window.addEventListener('ddli-sync-dirty',dirty);
- window.addEventListener('offline',offline);
  window.addEventListener('ddli-sync-error',failed);
  const storage=event=>{if(event.key==='ddli2331-sync-history-event')trigger();};window.addEventListener('storage',storage);
  checkpoint();trigger();
- return ()=>{stopped=true;clearTimeout(timer);clearTimeout(snapshotTimer);status.remove();for(const event of ['focus','online','pageshow'])window.removeEventListener(event,trigger);document.removeEventListener('visibilitychange',trigger);for(const event of ['input','change','drop','pointerup'])document.removeEventListener(event,checkpoint);window.removeEventListener('ddli-sync-saved',saved);window.removeEventListener('ddli-sync-dirty',dirty);window.removeEventListener('offline',offline);window.removeEventListener('ddli-sync-error',failed);window.removeEventListener('storage',storage);};
+ return ()=>{stopped=true;clearTimeout(timer);clearTimeout(snapshotTimer);stopNotices();for(const event of ['focus','online','pageshow'])window.removeEventListener(event,trigger);document.removeEventListener('visibilitychange',trigger);for(const event of ['input','change','drop','pointerup'])document.removeEventListener(event,checkpoint);window.removeEventListener('ddli-sync-saved',saved);window.removeEventListener('ddli-sync-dirty',dirty);window.removeEventListener('ddli-sync-error',failed);window.removeEventListener('storage',storage);};
 }

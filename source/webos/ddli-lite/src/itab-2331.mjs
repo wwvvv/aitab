@@ -17,7 +17,7 @@ import {resetModulePath,resetConfigModulePath,adaptItabResetModule,adaptItabRese
 import {unionModulePath,adaptItabUnionModule} from './itab-2331-union.mjs';
 import {accountModulePath,backupModulePath,adaptItabAccountModule,adaptItabBackupModule} from './itab-2331-account.mjs';
 import {syncModulePath,adaptItabSyncModule,statisticsModulePath,adaptItabStatisticsModule} from './itab-2331-sync.mjs';
-import {groupsModulePath,adaptItabGroupsModule} from './itab-2331-groups.mjs';
+import {groupsModulePath,adaptItabGroupsModule,dragInputModulePath,adaptItabDragInput} from './itab-2331-groups.mjs';
 import {saveModulePath,adaptItabSaveModule} from './itab-2331-save.mjs';
 import {notesStoreModulePath,adaptItabNotesStore,notesContentModulePath,adaptItabNotesContent} from './itab-2331-notes.mjs';
 import {todoContentModulePath,adaptItabTodoContent,todoStoreModulePath,adaptItabTodoStore} from './itab-2331-todo.mjs';
@@ -99,6 +99,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(syncModulePath,adaptItabSyncModule(assets.get(syncModulePath)));
   assets.set(statisticsModulePath,adaptItabStatisticsModule(assets.get(statisticsModulePath)));
   assets.set(groupsModulePath,adaptItabGroupsModule(assets.get(groupsModulePath)));
+  assets.set(dragInputModulePath,adaptItabDragInput(assets.get(dragInputModulePath)));
   assets.set(saveModulePath,adaptItabSaveModule(assets.get(saveModulePath)));
   assets.set(notesSyncModulePath,adaptItabNotesSync(assets.get(notesSyncModulePath)));
   assets.set(notesStoreModulePath,adaptItabNotesStore(assets.get(notesStoreModulePath)));
@@ -174,8 +175,9 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set('/__ddli/window-viewport.mjs',await readFile(new URL('./browser/window-viewport.mjs',import.meta.url)));
   assets.set('/__ddli/app-center-login.mjs',await readFile(new URL('./browser/app-center-login.mjs',import.meta.url)));
   assets.set('/__ddli/sync-snapshot-change.mjs',await readFile(new URL('./browser/sync-snapshot-change.mjs',import.meta.url)));
+  for(const name of ['desktop-navigation.mjs','desktop-notices.mjs'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
   assets.set('/__ddli/retired-components.mjs',await readFile(new URL('./retired-components.mjs',import.meta.url)));
-  for(const name of ['desktop-sidebar.css','app-visual.css','app-login-gate.css'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
+  for(const name of ['desktop-sidebar.css','desktop-notices.css','app-visual.css','app-login-gate.css'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
   for(const [url,bytes] of await projectBrandAssets())assets.set(url,bytes);
   for(const [url,bytes] of assets)if(/\.(?:m?js)$/.test(url)&&url!=='/__ddli/desktop-icon-map.mjs'){
     let text=bytes.toString().replaceAll('https://files.itab.link/blog/avatar/default-avatar.png','/__ddli/brand/aitab-192.png');
@@ -197,9 +199,9 @@ export async function buildItab2331Assets({ directory, inventory }) {
       .replace('<link rel="mask-icon" href="logo/logo.svg" color="#00aba9">','<link rel="mask-icon" href="/__ddli/brand/aitab.svg" color="#5B7CFA">');
     requireValid(modules.length>0);
     const entry='/__ddli/start'+name.replace('.html','.mjs');
-    assets.set(entry,Buffer.from('import {prepare} from "/__ddli/startup.mjs";\nimport {installWindowViewport} from "/__ddli/window-viewport.mjs";\ninstallWindowViewport();\ntry{await prepare();\n'+modules.map(src=>'await import('+JSON.stringify(src)+');').join('\n')+'\nconst {installCloudSync}=await import("/__ddli/sync-local.mjs");const {nativeBridge}=await import("/__ddli/native-bridge.mjs");installCloudSync(nativeBridge);\nconst {restoreAppCenterLogin}=await import("/__ddli/app-center-login.mjs");await restoreAppCenterLogin();\n}catch(error){console.error(error);document.body.textContent="页面加载未完成，请刷新重试。";}'));
+    assets.set(entry,Buffer.from('import {prepare} from "/__ddli/startup.mjs";\nimport {installWindowViewport} from "/__ddli/window-viewport.mjs";\ninstallWindowViewport();\ntry{await prepare();\n'+modules.map(src=>'await import('+JSON.stringify(src)+');').join('\n')+'\nconst {installCloudSync}=await import("/__ddli/sync-local.mjs");const {nativeBridge}=await import("/__ddli/native-bridge.mjs");installCloudSync(nativeBridge);\nconst {installDesktopNavigation}=await import("/__ddli/desktop-navigation.mjs");const {b:useGroups,h:activeGroup,N:selectGroup,d:dragState,a:useBase}=await import("/chunks/stocksCache-Bg9B71aN.js");const groups=useGroups(),base=useBase();installDesktopNavigation({groups:()=>groups.value,current:()=>activeGroup.value,select:selectGroup,blocked:()=>dragState.dragging||base.value?.layout?.view!=="widget"||!!document.querySelector(".icon-item-delete")});\nconst {restoreAppCenterLogin}=await import("/__ddli/app-center-login.mjs");await restoreAppCenterLogin();\n}catch(error){console.error(error);document.body.textContent="页面加载未完成，请刷新重试。";}'));
     html=html.replace('<head>','<head><script src="/__ddli/web-compat.js"></script><link rel="stylesheet" href="/__ddli/desktop-sidebar.css"><script type="module" src="'+entry+'"></script>');
-    html=html.replace('</head>','<link rel="stylesheet" href="/assets/create_login-BZuh3O-3.css"><link rel="stylesheet" href="/assets/d-tabs-x-Bm-clECi.css"><link rel="stylesheet" href="/assets/d-button-CwmpYApa.css"><link rel="stylesheet" href="/__ddli/app-visual.css"><link rel="stylesheet" href="/__ddli/app-login-gate.css"></head>');
+    html=html.replace('</head>','<link rel="stylesheet" href="/assets/create_login-BZuh3O-3.css"><link rel="stylesheet" href="/assets/d-tabs-x-Bm-clECi.css"><link rel="stylesheet" href="/assets/d-button-CwmpYApa.css"><link rel="stylesheet" href="/__ddli/app-visual.css"><link rel="stylesheet" href="/__ddli/desktop-notices.css"><link rel="stylesheet" href="/__ddli/app-login-gate.css"></head>');
     assets.set(name,Buffer.from(html));
   }
   return assets;
