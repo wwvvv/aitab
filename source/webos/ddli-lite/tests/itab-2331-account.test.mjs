@@ -49,3 +49,17 @@ test('old account tool status cannot replace the new account result',async()=>{
  assert.equal(view[1].children,'图片 OCR');
  assert.equal(view[2].children,'文件及历史保留 15 分钟。');
 });
+
+});
+
+test('old account tool status cannot replace the new account result',async()=>{
+ let finishOld,calls=0;
+ const component=await toolsComponent({component:()=>++calls===1?new Promise(resolve=>{finishOld=resolve}):Promise.resolve({data:{operations:['image-ocr'],limits:{retentionSeconds:900}}})});
+ const state={...component.data(),...component.methods,identity:'old'};
+ const pending=state.refresh();
+ state.identity='new';await state.refresh();
+ finishOld({data:{operations:[],limits:{retentionSeconds:0}}});await pending;
+ const view=component.render.call(state).children;
+ assert.equal(view[1].children,'图片 OCR');
+ assert.equal(view[2].children,'文件及历史保留 15 分钟。');
+});
