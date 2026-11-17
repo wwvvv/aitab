@@ -33,6 +33,15 @@ async function save(){await run(async()=>{
  await ddli('/dtab/admin/websites'+(editing.value?'/'+editing.value:''),editing.value?'PUT':'POST',{...form});dialog.value=false;await refresh();message.success('网站已保存');
 },modalError);}
 async function toggle(row:Website){await run(async()=>{const {id,...value}=row;await ddli('/dtab/admin/websites/'+id,'PUT',{...value,published:!row.published});await refresh();message.success(row.published?'已下架，已添加的个人网址不受影响':'已上架');});}
+const deleting=ref<Website|null>(null);
+function remove(row:Website){modalError.value='';deleting.value=row;}
+async function confirmRemove(){
+ if(busy.value||!deleting.value)return;
+ const row=deleting.value;busy.value=true;error.value='';
+ try{await ddli('/dtab/admin/websites/'+encodeURIComponent(row.id),'DELETE');await refresh();deleting.value=null;message.success('网站已删除');}
+ catch(e){modalError.value=e instanceof Error?e.message:'删除失败';message.error(modalError.value);}
+ finally{busy.value=false;}
+}
 onMounted(load);
 </script>
 <template>
@@ -46,23 +55,31 @@ onMounted(load);
     <Button type="primary" :disabled="busy" @click="search">查询</Button><Button :disabled="busy" @click="reset">重置</Button>
     <Button :loading="busy" @click="load">刷新</Button><Button type="primary" :disabled="busy" @click="open()">添加网站</Button>
    </div>
-   <p class="mb-4">分类可多选；“热门”显示全部已上架网站，不选分类则仅出现在热门。排序数字越小越靠前。下架不删除用户已经添加的网址。</p>
-   <Table :data-source="rows" :columns="columns" row-key="id" :loading="busy" :pagination="{current:page,pageSize,total,showSizeChanger:true,pageSizeOptions:['20','50','100'],disabled:busy,showTotal:(count:number)=>'共 '+count+' 条'}" @change="changePage">
-    <template #bodyCell="{column,record}">
-     <template v-if="column.key==='category'">{{categoryName(record.categories)}}</template>
-     <template v-else-if="column.key==='published'">{{record.published?'已上架':'已下架'}}</template>
-     <div v-else-if="column.key==='actions'" class="flex gap-2"><Button :disabled="busy" @click="open(record as Website)">编辑</Button><Button :disabled="busy" @click="toggle(record as Website)">{{record.published?'下架':'上架'}}</Button></div>
-    </template>
-   </Table>
+  <p class="mb-4 text-sm text-muted-foreground">分类可多选；“热门”显示全部已上架网站，不选分类则仅出现在热门。排序数字越小越靠前。下架不删除用户已经添加的网址。</p>
+  <Table size="middle" :data-source="rows" :columns="columns" row-key="id" :loading="busy" :scroll="{x:1030}" :pagination="{current:page,pageSize,total,showSizeChanger:true,pageSizeOptions:['20','50','100'],disabled:busy,showTotal:(count:number)=>'共 '+count+' 条'}" @change="changePage">
+   <template #bodyCell="{column,record}">
+    <span v-if="column.dataIndex==='url'" class="font-mono text-xs" :title="record.url">{{record.url}}</span>
+    <template v-else-if="column.key==='category'">{{categoryName(record.categories)}}</template>
+    <span v-else-if="column.dataIndex==='sortOrder'" class="font-mono tabular-nums">{{record.sortOrder}}</span>
+    <Tag v-else-if="column.key==='published'" :color="record.published?'success':'default'">{{record.published?'已上架':'已下架'}}</Tag>
+    <div v-else-if="column.key==='actions'" class="flex flex-wrap gap-1.5"><Button size="small" :disabled="busy" @click="open(record as Website)">编辑</Button><Button size="small" :disabled="busy" @click="toggle(record as Website)">{{record.published?'下架':'上架'}}</Button><Button size="small" danger :disabled="busy" @click="remove(record as Website)">删除</Button></div>
+   </template>
+  </Table>
+ </div>
+ <Modal v-model:open="dialog" :title="editing?'编辑网站':'添加网站'" :confirm-loading="busy" :mask-closable="false" @ok="save" @cancel="!busy&&(modalError='')">
+  <Alert v-if="modalError" :message="modalError" type="error" show-icon class="mb-4" />
+  <div class="space-y-3">
+   <div><label for="ws-name" class="mb-1 block text-sm font-medium">网站名称</label><Input id="ws-name" v-model:value="form.name" :maxlength="160" /></div>
+   <div><label for="ws-url" class="mb-1 block text-sm font-medium">网址</label><Input id="ws-url" v-model:value="form.url" placeholder="https://example.com/" :maxlength="2000" /></div>
+   <div><label for="ws-icon" class="mb-1 block text-sm font-medium">图标地址（可选）</label><Input id="ws-icon" v-model:value="form.icon" placeholder="https://example.com/icon.png" :maxlength="2000" /></div>
+   <div><label for="ws-cat" class="mb-1 block text-sm font-medium">分类（可多选）</label><Select id="ws-cat" v-model:value="form.categories" mode="multiple" :options="categories" class="w-full" /></div>
+   <div><label for="ws-desc" class="mb-1 block text-sm font-medium">简介（可选）</label><Input.TextArea id="ws-desc" v-model:value="form.description" :maxlength="1200" :rows="2" /></div>
+   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div><label for="ws-sort" class="mb-1 block text-sm font-medium">排序</label><InputNumber id="ws-sort" v-model:value="form.sortOrder" :min="0" :max="1000000" :precision="0" class="!w-full" /></div>
+    <div class="flex items-center justify-between sm:pt-6"><label for="ws-pub" class="text-sm font-medium">上架</label><Switch id="ws-pub" v-model:checked="form.published" /></div>
+   </div>
   </div>
-  <Modal v-model:open="dialog" :title="editing?'编辑网站':'添加网站'" :confirm-loading="busy" @ok="save">
-   <label class="block mb-3">网站名称<Input v-model:value="form.name" aria-label="网站名称" :maxlength="160" /></label>
-   <label class="block mb-3">网址<Input v-model:value="form.url" aria-label="网址" placeholder="https://example.com/" :maxlength="2000" /></label>
-   <label class="block mb-3">图标地址（可选）<Input v-model:value="form.icon" aria-label="图标地址" placeholder="https://example.com/icon.png" :maxlength="2000" /></label>
-   <label class="block mb-3">分类（可多选）<Select v-model:value="form.categories" aria-label="分类" mode="multiple" :options="categories" class="w-full" /></label>
-   <label class="block mb-3">简介（可选）<Input.TextArea v-model:value="form.description" aria-label="简介" :maxlength="1200" :rows="2" /></label>
-   <label class="block mb-3">排序<InputNumber v-model:value="form.sortOrder" aria-label="排序" :min="0" :max="1000000" :precision="0" class="ml-3" /></label>
-   <label>上架<Switch v-model:checked="form.published" aria-label="上架" class="ml-3" /></label>
-  </Modal>
- </Page>
+ </Modal>
+ <Modal :open="!!deleting" :title="'删除网站 '+(deleting?.name||'')+'？'" ok-text="删除" cancel-text="取消" :ok-button-props="{danger:true}" :confirm-loading="busy" :cancel-button-props="{disabled:busy}" :closable="!busy" :keyboard="!busy" :mask-closable="false" @ok="confirmRemove" @cancel="!busy&&(deleting=null,modalError='')"><Alert v-if="modalError" :message="modalError" type="error" show-icon class="mb-3" /><p class="m-0">将从公共目录永久移除该网站，不修改已保存的个人桌面。此操作不可撤销。</p></Modal>
+</Page>
 </template>

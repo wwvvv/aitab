@@ -1,7 +1,7 @@
-import { initPreferences, updatePreferences } from '@vben/preferences';
+import { initPreferences, preferences, updatePreferences } from '@vben/preferences';
 import { unmountGlobalLoading } from '@vben/utils';
 
-import { overridesPreferences, preferencesExtension } from './preferences';
+import { brandLogo, overridesPreferences, preferencesExtension } from './preferences';
 
 /**
  * 应用初始化完成之后再进行页面加载渲染
@@ -20,9 +20,20 @@ async function initApplication() {
     overrides: overridesPreferences,
   });
 
+  // Migrate only known old defaults; cached custom branding remains untouched.
+  const oldLogo = 'https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-v1.webp';
+  const oldAvatar = 'https://unpkg.com/@vbenjs/static-source@0.1.7/source/avatar-v1.webp';
+  updatePreferences({
+    app: preferences.app.defaultAvatar === oldAvatar ? { defaultAvatar: brandLogo } : {},
+    logo: {
+      ...(preferences.logo.source === oldLogo ? { source: brandLogo } : {}),
+      ...(preferences.logo.sourceDark === oldLogo ? { sourceDark: brandLogo } : {}),
+    },
+  });
+
   // Business capabilities are fixed, even if older demo preferences were cached.
   updatePreferences({
-    app: { enablePreferences: false },
+    app: { enablePreferences: false, name: 'AiTab 管理' },
     copyright: { enable: false, icp: '' },
     widget: { notification: false, lockScreen: false, logoutButtonPosition: 'user-dropdown' },
     shortcutKeys: { globalLockScreen: false },

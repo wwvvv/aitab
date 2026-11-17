@@ -33,6 +33,15 @@ async function save(){await run(async()=>{
  await ddli('/dtab/admin/wallpapers'+(editing.value?'/'+editing.value:''),editing.value?'PUT':'POST',{...form});dialog.value=false;await refresh();message.success('壁纸已保存');
 },modalError);}
 async function toggle(row:Wallpaper){await run(async()=>{const {id,name,raw,thumb,categories}=row;const value={name,raw,thumb,categories};await ddli('/dtab/admin/wallpapers/'+id,'PUT',{...value,published:!row.published});await refresh();message.success(row.published?'已下架，用户当前壁纸和收藏不受影响':'已上架');});}
+const deleting=ref<Wallpaper|null>(null);
+function remove(row:Wallpaper){modalError.value='';deleting.value=row;}
+async function confirmRemove(){
+ if(busy.value||!deleting.value)return;
+ const row=deleting.value;busy.value=true;error.value='';
+ try{await ddli('/dtab/admin/wallpapers/'+encodeURIComponent(row.id),'DELETE');await refresh();deleting.value=null;message.success('壁纸已删除');}
+ catch(e){modalError.value=e instanceof Error?e.message:'删除失败';message.error(modalError.value);}
+ finally{busy.value=false;}
+}
 onMounted(load);
 </script>
 <template>
@@ -46,25 +55,29 @@ onMounted(load);
     <Button type="primary" :disabled="busy" @click="search">查询</Button><Button :disabled="busy" @click="reset">重置</Button>
     <Button :loading="busy" @click="load">刷新</Button><Button type="primary" :disabled="busy" @click="open()">添加壁纸</Button>
    </div>
-   <p class="mb-4">分类可多选；不选分类仅在“全部”显示。最新按首次上架顺序，迁入内容保留原版顺序；最热为原版排名快照，新壁纸排在其后，不统计使用量。下架不改个人数据。</p>
-   <Table :data-source="rows" :columns="columns" row-key="id" :loading="busy" :pagination="{current:page,pageSize,total,showSizeChanger:true,pageSizeOptions:['20','50','100'],disabled:busy,showTotal:(count:number)=>'共 '+count+' 条'}" @change="changePage">
-    <template #bodyCell="{column,record}">
-     <template v-if="column.key==='preview'"><img :src="record.thumb||record.raw" alt="壁纸预览" class="h-16 w-28 object-cover" loading="lazy" referrerpolicy="no-referrer" /></template>
-     <template v-else-if="column.dataIndex==='name'">{{record.name||('壁纸 '+record.id)}}</template>
-     <template v-else-if="column.key==='hotRank'">{{record.hotRank===null?'新增（排在原版之后）':record.hotRank+1}}</template>
-     <template v-else-if="column.key==='category'">{{categoryName(record.categories)}}</template>
-     <template v-else-if="column.key==='published'">{{record.published?'已上架':'已下架'}}</template>
-     <div v-else-if="column.key==='actions'" class="flex gap-2"><Button :disabled="busy" @click="open(record as Wallpaper)">编辑</Button><Button :disabled="busy" @click="toggle(record as Wallpaper)">{{record.published?'下架':'上架'}}</Button></div>
-    </template>
-   </Table>
+  <p class="mb-4 text-sm text-muted-foreground">分类可多选；不选分类仅在“全部”显示。最新按首次上架顺序，迁入内容保留原版顺序；最热为原版排名快照，新壁纸排在其后，不统计使用量。下架不改个人数据。</p>
+  <Table size="middle" :data-source="rows" :columns="columns" row-key="id" :loading="busy" :scroll="{x:1020}" :pagination="{current:page,pageSize,total,showSizeChanger:true,pageSizeOptions:['20','50','100'],disabled:busy,showTotal:(count:number)=>'共 '+count+' 条'}" @change="changePage">
+   <template #bodyCell="{column,record}">
+    <template v-if="column.key==='preview'"><img :src="record.thumb||record.raw" alt="壁纸预览" class="h-16 w-28 rounded border object-cover" loading="lazy" referrerpolicy="no-referrer" /></template>
+    <template v-else-if="column.dataIndex==='name'">{{record.name||('壁纸 '+record.id)}}</template>
+    <span v-else-if="column.key==='hotRank'" class="font-mono text-xs tabular-nums">{{record.hotRank===null?'新增（排在原版之后）':record.hotRank+1}}</span>
+    <template v-else-if="column.key==='category'">{{categoryName(record.categories)}}</template>
+    <Tag v-else-if="column.key==='published'" :color="record.published?'success':'default'">{{record.published?'已上架':'已下架'}}</Tag>
+    <div v-else-if="column.key==='actions'" class="flex flex-wrap gap-1.5"><Button size="small" :disabled="busy" @click="open(record as Wallpaper)">编辑</Button><Button size="small" :disabled="busy" @click="toggle(record as Wallpaper)">{{record.published?'下架':'上架'}}</Button><Button size="small" danger :disabled="busy" @click="remove(record as Wallpaper)">删除</Button></div>
+   </template>
+  </Table>
+ </div>
+ <Modal v-model:open="dialog" :title="editing?'编辑壁纸':'添加壁纸'" :confirm-loading="busy" :mask-closable="false" @ok="save" @cancel="!busy&&(modalError='')">
+  <Alert v-if="modalError" :message="modalError" type="error" show-icon class="mb-4" />
+  <div class="space-y-3">
+   <div><label for="wp-name" class="mb-1 block text-sm font-medium">壁纸名称（可选）</label><Input id="wp-name" v-model:value="form.name" :maxlength="160" /></div>
+   <div><label for="wp-raw" class="mb-1 block text-sm font-medium">大图地址</label><Input id="wp-raw" v-model:value="form.raw" placeholder="https://example.com/" :maxlength="2048" /></div>
+   <div><label for="wp-thumb" class="mb-1 block text-sm font-medium">缩略图地址（可选）</label><Input id="wp-thumb" v-model:value="form.thumb" placeholder="https://example.com/icon.png" :maxlength="2048" /></div>
+   <div><label for="wp-cat" class="mb-1 block text-sm font-medium">分类（可多选）</label><Select id="wp-cat" v-model:value="form.categories" mode="multiple" :options="categories" class="w-full" /></div>
+   <img v-if="form.raw" :src="form.thumb||form.raw" alt="编辑预览" class="max-h-40 max-w-full rounded-lg border object-contain" referrerpolicy="no-referrer" />
+   <div class="flex items-center justify-between pt-1"><label for="wp-pub" class="text-sm font-medium">上架</label><Switch id="wp-pub" v-model:checked="form.published" /></div>
   </div>
-  <Modal v-model:open="dialog" :title="editing?'编辑壁纸':'添加壁纸'" :confirm-loading="busy" @ok="save">
-   <label class="block mb-3">壁纸名称（可选）<Input v-model:value="form.name" aria-label="壁纸名称" :maxlength="160" /></label>
-   <label class="block mb-3">大图地址<Input v-model:value="form.raw" aria-label="大图地址" placeholder="https://example.com/" :maxlength="2048" /></label>
-   <label class="block mb-3">缩略图地址（可选）<Input v-model:value="form.thumb" aria-label="缩略图地址" placeholder="https://example.com/icon.png" :maxlength="2048" /></label>
-   <label class="block mb-3">分类（可多选）<Select v-model:value="form.categories" aria-label="分类" mode="multiple" :options="categories" class="w-full" /></label>
-   <img v-if="form.raw" :src="form.thumb||form.raw" alt="编辑预览" class="mb-3 max-h-40 max-w-full" referrerpolicy="no-referrer" />
-   <label>上架<Switch v-model:checked="form.published" aria-label="上架" class="ml-3" /></label>
-  </Modal>
- </Page>
+ </Modal>
+ <Modal :open="!!deleting" :title="'删除壁纸 '+(deleting?.name||('壁纸 '+(deleting?.id||'')))+'？'" ok-text="删除" cancel-text="取消" :ok-button-props="{danger:true}" :confirm-loading="busy" :cancel-button-props="{disabled:busy}" :closable="!busy" :keyboard="!busy" :mask-closable="false" @ok="confirmRemove" @cancel="!busy&&(deleting=null,modalError='')"><Alert v-if="modalError" :message="modalError" type="error" show-icon class="mb-3" /><p class="m-0">将从公共目录永久移除该壁纸，不修改已保存的个人桌面。此操作不可撤销。</p></Modal>
+</Page>
 </template>

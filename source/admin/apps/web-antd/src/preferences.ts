@@ -11,6 +11,8 @@ interface WebAntdPreferencesExtension {
   tenantMode: 'multi' | 'single';
 }
 
+export const brandLogo = '/__ddli/brand/aitab.svg';
+
 /**
  * @description 项目配置文件
  * 只需要覆盖项目中的一部分配置，不需要的配置不用覆盖，会自动使用默认配置
@@ -19,12 +21,14 @@ interface WebAntdPreferencesExtension {
 export const overridesPreferences = defineOverridesPreferences({
   // overrides
   app: {
-    name: 'DDLI Tab 管理',
+    name: 'AiTab 管理',
+    defaultAvatar: brandLogo,
     accessMode: 'frontend',
     defaultHomePath: '/users',
     enablePreferences: false,
   },
-  copyright: { enable: false, icp: '', companyName: 'DDLI Tab', companySiteLink: '' },
+  logo: { source: brandLogo, sourceDark: brandLogo },
+  copyright: { enable: false, icp: '', companyName: 'ddli', companySiteLink: '' },
   widget: { notification: false, lockScreen: false },
   shortcutKeys: { globalLockScreen: false },
 });

@@ -20,6 +20,6 @@
   ],
   "dependencies": {
     "@vben/types": "workspace:*",
-    "vite": "catalog:"
+    "vite": "8.3.0"
   }
 }

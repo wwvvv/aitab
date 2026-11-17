@@ -10,17 +10,19 @@
  */
 @layer properties, theme, base, ant, antd, el, td, components, utilities;
 
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 
 @plugin '@tailwindcss/typography';
 @plugin '@iconify/tailwind4';
 
-/* Monorepo source detection: scan all packages and apps for utility classes */
-@source '../../../packages/';
-@source '../../../apps/';
-@source '../../../docs/';
-@source '../../../playground/';
+/* Scan source roots only; never rescan generated bundles or dependency trees. */
+@source '../../../apps/*/src/**/*';
+@source '../../../apps/*/index.html';
+@source '../../../packages/*/src/**/*';
+@source '../../../packages/*/*/src/**/*';
+@source '../../../packages/*/*/*/src/**/*';
+@source '../../../internal/*/src/**/*';
 
 /* Dark mode uses .dark class selector, not prefers-color-scheme */
 @custom-variant dark (&:is(.dark *));

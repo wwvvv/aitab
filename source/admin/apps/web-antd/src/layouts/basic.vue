@@ -95,7 +95,7 @@ async function submitPassword() {
 <template>
   <BasicLayout :avatar :text="userStore.userInfo?.realName" @clear-preferences-and-logout="handleLogout" @logout="handleLogout">
     <template #user-dropdown>
-      <UserDropdown :avatar :menus="userMenus" :text="userStore.userInfo?.realName" description="DDLI Tab 管理员" tag-text="管理员" @clear-preferences-and-logout="handleLogout" @logout="handleLogout" />
+      <UserDropdown :avatar :menus="userMenus" :text="userStore.userInfo?.realName" description="AiTab 管理员" tag-text="管理员" @clear-preferences-and-logout="handleLogout" @logout="handleLogout" />
     </template>
     <template #extra>
       <AuthenticationLoginExpiredModal v-model:open="accessStore.loginExpired" :avatar><LoginForm /></AuthenticationLoginExpiredModal>

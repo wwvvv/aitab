@@ -17,7 +17,7 @@ const logoDark = computed(() => preferences.logo.sourceDark);
     :logo="logo"
     :logo-dark="logoDark"
     page-description="管理用户、注册设置和新用户默认桌面"
-    page-title="DDLI Tab 管理"
+    page-title="AiTab 管理"
   >
     <!-- 自定义工具栏 -->
     <!-- <template #toolbar></template> -->
