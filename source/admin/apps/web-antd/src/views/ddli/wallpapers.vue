@@ -5,6 +5,7 @@ import {Alert,Button,Input,Modal,Select,Switch,Table,Tag,message} from 'ant-desi
 import {ddli} from '#/api/ddli';
 type Wallpaper={id:string;name:string;raw:string;thumb:string;categories:string[];hotRank:number|null;published:boolean};
 const rows=ref<Wallpaper[]>([]),busy=ref(false),error=ref(''),modalError=ref(''),dialog=ref(false),editing=ref('');
+const failedPreviews=ref<Record<string,string>>({});
 const defaults=()=>({q:'',category:'',status:'all'});
 const filters=reactive(defaults()),applied=reactive(defaults());
 const page=ref(1),pageSize=ref(20),total=ref(0);
@@ -17,7 +18,7 @@ async function run(fn:()=>Promise<void>,targetError=error){if(busy.value)return;
 async function refresh(){
  const params=new URLSearchParams({...applied,page:String(page.value),pageSize:String(pageSize.value)});
  const result=await ddli<{items:Wallpaper[];total:number;page:number;pageSize:number}>('/dtab/admin/wallpapers?'+params);
- rows.value=result.items;total.value=result.total;page.value=result.page;pageSize.value=result.pageSize;
+ rows.value=result.items;failedPreviews.value={};total.value=result.total;page.value=result.page;pageSize.value=result.pageSize;
 }
 const load=()=>run(refresh);
 function search(){if(busy.value)return;Object.assign(applied,filters);page.value=1;void load();}
@@ -58,8 +59,8 @@ onMounted(load);
   <p class="mb-4 text-sm text-muted-foreground">分类可多选；不选分类仅在“全部”显示。最新按首次上架顺序，迁入内容保留原版顺序；最热为原版排名快照，新壁纸排在其后，不统计使用量。下架不改个人数据。</p>
   <Table size="middle" :data-source="rows" :columns="columns" row-key="id" :loading="busy" :scroll="{x:1020}" :pagination="{current:page,pageSize,total,showSizeChanger:true,pageSizeOptions:['20','50','100'],disabled:busy,showTotal:(count:number)=>'共 '+count+' 条'}" @change="changePage">
    <template #bodyCell="{column,record}">
-    <template v-if="column.key==='preview'"><img :src="record.thumb||record.raw" alt="壁纸预览" class="h-16 w-28 rounded border object-cover" loading="lazy" referrerpolicy="no-referrer" /></template>
-    <template v-else-if="column.dataIndex==='name'">{{record.name||('壁纸 '+record.id)}}</template>
+    <template v-if="column.key==='preview'"><div v-if="failedPreviews[record.id]===(record.thumb||record.raw)" class="flex h-16 w-28 items-center justify-center rounded border px-2 text-center text-xs text-muted-foreground" role="img" :aria-label="`${record.name||('壁纸 '+record.id)}：预览加载失败`">预览加载失败</div><img v-else :src="record.thumb||record.raw" :alt="`${record.name||('壁纸 '+record.id)}的预览`" class="h-16 w-28 rounded border object-cover" loading="lazy" referrerpolicy="no-referrer" @error="failedPreviews[record.id]=record.thumb||record.raw" /></template>
+    <div v-else-if="column.dataIndex==='name'"><div>{{record.name||('壁纸 '+record.id)}}</div><div class="text-xs text-muted-foreground">ID：{{record.id}}</div></div>
     <span v-else-if="column.key==='hotRank'" class="font-mono text-xs tabular-nums">{{record.hotRank===null?'新增（排在原版之后）':record.hotRank+1}}</span>
     <template v-else-if="column.key==='category'">{{categoryName(record.categories)}}</template>
     <Tag v-else-if="column.key==='published'" :color="record.published?'success':'default'">{{record.published?'已上架':'已下架'}}</Tag>

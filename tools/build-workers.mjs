@@ -43,6 +43,9 @@ const quote=v=>v===null?'NULL':typeof v==='boolean'?String(+v):typeof v==='numbe
 const insert=(table,rows)=>rows.map(row=>'INSERT OR IGNORE INTO '+table+'('+Object.keys(row).join(',')+') VALUES('+Object.values(row).map(quote).join(',')+');');
 const seed=[...insert('public_widgets',rows.widgets),...insert('app_center_apps',rows.apps),...insert('public_websites',rows.websites||[]),...insert('public_wallpapers',rows.wallpapers||[]),"UPDATE site_settings SET default_desktop="+quote(initialDesktop)+' WHERE singleton=1 AND default_desktop IS NULL;'];
 await writeFile(path.join(stage,'default-desktop.json'),JSON.stringify(initialDesktop));
+// This public snapshot contains bundled defaults only, never a site's or user's desktop.
+await writeFile(path.join(stage,'public/__ddli/bundled-default-desktop.json'),JSON.stringify({code:200,data:initialDesktop}));
+await writeFile(path.join(stage,'public/__ddli/app-icons.mjs'),await readFile(path.join(root,'source/webos/ddli-lite/src/app-icons.mjs')));
 await writeFile(path.join(stage,'large-assets.json'),JSON.stringify(largeAssets));
 await writeFile(path.join(stage,'seed.sql'),seed.join('\n')+'\n');
 await writeFile(path.join(stage,'public/_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/admin/*\n  Cache-Control: no-store\n');

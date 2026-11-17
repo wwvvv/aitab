@@ -5,12 +5,23 @@ import {Page} from '@vben/common-ui';
 import {Button,Input,InputPassword,Select,Switch,Table,Tag,Modal,Alert,message} from 'ant-design-vue';
 import {ddli} from '#/api/ddli';
 import {filterUsers} from './user-filter';
+import DesktopPreview from './DesktopPreview.vue';
+import {parseDesktopPreview,type PreviewDesktop,type PreviewIssue} from './desktop-preview';
 const route=useRoute(),rows=ref<any[]>([]),settings=ref<any>({}),busy=ref(false),error=ref(''),modalError=ref(''),editor=ref(''),dialog=ref(false),resetId=ref('');
 const form=reactive({username:'',password:''});
 const userQuery=ref(''),userStatus=ref('all'),userPage=ref(1);
 const filteredUsers=computed(()=>filterUsers(rows.value,userQuery.value,userStatus.value));
 watch([userQuery,userStatus],()=>{userPage.value=1;});
 watch(()=>filteredUsers.value.length,count=>{userPage.value=Math.min(userPage.value,Math.max(1,Math.ceil(count/20)));});
+const preview=ref<PreviewDesktop>(),previewText=ref<string|null>(null),previewIssue=ref<PreviewIssue>(),editorContainer=ref<HTMLElement|null>(null);
+const previewStale=computed(()=>previewText.value!==null&&previewText.value!==editor.value);
+async function updatePreview(){
+ const text=editor.value,result=parseDesktopPreview(text);previewIssue.value=result.issue;if(result.issue)return;
+ if(result.desktop===null){
+  await run(async()=>{const bundled=await ddli('/__ddli/bundled-default-desktop.json');const parsed=parseDesktopPreview(JSON.stringify(bundled));if(parsed.issue)throw Error('内置桌面无法预览：'+parsed.issue.message);preview.value=parsed.desktop;previewText.value=text;});
+ }else{preview.value=result.desktop;previewText.value=text;}
+}
+function locatePreviewIssue(){const input=editorContainer.value?.querySelector('textarea');if(!input)return;input.focus();if(previewIssue.value?.offset!==undefined){const offset=previewIssue.value.offset;input.setSelectionRange(offset,offset);}}
 const title=computed(()=>String(route.meta.title));
 const columns=[{title:'用户名',dataIndex:'username',width:180},{title:'昵称',dataIndex:'nickname',width:180},{title:'状态',key:'status',width:110},{title:'操作',key:'actions',width:290}];
 async function run(fn:()=>Promise<void>,targetError=error){busy.value=true;targetError.value='';try{await fn();}catch(e){targetError.value=e instanceof Error?e.message:'操作失败';}finally{busy.value=false;}}
@@ -102,8 +113,20 @@ async function useMine(){await run(async()=>{const data=await ddli('/dtab/deskto
     <p class="m-0 text-sm text-muted-foreground">只影响以后创建的新账号，不会覆盖已有用户的桌面。可先在用户页面编辑自己的桌面，再读取到这里。</p>
     <Button :disabled="busy" @click="useMine">读取我的桌面</Button>
    </div>
-   <Input.TextArea v-model:value="editor" :rows="18" class="font-mono text-xs" aria-label="默认桌面 JSON" />
-   <div class="mt-4 flex justify-end"><Button type="primary" :loading="busy" @click="save">保存默认桌面</Button></div>
+   <div class="space-y-4">
+    <div ref="editorContainer"><Input.TextArea v-model:value="editor" :rows="18" class="font-mono text-xs" aria-label="默认桌面 JSON" /></div>
+    <div class="flex flex-wrap items-center gap-2">
+     <Button :disabled="busy" @click="updatePreview">预览当前草稿</Button>
+     <span v-if="previewStale" class="text-sm text-muted-foreground">草稿已更改，下面的预览已过期，请重新预览。</span>
+     <span v-else-if="previewText===null" class="text-sm text-muted-foreground">点击预览以查看当前草稿。</span>
+     <span v-else-if="previewText.trim()==='null'" class="text-sm text-muted-foreground">当前草稿为 null，新账号使用下方内置默认桌面。</span>
+    </div>
+    <Alert v-if="previewIssue" type="error" show-icon :message="previewIssue.message">
+     <template #description><Button size="small" @click="locatePreviewIssue">定位到 JSON 编辑框</Button><span class="ml-2">修复后重新预览；草稿不会丢失。</span></template>
+    </Alert>
+    <DesktopPreview v-if="previewText!==null" :desktop="preview ?? null" />
+    <div class="flex flex-wrap justify-end gap-2"><Button type="primary" :loading="busy" @click="save">保存默认桌面</Button></div>
+   </div>
   </template>
  </div>
  <Modal v-model:open="dialog" :title="resetId?'重置用户密码':'添加用户'" :confirm-loading="busy" :mask-closable="false" @ok="submit" @cancel="!busy&&(modalError='')">
