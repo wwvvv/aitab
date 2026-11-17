@@ -1,4 +1,6 @@
-# 本地运行与验收：18149 统一站
+# AiTab 本地运行
+
+> 2026-11-14 本机启动：Windows 保留范围包含 8787，当前改用 **http://127.0.0.1:18187/**，后台为 `/admin/`。启动命令：`docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml up -d --wait`。覆盖配置通过 `AITAB_WORKERS_PORT=18187` 让容器监听端口与 `runtime/workers/wrangler.local.jsonc` 的 APP_ORIGIN 一致。下方 8787 为默认模板；重新运行 setup 会重建默认配置，不能直接覆盖当前端口配置。
 
 界面新增或修改请遵循 [AiTab 界面设计契约](DESIGN_CONTRACT.md)：先以应用中心为样板，其他模块随实际修改逐步采用；其中列明现有令牌作用域、素材许可与真实浏览器验收要求。
 
@@ -10,6 +12,7 @@
 - PostgreSQL 新环境需应用 `021-sync.sql` 与运行角色权限；旧数据库不在请求中自动迁移。本次运行目标为本地 Workers/D1，不迁移旧 PG 业务数据库。浏览器多存储不具备原子回滚；中途故障仍由账号隔离的恢复保护阻止继续写入。
 - 应用收费已按[积分钱包方案](APP_BILLING_DESIGN.md)实现本地前后台：10积分＝1元、六位积分精度，应用订阅/次数包、AI冻结与实际用量结算。收款渠道未选定，充值订单不能由浏览器确认到账；未部署云端，未改现有免费功能。PG新增 `022-billing.sql`，仅在独立测试库验证，未迁移旧业务库。
 - 设置页面文案仅保留必要标签、状态及风险说明；设计依据见设计契约，不在前端展示。
+- 2026-11-16 用户设置按 Apple HIG 重设计并回归窗口模式：设置从右侧抽屉改为居中浮动窗口（940×660，圆角 18px，遮罩 32%），侧栏透明化并使用彩色图标贴片与填充式选中，内容区为内嵌分组卡片（44px 行高、系统灰阶分隔线），开关改为 51×31 iOS 拨杆，滑杆 4pt 轨道 + 24pt 白色滑块，外观选择器改为缩略图 + 强调色描边，关于页链接行右对齐外链箭头。手机端回归全屏并保留分类选择器。浏览器实测窗口居中且四个代表页签渲染正常；产物与源码逐字节一致。
 - 本地页面验收：明暗两种主题下，1440、768、390px 窗口均无设置内容横向溢出；手机使用分类选择器，主题色触控项为 44px。方向键、Home/End 同步移动焦点和当前分类；两类重置取消后，本机桌面配置未变，关闭设置回到原入口。
 - 适配器、账号、重置、组件入口、注册及恢复点相关定向回归通过。保留原版资源，未部署云端。
 - 2026-11-16 本地真实浏览器复验：取消登录不写入云端；选云端后再加载；昵称持久化；登录前副本按账号导出；改密保存恢复点后撤销本人会话，其他账号不受影响；选本机覆盖桌面/便签/待办；409 后重选恢复默认云端选项。个人信息页桌面明暗主题和手机暗色均无横向溢出，截图位于 `artifacts/account-sync-proof/`。
@@ -35,8 +38,22 @@
 - `node tools/build-native-covers.mjs` 将八张 1536×1024 原稿逐象限分离，等比缩小完整内容并延伸左侧留白，输出 768×432 WebP。`build-workers.mjs` 校验全部 32 个封面的清单、实际尺寸与摘要，发布 `/__ddli/app-covers/<component>.webp`；缺失时构建明确失败，不以临时图代替。旧手写 SVG 插画库已移除。
 - 海报验收：25 项定向回归通过；浏览器实际解码全部 32 张 768×432 封面，并查看应用中心推荐卡片、详情及后台编辑器。后台使用完整 16:9 预览，详情按原比例显示；错误预览地址回退到海报，试验输入已取消、未保存。原生阅读布局仍单独显示，未被海报替代。本地服务已重启并通过健康检查，未部署云端。
 
+## 无限相册（Workers 原生移植）
+
+- 应用目录新增「无限相册」（`gallery`，目录 ID `00000000000000000000dd16`），需登录 AiTab；不强制修改已有个人桌面。后台「应用管理 → 无限相册 → 后台配置」管理启用、上传开关、单文件大小和存储渠道，渠道凭据仍统一在「存储管理」维护。
+- 上一版原生 `gallery-content.mjs` 是手写简化界面，仅复用了 Memora 的部分瀑布流算法，不应称为原版前端完整移植。现改为编译 `source/apps/memora/web` 的原版 Vue 组件，宿主只负责同源 iframe 与主题同步；账号、D1 和 ImgBed 后端保持 Workers 方案。不启动 Go，不包含 HEIC 转换、Live Photo 处理或地图服务；保留 MIT 许可和旧图库离线数据，不恢复旧数据表。
+- 新表 `gallery_settings`、`gallery_albums`、`gallery_photos` 由迁移 `016-infinite-album.sql` 创建；`017-infinite-album-catalog.sql` 注册应用。D1 保存归属和媒体指针，原图及浏览器生成的 JPEG 缩略图上传现有 `https://cloud.aitab.de`，不占用系统 R2。
+- 复用 `IMGBED_ORIGIN`、`IMGBED_CONTROL_TOKEN`、`IMGBED_API_TOKEN`。相册没有独立地址、凭据或普通用户渠道选择器；默认跟随存储服务渠道，也可由管理员指定 Telegram、Discord 或 Hugging Face 私有渠道。拒绝公共 Hugging Face 和付费回退。
+- 不设累计容量／照片数量配额；默认单文件 10 MiB，可配置至 16 MiB，PNG/JPEG/WebP/GIF 原图保留原字节，原图上限 1 亿像素，缩略图最长边 512px。第三方仍有文件限制、可用性及条款约束，“无限”不代表永久无条件无限。
+- 每个 JSON 接口、原图和缩略图均校验 AiTab 会话及归属；写入校验同源与 CSRF，响应私有且不缓存，不提供公开分享 URL。删除相簿仅解除照片关联；照片删除遵循提供方语义，Telegram 不删除频道原消息。账号仍有照片／未完成上传记录时禁止删除账号。
+- 后端：`source/workers/src/gallery*.mjs`；原版前端及适配：`source/apps/memora/web`；窗口桥接：`source/webos/ddli-lite/src/browser/gallery-content.mjs`；管理配置：`source/admin/apps/web-antd/src/views/ddli/gallery-settings.vue`。前端由 `node tools/build-memora-web.mjs` 生成至 `artifacts/memora-web`，再运行 `node tools/build-workers.mjs` 装配 `/memora/`。这是构建时 Nuxt，运行时没有额外常驻服务。AiTab 主站没有云端发布。
+- 中断上传／删除保留已知媒体指针；10 分钟租约到期后以异常照片显示，可再次清理。若上游已写入但响应未返回文件 ID，无法自动确认孤立文件，需在存储管理核对；不猜测路径删除其他文件。
+- 上一版验收记录：26 项定向测试通过；真实 Discord 渠道完成 5 组 HTTP 场景，包括原图／缩略图字节一致、账号隔离、CSRF、配置版本冲突、公共 Hugging Face 拒绝和远端删除。浏览器验证了手写界面的上传、预览、搜索、相册和批量删除，不能作为原版 Memora 前端移植的证据。
+- 上一版临时账号和媒体已删除，渠道恢复原配置；截图与 HTTP 记录位于 `artifacts/gallery-verification/`。`gallery-render.test.mjs` 现检查原版页面宿主与同源消息边界，不再验证已移除的手写图库布局。
+- 当前应用目录为 32 个。修改共享组件注册或停用列表后，除 `node tools/build-workers.mjs` 外，还需 `docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml build web` 并重建本地容器；这些源码固化在镜像内，仅重启不会更新。
 - 本轮原版前端验收：实际编译 `MasonryRoot/StableWall/Photo/Header`、`PhotoViewer/ProgressiveImage/GalleryThumbnail`；相册页保留原版堆叠封面变换与弹簧动效，另接 AiTab 管理动作。构建来源及 SHA-256 见 `artifacts/memora-web/provenance.json`。这不是 Go 服务、地图、公开分享或全部原版管理后台的完整移植。
 - 12 项现存定向回归通过，覆盖视口事件、会话门控、同源窗口消息和图库适配。真实浏览器完成弹窗登录后原地进入、三张 Discord 图片上传、原版瀑布流和 Swiper 原图预览、键盘切换、相册分组／收藏、照片改名／搜索、删除相册保留三张照片及批量删除；三个媒体地址随后均为 404。临时账号已删除、存储渠道已恢复，验收记录与截图在 `artifacts/memora-acceptance/`。
+
 ## 统一移动窗口与登录开屏
 
 - 公共 `d-dialog` 在窄屏手机使用可视视口全屏，触屏横屏同样适用；同步 `visualViewport` 尺寸及偏移，禁用窗口拖拽／缩放，保留关闭按钮。独立 `app.html` 保留其全屏入口。实际检查 App Center、无限相册在 390×844 为 `(0,0,390,844)`，触屏横屏为 `(0,0,844,390)`；访客备忘录正常打开且无横向溢出。并非声称逐个操作验收全部 32 个应用。
@@ -44,6 +61,138 @@
 - 当前目录明确需登录的是无限相册；旧 PDF 工具保留受保护策略。共用门控覆盖原生窗口和独立入口，未给免费应用增加登录要求；旧桌面缺少名称时从目录补齐，避免只显示“应用”。
 - 开屏背景、文字、按钮与强调色直接使用当前 `--el-*` 主题变量，不固定浅蓝配色。真实浏览器在系统跟随模式下切换亮／暗，开屏同步；无 GPT Image 调用或生成素材，使用现有应用图标。登录弹窗标题改为 AiTab，过期的“隐私政策尚未发布”提示替换为现有 `/privacy` 链接。
 
+
+## 2026-11-14：独立 ImgBed 已部署
+
+- CloudFlare ImgBed **v2.7.8** 现作为 AiTab 专用后端，正式地址为 <https://cloud.aitab.de/>，管理入口为 `/dashboard`。独立 Worker `aitab-imgbed` 和同名 D1 属于 OS 账号；没有部署 AiTab 主站或修改系统 R2。当前 Worker 版本 `94693cb5-7326-45f6-bbba-4dcf354f63a7`。workers.dev 地址执行相同鉴权，不提供绕过入口。
+- 用户已配置并启用 Telegram `tg01`、Discord `dc01`、Hugging Face `hf01`／`hf02`，默认渠道为 `telegram/tg01`。保留所有渠道凭据与开关；不绑定 R2、不启用付费回退。普通上传强制禁用跨渠道自动重试，未知渠道名和未指定名称的多渠道上传直接拒绝，不随机落入公共仓库。
+- 管理用户名为 `admin`，独立随机密码、内部认证码和 AiTab API Token 仅保存在 `runtime/imgbed-cloud/credentials.json`；部署密钥通过 `--secrets-file` 上传。认证密码使用 PBKDF2，Cookie 为 Secure、HttpOnly。共享认证码与普通用户登录不再作为图床接入方式；管理员会话或服务端 Token 才能上传和读取文件，Token 不放进前端或 URL。
+- 匿名首页转入管理员后台，管理员登录后仍可打开上传页。公开浏览、随机图 API、WebDAV 和共享登录路由禁用；遥测、IP 查询、图像审核、图片变换和 ImgBed AI 当前保持关闭。防盗链不能替代鉴权，Hugging Face 公共仓库内容仍可从供应商直接访问，不应用于私密媒体。
+- 文件响应为 `private,no-store`，并移除上游适配层的共享响应缓存，修复“删除索引后仍返回已缓存文件”的问题。生成逻辑同步保存在 `tools/import-imgbed.mjs`，不是仅修改部署产物。源码在 `source/apps/imgbed/`，前端和适配产物在 `artifacts/imgbed/`；本轮未重做前端、未增加说明或备注。
+- 验收：6 项回归通过；15 项线上定向检查通过。使用 Discord 临时 PNG 验证真实上传、鉴权读取、字节一致、管理员预览和匿名拒绝；已删除测试文件，两个域名均返回 404。真实浏览器验证登录、文件管理与管理员上传页。Telegram 与两个 Hugging Face 渠道仅确认配置启用，本轮未实际上传验收。
+- 修改前独立 D1 导出为 `runtime/imgbed-cloud/before-aitab-only.sql`，设置快照为同目录 `before-aitab-only-settings.json`，均含私密数据，不可提交或发布。这是一次性备份，尚无自动备份任务；索引与配置备份不等于原图备份。Telegram 上游删除逻辑不删除频道中的原消息。
+- 维护：导入 `node tools/import-imgbed.mjs`（拒绝覆盖已有源码）；部署 `node tools/deploy-imgbed-cloud.mjs`（保留 D1 与配置，并声明现有自定义域名）；回归 `node tools/test-imgbed-auth.mjs`；线上定向验收 `node tools/verify-imgbed-cloud.mjs`。备份应同时保护独立 D1、渠道凭据和 `AI_CONFIG_SECRET`。
+- AiTab 后台“存储管理”保留 `/admin/#/assets`。主入口整理为「文件管理／存储服务／上传清理」，默认打开扩展文件；R2 文件与用户素材按来源切换，系统 R2 策略归入存储服务。上传配置使用弹窗，不在空列表上常驻。渠道、凭据、连接检测及状态仍统一管理，没有应用选择器；应用专属策略留在应用编辑器，独立图床后台保留作运维入口，不采用 iframe。
+- 控制接口使用新增 `AITAB_CONTROL_TOKEN`，与原 `upload/list/delete` 文件 Token 分离。主站通过 `node tools/setup-imgbed-management-local.mjs` 写入私密的 `IMGBED_ORIGIN`、`IMGBED_CONTROL_TOKEN`、`IMGBED_API_TOKEN`；脚本拒绝覆盖不同的既有值。更换密钥时须同步两侧，不能放进前端构建。
+- 存储管理全部操作验证 AiTab 管理员会话，写操作验证同源与 CSRF；凭据仅返回设置状态，配置更新用 D1 原子版本检查。实际四个渠道只读连接检查通过，临时渠道增改删和凭据保留验证通过。文件上传、读取和移除从主站服务端代理，提供方删除失败时不清理其索引。详情与验证命令见 `docs/ADMIN_MODULES.md`。
+- 后台 Tailwind 使用 `source(none)`，只扫描应用入口与各包的 `src/`。不得把整个构建目录加入扫描，避免重新扫描 `dist/`、依赖树和生成文件；本机曾在原生 `Scanner.scan` 阶段卡住，源码限定扫描可正常完成。
+- 「存储管理 → 文件管理」采用目录卡片、网格／列表、面包屑、标签筛选及文件／文件夹操作；复用 AiTab 管理员会话，不嵌入图床页面。移动、删除同步图床原生索引；文件读取按数组路径段合并后只解码一次，保留文件名里的逗号、百分号与 Unicode。
+- `build-workers.mjs` 原子替换生成目录后，已有 Docker bind mount 可能仍指向旧目录。若新入口引用的哈希脚本在磁盘存在却返回 404，使用现有 compose 配置重建 `web` 容器以重新挂载；保留 `runtime/workers`，不删数据库或孤立容器。
+
+## 当前 AI：Cloudflare Workers AI
+
+- Workers 通过原生 `env.AI.run` 调用 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`；模型由 `WORKERS_AI_MODEL` 配置，浏览器仍使用 `ddli` 别名。仅管理员可调用，沿用会话、CSRF 与账号额度。缺少绑定时返回 `AI_NOT_CONFIGURED`，不提供模拟回复。
+- `source/workers/wrangler.jsonc` 将 `AI` 设为远程绑定并指定现有资源所在 Cloudflare 账号；D1 和两个 R2 桶仍使用本地模拟器。本地 Workers AI 没有模拟器，真实推理会消耗该云账号的 Workers AI 额度并可能产生费用。
+- 本地 Wrangler 必须在启动进程环境中有该账号的有效授权；使用上述 Docker Compose 时，在启动 Compose 的宿主环境中设置有 Workers AI 权限的 `CLOUDFLARE_API_TOKEN`，Compose 将其传入容器。不要将 token 值提交到源码或写入前端；宿主机的 Wrangler 登录状态不会自动传入容器。直接在宿主运行 Wrangler 时可使用其已登录授权或环境 token。
+- 生产原生绑定不需要 `AI_GATEWAY_*` 或上游 API key。配置不代表已部署；云端部署仍需单独授权。
+- 本次 AI 切换使用已有 Wrangler OAuth 授权传入本地容器，没有把授权值写入项目文件；OAuth 会过期，后续重建容器须刷新登录并重新传入有效授权，长期开发应使用该账号最小权限的专用 token。AiTab 主站未部署；独立 ImgBed 的云端部署见上节，系统 R2 未改动。
+- 验证：11 项 AI 定向测试、阅读器类型检查和构建通过；真实 Workers AI 非流式／流式接口均返回“你好”，分别结算 43 token，两次合计 86，预占归零。实际浏览器阅读器对话收到“连接成功”；调用后已用 218、预占 0。前端没有新增配置说明或备注。
+- 流式输出只转发原生 `response` 文本，避免与同时返回的 `choices` 重复；逐块 usage 不作为总账，收到最终累计 usage 和 `[DONE]` 后才结算。断流且无法确认总用量时保留预占，不伪造零用量。
+- 官方依据：[Workers AI 绑定](https://developers.cloudflare.com/workers-ai/configuration/bindings/)、[Llama 3.3 模型与用量结构](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/)。
+
+## 历史阶段：基础系统，不含相册（已由上方新相册替代）
+
+- 相册应用已移除：桌面、添加应用目录、后台管理入口与照片 API 均不再提供。Duo Photos 前台源码和图库依赖已删除；Memora 保持停用，不恢复任何旧图库。
+- 暂不提供独立用户空间和后台“用户文件”页签；账号、桌面同步、壁纸、图标、便签与阅读器保持原有功能。系统文件现已使用原生私有 R2，详见下节。
+- `011-retire-gallery.sql` 清理相册专用表及持久化桌面中的相册图标；浏览器缓存、模板和历史恢复同样过滤相册，避免刷新或恢复备份后重新出现。
+- 原相册文件不做物理清理，保留离线数据和历史源码目录；本轮不是整库回滚，也不删除其它应用文件。下方旧相册记录仅作历史，不代表当前功能。
+- 本地验收：35 项相关前端契约通过，11 组真实 HTTP 场景通过；嵌套／相邻相册图标的迁移已验证，保留其它应用与配置。实际浏览器确认桌面无相册、后台无“用户文件”页签，原素材列表可正常显示。主站与图床重建后健康，停止的旧相册容器已移除；未部署云端。
+
+## 2026-11-14：系统 R2 与应用扩展存储分层
+
+- 系统存储：`PUBLIC_FILES`（`ddli-public`）承载公共运行资源；`PRIVATE_FILES`（`ddli-private`）承载个人壁纸、图标、组件配图与 TXT／EPUB。Workers 原生绑定读写，不经过 ImgBed，不要求配置 `USER_FILES_*` 或启动图床容器。日常仅运行页首主站启动命令。
+- 文件索引及归属在 D1；R2 内私有素材采用 `system/<owner_id>/<object_id>`，书本采用 `books/cas/<sha256>`。全站相同字节的小说复用物理对象，各账号书架、进度与权限独立；用户必须上传实际文件，不提供按哈希查询他人书籍的公开接口。
+- `012-system-storage.sql` 新增系统限额：默认每账号 5 张壁纸、10 本书；图片默认 10 MiB、最多可配置 14 MiB，书籍默认且最多 15 MiB。上传中的记录也占数量，超过时拒绝新上传，不自动替换或删除旧文件；调低限额不清理已有文件。“素材管理 → 系统存储”仅配置系统素材开关与图片大小；壁纸数量、书籍数量与书籍大小等应用专属配置移至“应用管理 → 编辑（后台配置）”按应用功能权限动态展示。
+- 私有桶不公开；文件由主站逐请求校验账号／管理员权限，保持 `private,no-store`，不使用一年期强缓存绕过退出和换号鉴权。R2 服务端托管存储不等于端到端加密；本地为 R2 模拟器，不能声称本地磁盘已获云端托管加密。移除仍为逻辑移除，保留管理记录与原文件；CAS 对象不会在单账号移除或失败清理时被误删。有限额不代表物理留存自动清空，运营备份与彻底删除需单独管理。
+- 旧系统文件显式迁移：主站、原 ImgBed 服务及旧 `USER_FILES_ORIGIN`／`USER_FILES_TOKEN`／`USER_FILES_KEY` 暂时保持可用，运行 `node tools/migrate-system-files-local.mjs`。工具仅接受本地 HTTP，可用 `AITAB_ADMIN_USERNAME`／`AITAB_ADMIN_PASSWORD` 覆盖本机管理员凭据；管理员鉴权与 CSRF 完整，不输出密钥。迁移逐文件解密、SHA-256 校验后更新同一索引，保持文件 ID、业务 URL 与归属不变，保留原 ImgBed／旧 R2 物理副本。再次执行跳过已完成记录；未迁移文件明确报错，不静默回退。仅迁移壁纸、图标、组件配图、书本；旧相册及暂停的用户空间文件保持原处，不灌入系统 R2。
+- 本机实际迁移 3 条旧系统文件索引；停止 `aitab-imgbed-local` 后重跑迁移为 0 条，13 组真实 HTTP 场景通过，覆盖壁纸、图标、书籍字节、跨账号隔离、CAS 复用及单账号移除不影响他人。4 项隔离回归测试通过，覆盖配置凭据加密、应用隔离、CSRF、并发版本冲突与限额预留。浏览器实际保存“系统存储”“扩展存储”表单通过；未部署云端。
+- 历史独立扩展配置表 `013-app-storage.sql` 与加密凭据保留，不被新无限相册读取；新相册使用上方统一存储服务和专属策略表。阅读只显示书籍数量／大小，壁纸只显示壁纸数量；能力由服务端登记并校验，不接受客户端自报权限。生图仍未注册或启用。
+- 本地扩展密钥初始化：`node tools/setup-app-storage-local.mjs`，仅在 `runtime/workers/.dev.vars` 缺少 `APP_STORAGE_KEY` 时追加，保留端口和现有密钥；初始化后重启主站。生产使用独立 Workers secret，不将 Token 或密钥写进前端／构建变量；备份配置表时必须备份对应密钥。
+- 本地扩展应用需要 ImgBed 时，单独启动：`docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml -f source/container/compose.imgbed.yaml up -d --wait imgbed`。本地初始化工具仍为 `node tools/setup-imgbed-local.mjs`；可用 `--connect --app=gallery`（或 `ai-image`）保存本机图床凭据，仍保持关闭，不覆盖已设置凭据。本地 `cfr2` 仅为本机文件系统适配器；独立云端图床配置和验收情况见本文首节。
+- 本机已实际执行 `--connect --app=gallery`，相册扩展配置已保存本地 ImgBed 地址及加密 Token，保持 `enabled:false`；验证后再次停止图床容器。此项只验证可选配置连接，不代表相册已启用或已接通线上免费渠道。
+- 上述 012／013 阶段未启用相册。当前无限相册采用本文开头的新实现；系统 R2 配额不用于相册，且本轮不开发 AI 生图。选作系统素材仍应使用独立的 R2 上传链路。
+- `014-clean-invalid-apps.sql` 清理 131 条废弃网页应用和 16 条不可用原生组件；`015-clean-external-iframes.sql` 继续清理其他外部 iframe 记录。只清理公共目录及其无效评分／统计，不删除个人书架、素材或桌面数据；有效但未上架的本地应用保留。构建种子也过滤无效应用，避免重启恢复。当前保留 31 个有效原生应用。
+- 应用编辑器的限额使用版本校验并与目录元数据原子保存，过期修改返回 409，其他应用不能写入阅读／壁纸限额。登录要求仍按实际运行能力显示，不提供仅修改目录标记却不执行鉴权的假开关。
+- 原生应用默认图标改为主站本地资源：复用已审核的原始镜像，媒体工具箱及原链接失效的翻译、电影日历、录屏使用项目已有对应插画；不替换管理员的自定义地址。构建检查镜像文件名、实际文件类型与 SVG 安全性，不在运行时依赖第三方图标地址。
+- 本轮应用控制台验收：15 项针对性回归测试、13 组本地 HTTP 场景通过；阅读和壁纸后台配置及精简后的系统存储表单已在实际浏览器保存成功。时钟编辑器无无关存储字段，素材管理不再显示扩展存储或应用选择器；公开应用目录的 31 个图标均已由浏览器成功解码。未部署云端。
+
+
+
+## 历史记录：独立私有文件服务与折纸猫标识（已由上方分层方案替代）
+
+- 主站及后台：`http://127.0.0.1:18187/`、`/admin/`；独立图床管理：`http://127.0.0.1:18189/`。服务仅绑定本机。本地管理账号仅供本机使用，禁止用于公网。
+- 已有配置的日常启动：
+
+  ```powershell
+  docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml -f source/container/compose.imgbed.yaml up -d --wait
+  ```
+
+- 用户文件由独立 CloudFlare-ImgBed **2.7.8** Docker 服务承载。此处 `cfr2` 是上游的**本地文件系统适配器**，不是云端 R2，也不是已经接通的免费云存储。未配置生产免费渠道；R2 继续承载平台运行资源，未部署或修改云端域名。
+- 壁纸、图标与书籍仍使用共享加密文件服务；主站 D1 保存归属、索引和留存状态。私有读取禁止公开缓存，未登录及跨账号访问被拒绝。它不是端到端加密，管理员访问与留存政策见 `/privacy`。用户空间的产品设计暂停，不另行增加入口。
+- `008-user-files.sql` 取消个人素材／书籍总配额，保留单次文件及图像解码安全限制。旧文件通过受管理员鉴权的 `POST /dtab/admin/files/migrate-legacy` 显式复制加密，保留原 R2 副本；不使用静默回退。
+- 私密配置与密钥：`runtime/workers/.dev.vars`、`runtime/memora/service.env`、`runtime/imgbed/service.env`；数据：Workers `state/`、`runtime/memora/tenants/`、`runtime/imgbed/data/`。备份必须同时保护元数据和密钥；丢失 `USER_FILES_KEY` 无法解密。不要重跑旧初始化工具覆盖当前端口或密钥。
+- 用户批准归档的 Logo 原稿在 `source/branding/AiTab-Folded-Cat.original.svg`，原预览在 `artifacts/branding/AiTab-Folded-Cat-preview.png`。猫形几何不变；图标改为白色猫形配蓝色渐变底，解决蓝底蓝猫的低对比度。设置抽屉原内联鸟形标识及旧固定黑底已替换为跟随明暗文字色／面板色的猫形，“关于”菜单旧品牌图也替换；自定义品牌与头像保留。`tools/build-brand.mjs` 生成 SVG、16–512px PNG 和 ICO，网页构建自动调用。
+- 以下旧版验证记录仅说明当时的状态，不能视为当前相册仍可用。设置抽屉和品牌图的历史验证仍见相关记录；免费线上存储接入暂缓。
+
+下方 2026-11-13 及更早内容为历史基线，R2 用户素材、总配额和旧图库说明不代表当前实现。
+
+
+## 2026-11-13：Workers 全栈本地环境
+
+当前产品名为 **AiTab**；ddli 保留为公司品牌、内部兼容标识和旧资源名称。新环境使用真实 workerd、D1、R2 模拟器，不依赖 PostgreSQL、ImgBed 或 Sharp。以下旧 18149 记录保留为历史验收证据，不能作为新环境启动命令。旧目录和 18139 运行镜像没有删除。
+
+### 访问与启动
+
+- 桌面：<http://127.0.0.1:8787/>
+- 后台：<http://127.0.0.1:8787/admin/>
+- 阅读：<http://127.0.0.1:8787/lightread/>
+- 本地管理员：`admin / admin123`，仅用于本机开发，禁止用于公网部署。
+
+已有构建产物时，在项目根目录运行：
+
+```powershell
+node tools/setup-workers-local.mjs
+docker compose -f source/container/compose.workers.yaml up -d --build --wait
+```
+
+本地初始化只在没有用户时创建开发管理员，不重置已有密码。启动时应用 D1 迁移和幂等公共目录种子，并上传固定版本的大体积运行资源到**本地** R2。数据库、对象和私密配置在 `runtime/workers/`，不会访问或覆盖云端桶。停止使用 `docker compose -f source/container/compose.workers.yaml stop`；不执行卷清理。
+
+重建后台和 Workers 静态资源：
+
+```powershell
+docker build --target assets --file source/container/Dockerfile.admin --output type=local,dest=artifacts/admin-workers source/admin
+node tools/build-workers.mjs
+docker compose -f source/container/compose.workers.yaml up -d --build --force-recreate --wait
+```
+
+构建使用既有的 `artifacts/lightread-web` 阅读器产物；修改阅读器源码后需先按其既有流程构建。Workers 构建只使用固定原包和已验证的公开导入快照，不复制账号、旧数据库或 node_modules 到源码。
+
+### 实现与边界
+
+- `source/workers/src/`：账号、会话、管理员、个人桌面、便签同步、历史恢复、公共目录、图库、阅读器和 AI 网关。
+- `source/workers/migrations/`：D1 表、事务冲突守卫、R2 配额预留及素材引用保护。已应用迁移不得修改；后续变更新增迁移。
+- D1 存储权威业务数据。便签和历史按块存储，避免 D1 单行 2 MiB 限制。Workers KV 不用于权限、会话或冲突控制。
+- R2 `PUBLIC_FILES` 绑定公开图片和运行资源；`PRIVATE_FILES` 绑定私有书籍。桶名保留 `ddli-public`、`ddli-private`，并非产品可见名称。
+- 图库通过 WASM 实际解码并生成 WebP 缩略图；最大 800 万像素，单文件设置最高 14 MiB，后台明确展示。上传预留配额、失败上传清理、跨账号访问限制、被引用文件禁止删除均在服务端执行。
+- 私有阅读文件只经登录接口读取，禁止公开缓存；管理员删除账号前必须清理其 R2 文件。
+- FFmpeg WASM 原文件 32,232,419 字节，超过 Workers Static Assets 的 25 MiB 单文件上限，单独放入 R2；原访问路径保持不变。读取按流返回，未改用第三方 CDN。
+- PDF 转换和 OCR 按用户决定暂时停用，API 明确返回 410，不把用户文件发送到未知免费 API。
+- AI 需配置服务器端真实上游；当前未配置密钥，状态如实报告不可用，不提供假回复。
+- 旧 PostgreSQL 文件系统备份不移植进 Worker，相关备份能力未启用。云端 D1 备份／Time Travel 需部署时按实际套餐配置，本次没有生成云端备份。
+- 公开天气、热搜、电影等保留既有外部只读数据源；它们不是嵌入式外链应用。外部服务仍可能不可用。Workerd 不支持 `redirect:"error"`，适配层用 manual 并拒绝重定向，避免无意放宽原有边界。
+- 新文件读取先检查 D1 状态，再使用 Workers Cache API；删除后不能继续命中旧缓存。Cache API 仅限当前数据中心，**不等于 Tiered Cache**。既有云端 `cdn.aitab.de` R2 直连及其防盗链／Smart Tiered Cache 配置未被这次本地实现改动；未来改接 Worker 路由必须重新验收缓存链路。
+
+### 已观察的验证
+
+`node tools/test-workers-local.mjs` 已通过 10 组真实 HTTP 场景：权限隔离、桌面 CAS 和 CSRF、超过 2 MiB 的便签、历史恢复和幂等回执、公共目录、R2 原图／WASM 缩略图／引用保护／删除后不可读、私有书籍／进度合并、配置 CAS／UTF-8 空间统计、处理功能停用、会话注销。脚本使用独立临时账号并清理自己创建的数据；报告在 `artifacts/workers-verification/http.json`。
+
+真实 Chromium 已显示 AiTab 桌面、管理登录／用户管理、R2 存储设置和阅读器书架。天气、Bing、今日电影、热搜实际 HTTP 请求返回 200；R2 FFmpeg 完整下载的 SHA-256 与构建清单一致。目录检查通过。
+
+这些结果不代表生产并发、32 MiB 历史快照极限、超大墓碑集合恢复、真实 AI 上游或扩展客户端已经验收。尚未创建云端 D1、部署 Worker 或切换域名；云端部署仍须用户确认，旧环境继续保留。
+
+官方依据：[Static Assets 限制](https://developers.cloudflare.com/workers/static-assets/platform/limits/)、[D1 限制](https://developers.cloudflare.com/d1/platform/limits/)、[R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)、[Cache API 与 Tiered Cache 的区别](https://developers.cloudflare.com/workers/runtime-apis/cache/)、[本地开发与远程绑定](https://developers.cloudflare.com/workers/development-testing/)、[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)。
+
+## 历史记录：18149 统一站
 
 **最新：网站基本设置已实现并通过本地验证，待用户体验。** 入口：[网站设置](http://127.0.0.1:18149/admin/#/settings)。支持名称、图标地址、简介、帮助／联系链接，保留注册开关；保存后刷新前台生效，不改个人桌面。说明见`D:\opt\ddlitab\docs\SITE_SETTINGS.md`。当前008迁移已执行，日常启动不重复执行迁移；仅本地，不推送部署。
 
@@ -60,6 +209,7 @@
 ## 打开页面
 
 - 用户桌面：[18149 桌面](http://127.0.0.1:18149/)
+- 点击左上角头像打开居中的账号登录弹窗；注册开放时可在弹窗内进入注册。
 - Vben 管理：[18149 后台](http://127.0.0.1:18149/admin/)
 - 当前临时账号是 historyadmin（管理员）、historyfriend（普通用户）。凭据只在本机 `D:\opt\ddlitab\runtime\history2331\accounts.json`，不要发到聊天或复制进源码。
 - demo、demo2是用户自行创建的测试账号，其新密码未由代理收集或加入上述账号文件。
