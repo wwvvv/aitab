@@ -25,7 +25,7 @@ try{
  if(Math.floor(Number(version)/10000)!==18)throw Error('PG18 required');
  await pool.query(await readFile(new URL('source/webos/ddli-lite/schema.sql',root),'utf8'));
  await pool.query(`CREATE ROLE ddlitab_runtime LOGIN PASSWORD '${runtime}'`);
- await pool.query('GRANT USAGE ON SCHEMA itab_lite TO ddlitab_runtime; GRANT SELECT ON ALL TABLES IN SCHEMA itab_lite TO ddlitab_runtime; GRANT UPDATE(disabled) ON itab_lite.members TO ddlitab_runtime; GRANT UPDATE(revoked),INSERT ON itab_lite.sessions TO ddlitab_runtime; GRANT INSERT,UPDATE,DELETE ON itab_lite.login_buckets TO ddlitab_runtime; GRANT INSERT,UPDATE ON itab_lite.documents TO ddlitab_runtime');
+ await pool.query('GRANT USAGE ON SCHEMA itab_lite TO ddlitab_runtime; GRANT SELECT ON ALL TABLES IN SCHEMA itab_lite TO ddlitab_runtime; GRANT UPDATE(disabled,password_hash,nickname) ON itab_lite.members TO ddlitab_runtime; GRANT UPDATE(revoked),INSERT ON itab_lite.sessions TO ddlitab_runtime; GRANT INSERT,UPDATE,DELETE ON itab_lite.login_buckets TO ddlitab_runtime; GRANT INSERT,UPDATE ON itab_lite.documents TO ddlitab_runtime');
  const accounts=[];
  for(const username of ['localadmin','localfriend']){
   const password=randomBytes(18).toString('base64url');

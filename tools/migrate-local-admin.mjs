@@ -11,6 +11,6 @@ try{
  if((await pool.query("SELECT to_regclass('itab_lite.administrators') AS existing")).rows[0].existing)throw Error('Admin migration already present; review instead of overwriting');
  await pool.query(await readFile(new URL('source/webos/ddli-lite/migrations/003-admin.sql',root),'utf8'));
  await pool.query("INSERT INTO itab_lite.administrators(member_id) SELECT id FROM itab_lite.members WHERE username='localadmin'");
- await pool.query('GRANT SELECT ON itab_lite.administrators TO ddlitab_runtime; GRANT SELECT,UPDATE ON itab_lite.site_settings TO ddlitab_runtime; GRANT INSERT,UPDATE(password_hash) ON itab_lite.members TO ddlitab_runtime');
+ await pool.query('GRANT SELECT ON itab_lite.administrators TO ddlitab_runtime; GRANT SELECT,UPDATE ON itab_lite.site_settings TO ddlitab_runtime; GRANT INSERT,UPDATE(password_hash,nickname) ON itab_lite.members TO ddlitab_runtime');
  console.log('Local admin migration applied; registration defaults closed');
 }finally{await pool.end();}

@@ -23,7 +23,7 @@ try{
  for(const file of ['schema.sql','migrations/003-admin.sql','migrations/004-notes-v2.sql','migrations/005-history.sql'])await admin.query(await readFile(new URL('source/webos/ddli-lite/'+file,root),'utf8'));
  await admin.query(`GRANT USAGE ON SCHEMA itab_lite TO ddlitab_runtime;
  GRANT SELECT ON ALL TABLES IN SCHEMA itab_lite TO ddlitab_runtime;
- GRANT INSERT,UPDATE(disabled,password_hash) ON itab_lite.members TO ddlitab_runtime;
+ GRANT INSERT,UPDATE(disabled,password_hash,nickname) ON itab_lite.members TO ddlitab_runtime;
  GRANT INSERT,UPDATE(revoked) ON itab_lite.sessions TO ddlitab_runtime;
  GRANT INSERT,UPDATE,DELETE ON itab_lite.login_buckets TO ddlitab_runtime;
  GRANT INSERT,UPDATE ON itab_lite.documents,itab_lite.notes_state,itab_lite.notes_v2 TO ddlitab_runtime;
