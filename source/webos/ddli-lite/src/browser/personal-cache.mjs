@@ -20,7 +20,7 @@ export async function clearPersonalCache({storage, database, notesTable}) {
  // sync cursor. A previous account's cursor must not leak into the next one.
  const cursors=[];
  for(let i=0;i<(storage.length||0);i++){
-  const key=storage.key(i);if(typeof key==='string'&&(key.startsWith('notesLastSyncSince')||key.startsWith('ddli2331-notes-checkpoint-v1:')))cursors.push(key);
+  const key=storage.key(i);if(typeof key==='string'&&(key.startsWith('notesLastSyncSince')||key.startsWith('ddli2331-notes-checkpoint-v1:')||key.startsWith('ddli2331-todo-checkpoint-v1:')))cursors.push(key);
  }
  for(const key of cursors)storage.removeItem(key);
  for(const key of personalKeys)storage.removeItem(key);

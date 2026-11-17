@@ -13,7 +13,7 @@ import {syncModulePath,adaptItabSyncModule,statisticsModulePath,adaptItabStatist
 import {groupsModulePath,adaptItabGroupsModule} from './itab-2331-groups.mjs';
 import {saveModulePath,adaptItabSaveModule} from './itab-2331-save.mjs';
 import {notesStoreModulePath,adaptItabNotesStore,notesContentModulePath,adaptItabNotesContent} from './itab-2331-notes.mjs';
-import {todoContentModulePath,adaptItabTodoContent} from './itab-2331-todo.mjs';
+import {todoContentModulePath,adaptItabTodoContent,todoStoreModulePath,adaptItabTodoStore} from './itab-2331-todo.mjs';
 import {verifyItab2331Inventory} from './itab-2331-inventory.mjs';
 import {componentSettingsModulePath,adaptItabComponentSettings,adaptItabDesktopLaunchers} from './itab-2331-components.mjs';
 import {stockFeedbackChunkPaths,adaptStockFeedbackChunk} from './itab-2331-stock-feedback.mjs';
@@ -90,6 +90,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(notesStoreModulePath,adaptItabNotesStore(assets.get(notesStoreModulePath)));
   assets.set(notesContentModulePath,adaptItabNotesContent(assets.get(notesContentModulePath)));
   assets.set(todoContentModulePath,adaptItabTodoContent(assets.get(todoContentModulePath)));
+  assets.set(todoStoreModulePath,adaptItabTodoStore(assets.get(todoStoreModulePath)));
   assets.set(identityModulePath,adaptItabIdentityModule(assets.get(identityModulePath)));
   assets.set(loginModulePath, adaptItabLoginModule(assets.get(loginModulePath)));
   for(const name of readerRegistryPaths)assets.set(name,adaptReaderRegistry(name,assets.get(name)));
