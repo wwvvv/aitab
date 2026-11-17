@@ -1,6 +1,20 @@
 # AiTab 本地运行
 
-> 2026-11-14 本机启动：Windows 保留范围包含 8787，当前改用 **http://127.0.0.1:18187/**，后台为 `/admin/`。启动命令：`docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml up -d --wait`。覆盖配置通过 `AITAB_WORKERS_PORT=18187` 让容器监听端口与 `runtime/workers/wrangler.local.jsonc` 的 APP_ORIGIN 一致。下方 8787 为默认模板；重新运行 setup 会重建默认配置，不能直接覆盖当前端口配置。
+> 本地测试默认使用 Docker Desktop。当前桌面：**http://127.0.0.1:18187/**；后台：`/admin/`。18188 宿主机预览已停止，不再作为默认环境。
+
+## Docker Desktop 默认环境（2026-11-17）
+
+已有环境启动／重建：
+
+```powershell
+docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml up -d --build --wait web
+```
+
+- 已重建 `aitab-workers-local` 和最新后台资源，健康检查通过；桌面、后台入口均返回 200。浏览器完成登录、待办新增／完成、数据库保存及刷新保留。截图工具仍超时，未取得有效截图；未据此宣称所有卡顿已解决。
+- 数据继续使用 `runtime/workers/`，重建前已备份至 `runtime/workers-before-docker-20261117132526.tar`；未清空数据库、删除卷或重置账号。18188 使用的隔离数据仍在 `runtime/ux-audit/`，没有自动合并到 Docker 数据库。
+- 用户选择本地默认关闭远程 AI：已移除本地 `AI` 绑定，新建本地配置也不再复制远程绑定；无需远程凭据启动，不调用云端推理。源站配置未改；恢复真实 AI 需另行确认。
+- 不重跑初始化工具覆盖现有端口或密钥。Windows 的 8787 保留端口问题继续由现有 `compose.port.yaml` 处理。
+- 更新静态资源后需使用 `--force-recreate` 重新挂载。只改固化在镜像里的兼容层源码时也要重建镜像，不能只 restart。下方历史端口、远程 AI 和旧环境记录不代表当前默认方式。
 
 界面新增或修改请遵循 [AiTab 界面设计契约](DESIGN_CONTRACT.md)：先以应用中心为样板，其他模块随实际修改逐步采用；其中列明现有令牌作用域、素材许可与真实浏览器验收要求。
 
@@ -79,13 +93,13 @@
 - 「存储管理 → 文件管理」采用目录卡片、网格／列表、面包屑、标签筛选及文件／文件夹操作；复用 AiTab 管理员会话，不嵌入图床页面。移动、删除同步图床原生索引；文件读取按数组路径段合并后只解码一次，保留文件名里的逗号、百分号与 Unicode。
 - `build-workers.mjs` 原子替换生成目录后，已有 Docker bind mount 可能仍指向旧目录。若新入口引用的哈希脚本在磁盘存在却返回 404，使用现有 compose 配置重建 `web` 容器以重新挂载；保留 `runtime/workers`，不删数据库或孤立容器。
 
-## 当前 AI：Cloudflare Workers AI
+## AI：本地默认关闭，云端使用 Workers AI
 
 - Workers 通过原生 `env.AI.run` 调用 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`；模型由 `WORKERS_AI_MODEL` 配置，浏览器仍使用 `ddli` 别名。仅管理员可调用，沿用会话、CSRF 与账号额度。缺少绑定时返回 `AI_NOT_CONFIGURED`，不提供模拟回复。
-- `source/workers/wrangler.jsonc` 将 `AI` 设为远程绑定并指定现有资源所在 Cloudflare 账号；D1 和两个 R2 桶仍使用本地模拟器。本地 Workers AI 没有模拟器，真实推理会消耗该云账号的 Workers AI 额度并可能产生费用。
-- 本地 Wrangler 必须在启动进程环境中有该账号的有效授权；使用上述 Docker Compose 时，在启动 Compose 的宿主环境中设置有 Workers AI 权限的 `CLOUDFLARE_API_TOKEN`，Compose 将其传入容器。不要将 token 值提交到源码或写入前端；宿主机的 Wrangler 登录状态不会自动传入容器。直接在宿主运行 Wrangler 时可使用其已登录授权或环境 token。
+- 当前 Docker 本地配置不包含远程 `AI` 绑定。`source/workers/wrangler.jsonc` 保留远程模板；`setup-workers-local.mjs` 新建本地配置时移除该绑定。D1 和两个 R2 桶仍使用本地模拟器。
+- 只有明确启用远程 AI 时，才需向 Docker 传入具备相应权限的 `CLOUDFLARE_API_TOKEN`；宿主机 Wrangler 登录状态不会自动传入容器。真实推理会消耗云端额度并可能产生费用，不能作为日常页面验收的启动前提。
 - 生产原生绑定不需要 `AI_GATEWAY_*` 或上游 API key。配置不代表已部署；云端部署仍需单独授权。
-- 本次 AI 切换使用已有 Wrangler OAuth 授权传入本地容器，没有把授权值写入项目文件；OAuth 会过期，后续重建容器须刷新登录并重新传入有效授权，长期开发应使用该账号最小权限的专用 token。AiTab 主站未部署；独立 ImgBed 的云端部署见上节，系统 R2 未改动。
+- 历史 AI 验证曾使用已有 Wrangler OAuth 授权传入本地容器；该授权已失效，不再依赖它启动默认测试环境。AiTab 主站未部署；独立 ImgBed 的历史云端部署见上节，系统 R2 未改动。
 - 验证：11 项 AI 定向测试、阅读器类型检查和构建通过；真实 Workers AI 非流式／流式接口均返回“你好”，分别结算 43 token，两次合计 86，预占归零。实际浏览器阅读器对话收到“连接成功”；调用后已用 218、预占 0。前端没有新增配置说明或备注。
 - 流式输出只转发原生 `response` 文本，避免与同时返回的 `choices` 重复；逐块 usage 不作为总账，收到最终累计 usage 和 `[DONE]` 后才结算。断流且无法确认总用量时保留预占，不伪造零用量。
 - 官方依据：[Workers AI 绑定](https://developers.cloudflare.com/workers-ai/configuration/bindings/)、[Llama 3.3 模型与用量结构](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/)。
@@ -162,7 +176,7 @@ docker compose -f source/container/compose.workers.yaml up -d --build --wait
 ```powershell
 docker build --target assets --file source/container/Dockerfile.admin --output type=local,dest=artifacts/admin-workers source/admin
 node tools/build-workers.mjs
-docker compose -f source/container/compose.workers.yaml up -d --build --force-recreate --wait
+docker compose -f source/container/compose.workers.yaml -f runtime/workers/compose.port.yaml up -d --build --force-recreate --wait web
 ```
 
 构建使用既有的 `artifacts/lightread-web` 阅读器产物；修改阅读器源码后需先按其既有流程构建。Workers 构建只使用固定原包和已验证的公开导入快照，不复制账号、旧数据库或 node_modules 到源码。
