@@ -53,8 +53,8 @@ test('every emitted icon code is one the adapter lists for mirroring',async () =
 test('hourly forecast starts at the current local hour and has 24 rows',async () => {
   const {fetchImpl} = fakeFetch(), {data} = await createWeather({fetchImpl}).get('/api/weather/24', params(COORDS))
   assert.equal(data.hourly.length, 24); assert.equal(data.hourly[0].fxTime, '11-04 10:00'); assert.equal(data.hourly[23].fxTime, '11-05 09:00')
-  assert.deepEqual(data.hourly[0], {fxTime: '11-04 10:00', icon: '305', iconSrc: iconUrl(305), text: '小雨', temp: 10, pop: 0, pcpn: 0.3, wind_sc: 3, wind_dir: '北'})
-  assert.equal(data.hourly[1].pop, 0, 'a missing probability reads as 0'); assert.equal(data.hourly[2].pop, 40)
+  assert.deepEqual(data.hourly[0], {fxTime: '11-04 10:00', icon: '305', iconSrc: iconUrl(305), text: '小雨', temp: 10, pop: null, pcpn: 0.3, wind_sc: 3, wind_dir: '北'})
+  assert.equal(data.hourly[1].pop, null, 'a missing probability is not zero'); assert.equal(data.hourly[2].pop, 40)
 })
 
 test('missing or malformed coordinates answer politely without calling upstream',async () => {
@@ -71,6 +71,28 @@ test('air quality is optional, the forecast is not',async () => {
   assert.equal(data.status, 'ok'); assert.deepEqual(data.air_now_city, {}); assert.equal(data.rain, undefined)
   const noForecast = fakeFetch({'api.open-meteo.com': () => new Response('x', {status: 503})})
   await assert.rejects(createWeather({fetchImpl: noForecast.fetchImpl}).get('/api/getWeather', params(COORDS)))
+})
+
+test('incomplete forecast fails instead of inventing measurements and is not cached',async () => {
+  let body = structuredClone(forecastBody)
+  body.current.temperature_2m = null
+  const {fetchImpl} = fakeFetch({'api.open-meteo.com': () => Response.json(body)})
+  const weather = createWeather({fetchImpl})
+  await assert.rejects(weather.get('/api/getWeather', params(COORDS)))
+  body = structuredClone(forecastBody)
+  body.current.temperature_2m = 0
+  body.current.weather_code = 0
+  assert.equal((await weather.get('/api/getWeather', params(COORDS))).data.now.tmp, 0)
+})
+
+test('missing hourly values stay missing while real zero stays zero',async () => {
+  const body = structuredClone(forecastBody)
+  body.hourly.temperature_2m[10] = null
+  body.hourly.precipitation[10] = 0
+  body.hourly.wind_speed_10m[10] = null
+  const {fetchImpl} = fakeFetch({'api.open-meteo.com': () => Response.json(body)})
+  const row = (await createWeather({fetchImpl}).get('/api/weather/24', params(COORDS))).data.hourly[0]
+  assert.equal(row.temp, null); assert.equal(row.pcpn, 0); assert.equal(row.wind_sc, null)
 })
 
 test('repeat requests are cached per rounded place and expire',async () => {

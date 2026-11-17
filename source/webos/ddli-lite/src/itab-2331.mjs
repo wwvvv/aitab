@@ -24,7 +24,7 @@ import {todoContentModulePath,adaptItabTodoContent,todoStoreModulePath,adaptItab
 import {verifyItab2331Inventory} from './itab-2331-inventory.mjs';
 import {componentSettingsModulePath,adaptItabComponentSettings,adaptItabDesktopLaunchers} from './itab-2331-components.mjs';
 import {stockFeedbackChunkPaths,adaptStockFeedbackChunk} from './itab-2331-stock-feedback.mjs';
-import {componentTransportModulePath,adaptItabComponentTransport,componentBarModulePath,adaptItabComponentBar,componentContentModulePath,adaptItabComponentContent} from './itab-2331-components.mjs';
+import {componentTransportModulePath,adaptItabComponentTransport,componentBarModulePath,adaptItabComponentBar,componentContentModulePath,adaptItabComponentContent,sportContentModulePath,adaptItabSportContent,weatherStoreModulePath,adaptItabWeatherStore} from './itab-2331-components.mjs';
 import {appCoverUrl} from './app-cover-art.mjs';
 import {nativeIconComponents,nativeIconDefaults,nativeIconReplacements} from './app-icons.mjs';
 import {projectBrandAssets} from './project-brand.mjs';
@@ -89,6 +89,8 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(componentTransportModulePath,adaptItabComponentTransport(assets.get(componentTransportModulePath)));
   assets.set(componentBarModulePath,adaptItabComponentBar(assets.get(componentBarModulePath)));
   assets.set(componentContentModulePath,adaptItabComponentContent(assets.get(componentContentModulePath)));
+  assets.set(sportContentModulePath,adaptItabSportContent(assets.get(sportContentModulePath)));
+  assets.set(weatherStoreModulePath,adaptItabWeatherStore(assets.get(weatherStoreModulePath)));
   assets.set(componentSettingsModulePath,adaptItabComponentSettings(assets.get(componentSettingsModulePath)));
   assets.set(requestModulePath, adaptItabRequestModule(assets.get(requestModulePath)));
   assets.set(accountModulePath,adaptItabAccountModule(assets.get(accountModulePath)));

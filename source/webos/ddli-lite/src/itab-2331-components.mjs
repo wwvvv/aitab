@@ -27,6 +27,32 @@ const expected='19e31bd0ae2fbf1b8d35842d4471f66bae90dfd0ff85b3dd9e3a7a13517afeb7
 export const componentBarModulePath='/chunks/bar-79tjJJ6X.js';
 export const componentContentModulePath='/chunks/Content-B_zHcnaO.js';
 export const componentSettingsModulePath='/chunks/subscription-BlhkbPyB.js';
+export const sportContentModulePath='/chunks/Content-CiUZm1pp.js';
+export function adaptItabSportContent(bytes){
+  if(createHash('sha256').update(bytes).digest('hex')!=='1af28b6dc1969201c4fe541d074159b7bdeb036c64384584f098679aa3f92c55')throw Error('ITAB_SPORT_CONTENT_CHANGED');
+  let s=bytes.toString();
+  s=once(s,'g=a(),b=a([]),x=h;', 'g=a(),b=a([]),DDLI_sportError=a(!1),x=h;');
+  s=once(s,'Y=e,v.value=!0,B(a,{signal:e.signal}).then(a=>{b.value=a.data||[]}).catch(a=>{A.isCancel(a)})',
+    'Y=e,v.value=!0,DDLI_sportError.value=!1,B(a,{signal:e.signal}).then(a=>{if(!e.signal.aborted){if(a.data!==null&&(!Array.isArray(a.data)||a.data.some(row=>!row||typeof row!=="object")))throw Error("赛事数据格式错误");b.value=a.data||[]}}).catch(a=>{if(!e.signal.aborted&&!A.isCancel(a)){b.value=[];DDLI_sportError.value=!0}})');
+  s=once(s,'[r(h,{data:b.value,style:', '[DDLI_sportError.value?p("button",{type:"button",onClick:()=>D(x.params)},"赛事加载失败，点击重试"):null,r(h,{data:b.value,"empty-text":DDLI_sportError.value?"赛事加载失败":"暂无赛事",style:');
+  for(const side of ['leftLogo','rightLogo']) for(const field of ['logo','name']) s=s.split(`e.${side}.${field}`).join(`e.${side}?.${field}`);
+  s=once(s,'B({type:"category"}).then(e=>{let l=e.data||[];t.value=l,l.length&&F.set(a,l,1728e5)})',
+    'B({type:"category"}).then(e=>{let l=Array.isArray(e.data)?e.data:[];t.value=l,l.length&&F.set(a,l,1728e5)}).catch(()=>{})');
+  s=once(s,'return B({type:"hotSearch"}).then(a=>{t.value=a.data||[]})',
+    'return B({type:"hotSearch"}).then(a=>{t.value=Array.isArray(a.data)?a.data:[]}).catch(()=>{t.value=[]})');
+  return Buffer.from(s);
+}
+export const weatherStoreModulePath='/chunks/store-CFIh-5RX.js';
+export function adaptItabWeatherStore(bytes){
+  if(createHash('sha256').update(bytes).digest('hex')!=='691a0666ebc461ff11d0ea0ff436ceb5691ea16a39feb83c701e41841d41b0eb')throw Error('ITAB_WEATHER_STORE_CHANGED');
+  let s=bytes.toString();
+  s=once(s,'let y=(await w({location:u.id,type:u.type,country:u.country,...f?{coords:f}:{}})).data;',
+    'let y=(await w({location:u.id,type:u.type,country:u.country,...f?{coords:f}:{}}).catch(e=>{DDLI_weatherMessage.error("天气加载失败，请重新选择城市");throw e})).data;if(!y||y.status!=="ok"){DDLI_weatherMessage.error("天气不可用，请重新选择城市");throw Error("天气不可用")}');
+  s=once(s,'l=(await r(s)||{}).data;', 'l=(await r(s).catch(e=>{DDLI_weatherMessage.error("逐小时天气加载失败，请重新选择城市");throw e})||{}).data;');
+  s=once(s,'await C(!1),j.value=!0})(),A)',
+    'await C(!1)})().catch(()=>{A=null}).finally(()=>{j.value=!0}),A)');
+  return Buffer.from('import {j as DDLI_weatherMessage} from "./vendor-element-plus-n6HoeMX0.js";\n'+s);
+}
 export function adaptItabComponentSettings(bytes){
   if(createHash('sha256').update(bytes).digest('hex')!=='ebad37bf10b1f3a984c097befae1fb8179c3d40106e7bc405f4ee6dc731e2945')throw Error('ITAB_COMPONENT_SETTINGS_CHANGED');
   let s=bytes.toString();

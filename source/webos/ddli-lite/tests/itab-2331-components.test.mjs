@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import vm from 'node:vm';
-import {adaptItabComponentTransport,adaptItabComponentBar,adaptItabComponentContent,adaptItabComponentSettings,adaptItabDesktopLaunchers} from '../src/itab-2331-components.mjs';
+import {adaptItabComponentTransport,adaptItabComponentBar,adaptItabComponentContent,adaptItabComponentSettings,adaptItabDesktopLaunchers,adaptItabSportContent,adaptItabWeatherStore} from '../src/itab-2331-components.mjs';
 const file=new URL('../../../../source/vendor/itab-2.3.31/chunks/subscription-DxsGWDR8.js',import.meta.url);
 test('actual 2.3.31 component module preserves exports and routes all requests through DDLI',async()=>{
   const original=await readFile(file),adapted=adaptItabComponentTransport(original).toString();
@@ -77,6 +77,42 @@ test('native settings lists only reported capabilities, clears stale rows and ha
   }
   assert.ok(source.includes('第一版免费，无需购买'));assert.ok(!source.includes('_(e.maxTimes)'));
   assert.deepEqual(await readFile(new URL('subscription-BlhkbPyB.js',file)),original);
+});
+test('original sport match distinguishes empty, failure and recovery without inventing rows',async()=>{
+  const original=await readFile(new URL('Content-CiUZm1pp.js',file));
+  const source=adaptItabSportContent(original).toString();
+  assert.throws(()=>adaptItabSportContent(Buffer.concat([original,Buffer.from(' ')])),/SPORT_CONTENT_CHANGED/);
+  const start=source.indexOf('function D(a){null==Y||Y.abort()'),end=source.indexOf('return D(x.params)',start);
+  assert.ok(start>=0&&end>start);
+  let response=null;
+  const context={AbortController,Y:null,v:{value:false},b:{value:[]},DDLI_sportError:{value:false},
+    B:()=>response instanceof Error?Promise.reject(response):Promise.resolve({data:response}),A:{isCancel:()=>false}};
+  vm.runInNewContext(source.slice(start,end)+'globalThis.load=D',context);
+  const load=async value=>{response=value;context.load({});await new Promise(resolve=>setImmediate(resolve))};
+  await load(null);assert.equal(context.b.value.length,0);assert.equal(context.DDLI_sportError.value,false);
+  await load(new Error('offline'));assert.equal(context.b.value.length,0);assert.equal(context.DDLI_sportError.value,true);
+  await load([{startTime:0}]);assert.equal(context.b.value.length,1);assert.equal(context.DDLI_sportError.value,false);
+  await load({});assert.equal(context.DDLI_sportError.value,true);
+  const parsed=spawnSync(process.execPath,['--check','--input-type=module'],{input:source,encoding:'utf8'});assert.equal(parsed.status,0,parsed.stderr);
+});
+test('weather store exposes failed loads and permits another initialization',async()=>{
+  const original=await readFile(new URL('store-CFIh-5RX.js',file)),source=adaptItabWeatherStore(original).toString();
+  assert.throws(()=>adaptItabWeatherStore(Buffer.concat([original,Buffer.from(' ')])),/WEATHER_STORE_CHANGED/);
+  const start=source.indexOf('async function T(){'),end=source.indexOf('return T(),',start);
+  assert.ok(start>0&&end>start);
+  let fails=true,weatherLoads=0,hourlyLoads=0;
+  const context={A:null,a:{value:{location:{id:'test-city'}}},j:{value:false},E(){},
+    D:async()=>({getItem:async()=>null}),
+    L:async()=>{weatherLoads++;if(fails)throw Error('weather unavailable');},
+    C:async()=>{hourlyLoads++;}};
+  vm.runInNewContext(source.slice(start,end)+'globalThis.init=T;',context);
+  await context.init();
+  assert.equal(context.j.value,true);
+  assert.equal(weatherLoads,1);assert.equal(hourlyLoads,0);
+  fails=false;await context.init();
+  assert.equal(weatherLoads,2);assert.equal(hourlyLoads,1);
+  await context.init();assert.equal(weatherLoads,2);
+  const parsed=spawnSync(process.execPath,['--check','--input-type=module'],{input:source,encoding:'utf8'});assert.equal(parsed.status,0,parsed.stderr);
 });
 
 test('desktop launcher keyboard activation uses the original click without intercepting child controls',async()=>{

@@ -19,7 +19,11 @@ const WMO = new Map(Object.entries({0: [100, '晴'], 1: [102, '少云'], 2: [101
   95: [302, '雷阵雨'], 96: [304, '雷阵雨伴有冰雹'], 99: [304, '雷阵雨伴有冰雹']}))
 export const weatherIconCodes = Object.freeze([...new Set([...WMO.values()].map(([code]) => code))].sort())
 export const iconUrl = code => `https://files.itab.link/itab/weather/icon/${code}-fill.svg`
-const condition = wmo => WMO.get(String(wmo)) || [104, '阴']
+const condition = wmo => {
+  const value = WMO.get(String(wmo))
+  if (!value) throw fail(502)
+  return value
+}
 
 const beaufort = kmh => [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118].filter(limit => kmh >= limit).length
 const compass = degrees => ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][Math.round((((degrees % 360) + 360) % 360) / 45) % 8]
@@ -64,9 +68,25 @@ function coordinates(value) {
 // A day's wind level reads closer to the daily mean than to its single strongest gust.
 const meanWind = (hours, day) => {
   const speeds = hours.wind_speed_10m.slice(day * 24, day * 24 + 24).filter(Number.isFinite)
-  return speeds.length ? speeds.reduce((sum, v) => sum + v, 0) / speeds.length : 0
+  return speeds.length ? speeds.reduce((sum, v) => sum + v, 0) / speeds.length : null
 }
 const hourText = iso => `${iso.slice(5, 10)} ${iso.slice(11, 16)}`
+function validateForecast(value) {
+  const {current, daily, hourly} = value || {}
+  const finite = (object, keys) => keys.every(key => Number.isFinite(object?.[key]))
+  const times = list => Array.isArray(list) && list.length > 0 && list.every(time => typeof time === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(time))
+  const series = (object, keys, length, valid) => keys.every(key => Array.isArray(object?.[key]) && object[key].length >= length && object[key].slice(0, length).every(valid))
+  if (!finite(current, ['temperature_2m','relative_humidity_2m','weather_code','wind_speed_10m','wind_direction_10m','surface_pressure']) ||
+      !times([current?.time]) || !Array.isArray(daily?.time) || !daily.time.length ||
+      !daily.time.every(date => typeof date === 'string' && /^\d{4}-\d\d-\d\d$/.test(date)) ||
+      !series(daily, ['weather_code','temperature_2m_max','temperature_2m_min','precipitation_sum'], daily.time.length, Number.isFinite) ||
+      !series(daily, ['sunrise','sunset'], daily.time.length, time => times([time])) ||
+      !times(hourly?.time) || !series(hourly, ['temperature_2m','precipitation_probability','precipitation','weather_code','wind_speed_10m','wind_direction_10m'],
+        hourly.time.length, number => number === null || Number.isFinite(number)) ||
+      !WMO.has(String(current.weather_code)) || daily.weather_code.some(code => !WMO.has(String(code))) ||
+      hourly.weather_code.some(code => code !== null && !WMO.has(String(code)))) throw fail(502)
+  return value
+}
 
 export function createWeather({fetchImpl = globalThis.fetch, now = Date.now, ttl = {forecast: 120_000, air: 600_000, city: 300_000}} = {}) {
   const cache = new Map()
@@ -87,10 +107,10 @@ export function createWeather({fetchImpl = globalThis.fetch, now = Date.now, ttl
     return JSON.parse(text)
   }
   const query = values => new URLSearchParams(values).toString()
-  const forecast = ({lat, lon}) => cached(`f:${lat},${lon}`, ttl.forecast, () => json(`${FORECAST}?${query({latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 7,
+  const forecast = ({lat, lon}) => cached(`f:${lat},${lon}`, ttl.forecast, async () => validateForecast(await json(`${FORECAST}?${query({latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 7,
     current: 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure',
     hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset'})}`))
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset'})}`)))
   const air = ({lat, lon}) => cached(`a:${lat},${lon}`, ttl.air, () => json(`${AIR}?${query({latitude: lat, longitude: lon, timezone: 'auto',
     current: 'pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide'})}`))
 
@@ -112,8 +132,8 @@ export function createWeather({fetchImpl = globalThis.fetch, now = Date.now, ttl
       air_now_city: aqi ? {qlty: aqi.quality, aqi: String(aqi.aqi)} : {},
       sun: {rise: daily.sunrise[0].slice(11, 16), set: daily.sunset[0].slice(11, 16)},
       daily_forecast: daily.time.map((date, i) => {
-        const [dayCode, dayText] = condition(daily.weather_code[i])
-        return {date, cond_txt_d: dayText, cond_code_d: dayCode, ...icon(dayCode), wind_sc: dailyWind(beaufort(meanWind(main.value.hourly, i))),
+        const [dayCode, dayText] = condition(daily.weather_code[i]), wind = meanWind(main.value.hourly, i)
+        return {date, cond_txt_d: dayText, cond_code_d: dayCode, ...icon(dayCode), wind_sc: wind === null ? null : dailyWind(beaufort(wind)),
           tmp_max: String(Math.round(daily.temperature_2m_max[i])), tmp_min: String(Math.round(daily.temperature_2m_min[i]))}
       })})
   }
@@ -122,12 +142,16 @@ export function createWeather({fetchImpl = globalThis.fetch, now = Date.now, ttl
     const place = coordinates(params.get('coords'))
     if (!place) return reply({updateTime: '', hourly: []})
     const {current, hourly: hours} = await forecast(place)
-    const start = Math.max(0, hours.time.indexOf(current.time.slice(0, 13) + ':00'))
+    const start = hours.time.indexOf(current.time.slice(0, 13) + ':00')
+    if (start < 0) throw fail(502)
     return reply({updateTime: current.time, hourly: hours.time.slice(start, start + 24).map((time, k) => {
-      const i = start + k, [code, text] = condition(hours.weather_code[i])
-      return {fxTime: hourText(time), icon: String(code), ...icon(code), text, temp: Math.round(hours.temperature_2m[i]),
-        pop: Math.round(hours.precipitation_probability[i] ?? 0), pcpn: Math.round((hours.precipitation[i] ?? 0) * 10) / 10,
-        wind_sc: beaufort(hours.wind_speed_10m[i]), wind_dir: compass(hours.wind_direction_10m[i])}
+      const i = start + k, weather = hours.weather_code[i] === null ? null : condition(hours.weather_code[i])
+      return {fxTime: hourText(time), icon: weather ? String(weather[0]) : null, ...(weather ? icon(weather[0]) : {}), text: weather?.[1] ?? null,
+        temp: hours.temperature_2m[i] === null ? null : Math.round(hours.temperature_2m[i]),
+        pop: hours.precipitation_probability[i] === null ? null : Math.round(hours.precipitation_probability[i]),
+        pcpn: hours.precipitation[i] === null ? null : Math.round(hours.precipitation[i] * 10) / 10,
+        wind_sc: hours.wind_speed_10m[i] === null ? null : beaufort(hours.wind_speed_10m[i]),
+        wind_dir: hours.wind_direction_10m[i] === null ? null : compass(hours.wind_direction_10m[i])}
     })})
   }
 
