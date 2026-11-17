@@ -24,15 +24,20 @@ services:
     container_name: ddlitab-reader-web
     restart: unless-stopped
     network_mode: "service:db"
+    env_file:
+      - path: ../../runtime/reader-preview/ai.env
+        required: false
     volumes:
       - ../../runtime/reader-preview/container.json:/run/ddli/config.json:ro
       - ../../artifacts/lightread-web:/run/ddli/lightread:ro
+      - ../../artifacts/admin-public:/run/ddli/admin:ro
+      - ../../runtime/reader-preview/backups:/run/ddli/backups/manual:rw
       - ../../artifacts/itab-2.3.31/original-inventory.json:/run/ddli/original-inventory.json:ro
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18139/__ddli/reader/index.html').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "Promise.all(['/__ddli/reader/index.html','/admin/'].map(path=>fetch('http://127.0.0.1:18139'+path))).then(rs=>process.exit(rs.every(r=>r.ok)?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 8

@@ -1,0 +1,26 @@
+name: aitabworkers
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: container/Dockerfile.workers
+    image: aitab-workers:local
+    container_name: aitab-workers-local
+    init: true
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ../../artifacts/workers:/work/artifacts/workers:ro
+      - ../workers/src:/work/source/workers/src:ro
+      - ../workers/migrations:/work/source/workers/migrations:ro
+      - ../../runtime/workers:/work/runtime/workers:rw
+      - ../../tools/run-workers-local.mjs:/work/tools/run-workers-local.mjs:ro
+    environment:
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      WRANGLER_SEND_METRICS: "false"
+      CI: "true"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
