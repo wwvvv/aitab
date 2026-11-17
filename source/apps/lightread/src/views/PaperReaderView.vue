@@ -20,6 +20,7 @@ import {
 } from '../services/paperText'
 import { translatePage, cachedTranslation } from '../services/paperTranslate'
 import { aiConfigured, chatStream, explainPrompt, readerSystemPrompt, type AiMessage } from '../services/ai'
+import { isDDLI } from '../ddli/session'
 import {
   PdfiumDoc,
   PdfEngineError,
@@ -2374,13 +2375,14 @@ const SEL_PROMPT =
 const selTr = ref<{ src: string; out: string; busy: boolean } | null>(null)
 const selTrPos = ref({ x: 0, y: 0 })
 let selTrSession = 0
+let selTrAbort: AbortController | null = null
 
 async function translateSelection() {
   const s = selection.value
   if (!s) return
   if (!aiReady.value) {
-    toast(t('paper.setupHint'), 'error', 5000)
-    router.push('/settings')
+    toast(t(isDDLI() ? 'ddli.aiUnavailable' : 'paper.setupHint'), 'error', 5000)
+    if (!isDDLI()) router.push('/settings')
     return
   }
   selTrPos.value = clampPop(s.anchor.x - 180, s.anchor.y + 10)
@@ -2388,6 +2390,8 @@ async function translateSelection() {
   selection.value = null
   selTr.value = { src: s.text, out: '', busy: true }
   const session = ++selTrSession
+  const controller = new AbortController()
+  selTrAbort = controller
   try {
     // 论文划词 → 学术翻译; 藏书划词 → AI 解读 (中文书场景)
     const lang = settings.language === 'en' ? 'en' : 'zh'
@@ -2403,18 +2407,20 @@ async function translateSelection() {
           },
           { role: 'user', content: explainPrompt(s.text, lang) },
         ]
-    for await (const delta of chatStream(messages)) {
+    for await (const delta of chatStream(messages, controller.signal)) {
       if (session !== selTrSession) return
       selTr.value.out += delta
     }
   } catch (e: any) {
     if (session === selTrSession) toast(`${t('paper.translateFailed')}: ${e?.message ?? e}`, 'error', 6000)
   } finally {
+    if (selTrAbort === controller) selTrAbort = null
     if (session === selTrSession && selTr.value) selTr.value.busy = false
   }
 }
 
 function closeSelTr() {
+  selTrAbort?.abort()
   selTrSession++
   selTr.value = null
 }
@@ -3186,7 +3192,7 @@ function markBdContextDirty() {
 async function generateBdContext() {
   if (!meta.value || !bdContext.value.source.trim() || bdContext.value.busy) return
   if (!aiReady.value) {
-    toast(t('paper.setupHint'), 'error', 5000)
+    toast(t(isDDLI() ? 'ddli.aiUnavailable' : 'paper.setupHint'), 'error', 5000)
     return
   }
   const source = bdContext.value.source
@@ -3802,6 +3808,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  selTrAbort?.abort()
   document.removeEventListener('visibilitychange', resetAutoScrollClock)
   readerAlive = false
   reflowSession++
@@ -4766,8 +4773,8 @@ onBeforeUnmount(() => {
             <button class="icon-btn" :title="t('common.close')" @click="closeRight" :aria-label="t('common.close')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.3 6.3a1 1 0 0 1 1.4 0L12 10.58l4.3-4.3a1 1 0 1 1 1.4 1.42L13.42 12l4.3 4.3a1 1 0 0 1-1.42 1.4L12 13.42l-4.3 4.3a1 1 0 0 1-1.4-1.42L10.58 12l-4.3-4.3a1 1 0 0 1 0-1.4z"/></svg></button>
           </div>
           <div class="pt-setup">
-            <p>{{ t('paper.setupHint') }}</p>
-            <button class="btn btn-sm btn-primary" @click="router.push('/settings')">{{ t('ai.goSettings') }}</button>
+            <p>{{ t(isDDLI() ? 'ddli.aiUnavailable' : 'paper.setupHint') }}</p>
+            <button v-if="!isDDLI()" class="btn btn-sm btn-primary" @click="router.push('/settings')">{{ t('ai.goSettings') }}</button>
           </div>
         </div>
 

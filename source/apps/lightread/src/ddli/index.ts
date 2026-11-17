@@ -9,13 +9,19 @@ import { ddliClient, ddliIdentity, flushDDLIWrites } from './session'
 import { toast } from '../services/toast'
 import { t } from '../i18n'
 import { loadReadingConnections } from './settings'
+import './visual.css'
 
 const THEME_KEY = 'ddli-lightread-theme-v1'
 const SUMMARY_KEY = 'ddli-lightread-summary-v2'
-const TOKENS = ['--bg','--card','--surface-2','--surface-3','--text','--text-2','--text-3','--border','--border-strong','--brand','--brand-hover','--brand-active','--brand-light','--on-brand','--radius-xs','--radius-sm','--radius','--radius-lg','--radius-xl']
+const TOKENS = ['--bg','--card','--surface-2','--surface-3','--text','--text-2','--text-3','--border','--border-strong','--brand','--brand-hover','--brand-active','--brand-light','--on-brand','--alpha-bg','--radius-xs','--radius-sm','--radius','--radius-lg','--radius-xl']
 interface HostTheme { mode: 'light' | 'dark'; system: boolean; tokens: Record<string,string> }
 export function installDDLI(pinia: Pinia) {
   if (!location.pathname.startsWith('/lightread/')) return
+  document.documentElement.classList.add('ddli-lightread')
+  const visual = document.createElement('link')
+  visual.rel = 'stylesheet'
+  visual.href = '/__ddli/app-visual.css'
+  document.head.appendChild(visual)
   const settings = useSettings(pinia), library = useLibrary(pinia)
   Object.assign(settings, loadReadingConnections(ddliIdentity.value?.scope || 'guest'))
   settings.usageStats = false
@@ -44,6 +50,11 @@ export function installDDLI(pinia: Pinia) {
       const value=theme.tokens[key], paletteMatches=theme.mode===resolvedTheme.value
       const permanent=key.startsWith('--radius')||key.startsWith('--brand')||key==='--on-brand'
       if(typeof value==='string'&&value.length<256&&(paletteMatches||permanent))document.documentElement.style.setProperty(key,value)
+      else document.documentElement.style.removeProperty(key)
+    }
+    for (const [key, token] of [['--lr-host-page', '--ddli-app-page'], ['--lr-host-panel', '--card']] as const) {
+      const value = theme.tokens[token]
+      if (theme.mode === resolvedTheme.value && typeof value === 'string' && value.length < 256) document.documentElement.style.setProperty(key, value)
       else document.documentElement.style.removeProperty(key)
     }
   }

@@ -391,11 +391,11 @@ const navSections = computed(() => [
   { id: 'general', label: t('settings.general') },
   { id: 'features', label: t('settings.features') },
   { id: 'reading', label: t('settings.navReading') },
-  { id: 'ai', label: t('settings.aiTitle') },
+  ...(!hostedByDDLI ? [{ id: 'ai', label: t('settings.aiTitle') }] : []),
   ...(paperAgentRuntimeAvailable() ? [{ id: 'agents', label: t('settings.paperAgentsTitle') }] : []),
   { id: 'data', label: t('settings.data') },
   { id: 'network', label: t('settings.network') },
-  { id: 'about', label: t('settings.about') },
+  ...(!hostedByDDLI ? [{ id: 'about', label: t('settings.about') }] : []),
 ])
 const activeSection = ref('sync')
 const rootEl = ref<HTMLElement>()
@@ -681,12 +681,14 @@ async function testAi() {
   aiTesting.value = true
   aiTestResult.value = ''
   const started = performance.now()
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     let got = ''
-    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout 20s')), 20000))
+    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('timeout 20s')) }, 20000) })
     await Promise.race([
       (async () => {
-        for await (const delta of chatStream([{ role: 'user', content: '请回复: OK' }])) {
+        for await (const delta of chatStream([{ role: 'user', content: '请回复: OK' }], controller.signal)) {
           got += delta
           if (got.length >= 2) break
         }
@@ -697,6 +699,7 @@ async function testAi() {
   } catch (e: any) {
     aiTestResult.value = `❌ ${redactUrls(String(e?.message ?? e))}`
   } finally {
+    clearTimeout(timer)
     aiTesting.value = false
   }
 }
@@ -998,9 +1001,9 @@ const APPEARANCE_OPTIONS = [
       </div>
       <p class="pl-foot">{{ t('settings.phoneTypographyHint') }}</p>
 
-      <div class="pl-label">{{ t('settings.phoneAiGroup') }}</div>
-      <div class="pl-group">
-        <button type="button" class="pl-row" @click="openPhonePage('ai')">
+      <div v-if="!hostedByDDLI || paperAgentRuntimeAvailable()" class="pl-label">{{ t('settings.phoneAiGroup') }}</div>
+      <div v-if="!hostedByDDLI || paperAgentRuntimeAvailable()" class="pl-group">
+        <button v-if="!hostedByDDLI" type="button" class="pl-row" @click="openPhonePage('ai')">
           <span class="pl-ico tone-purple" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
           <span class="pl-text"><span class="pl-title">{{ t('settings.aiTitle') }}</span></span>
           <span class="pl-value">{{ aiProviderLabel }}</span><svg class="pl-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
@@ -1054,8 +1057,8 @@ const APPEARANCE_OPTIONS = [
       </div>
       <div v-if="busy && busyScope === 'local'" class="busy pl-busy" role="status">{{ busy }}</div>
 
-      <div class="pl-label">{{ t('settings.about') }}</div>
-      <div class="pl-group">
+      <div v-if="!hostedByDDLI" class="pl-label">{{ t('settings.about') }}</div>
+      <div v-if="!hostedByDDLI" class="pl-group">
         <button type="button" class="pl-row" @click="openPhonePage('about')">
           <img class="pl-app-icon" :src="hostedByDDLI ? '/lightread/icon-192.png' : '/icon-192.png'" alt="" />
           <span class="pl-text"><span class="pl-title">{{ t('app.name') }}</span><span class="pl-desc">{{ !isTauri() ? t('settings.webVersion') : isAndroid ? t('settings.androidVersion') : t('settings.desktopVersion') }} · v{{ CURRENT_VERSION }}</span></span>
@@ -1385,7 +1388,7 @@ const APPEARANCE_OPTIONS = [
     </section>
 
     <!-- AI 助手 -->
-    <section v-show="showSection('ai')" id="settings-ai" class="card section" aria-labelledby="settings-ai-heading">
+    <section v-if="!hostedByDDLI" v-show="showSection('ai')" id="settings-ai" class="card section" aria-labelledby="settings-ai-heading">
       <h2 id="settings-ai-heading" tabindex="-1">{{ t('settings.aiTitle') }}</h2>
       <p class="section-desc">{{ t('settings.aiDesc') }}</p>
       <div class="field-grid ai-fields">
@@ -1612,11 +1615,11 @@ const APPEARANCE_OPTIONS = [
     </section>
 
     <!-- 关于 -->
-    <section v-show="showSection('about')" id="settings-about" class="card section" aria-labelledby="settings-about-heading">
+    <section v-if="!hostedByDDLI" v-show="showSection('about')" id="settings-about" class="card section" aria-labelledby="settings-about-heading">
       <h2 id="settings-about-heading" tabindex="-1">{{ t('settings.about') }}</h2>
 
       <div class="app-identity">
-        <img class="app-icon" :src="hostedByDDLI ? '/lightread/icon-192.png' : '/icon-192.png'" :alt="t('app.name')" />
+        <img class="app-icon" :src="hostedByDDLI ? '/__ddli/app-icons/reader.webp' : '/icon-192.png'" :alt="t('app.name')" />
         <div class="app-meta">
           <div class="app-name">
             {{ t('app.name') }}

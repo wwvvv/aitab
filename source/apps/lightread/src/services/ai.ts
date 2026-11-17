@@ -8,6 +8,7 @@
 import { fetchRemote } from './net'
 import { useSettings } from '../stores/settings'
 import { isDDLI } from '../ddli/session'
+import { ddliAiStatus, openDDLIChat } from '../ddli/ai'
 
 
 export interface AiProviderPreset {
@@ -127,6 +128,7 @@ function deviceId(): string {
 
 /** AI 是否已完成必要配置 */
 export function aiConfigured(): boolean {
+  if (isDDLI()) return !!ddliAiStatus.value?.enabled
   const s = useSettings()
   const preset = providerById(s.aiProvider)
   if (!s.aiBaseUrl.trim() || !s.aiModel.trim()) return false
@@ -142,36 +144,45 @@ export async function* chatStream(
   messages: AiMessage[],
   signal?: AbortSignal,
 ): AsyncGenerator<string> {
+  const hosted = isDDLI() ? await openDDLIChat(messages, signal) : null
   const s = useSettings()
-  if (isDDLI() && (!s.aiBaseUrl.trim() || !s.aiModel.trim() || s.aiProvider === 'trial' || /lightread-ai\.jiangshu\.ai/i.test(s.aiBaseUrl))) throw new Error('请先配置自己的 AI 服务')
   const url = s.aiBaseUrl.trim().replace(/\/+$/, '') + '/chat/completions'
-  const res = await fetchRemote(url, undefined, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'text/event-stream, application/json',
-      ...(s.aiApiKey.trim() ? { authorization: `Bearer ${s.aiApiKey.trim()}` } : {}),
-      // 试用通道: 携带匿名设备标识用于每日配额
-      ...(s.aiBaseUrl.startsWith(TRIAL_BASE_URL) ? { 'x-device-id': deviceId() } : {}),
-    },
-    body: JSON.stringify({
-      model: s.aiModel.trim(),
-      messages,
-      stream: true,
-      temperature: 0.6,
-    }),
-    signal,
-    raw: true,
-  })
+  let res: Response
+  try {
+    res = hosted ? hosted.response : await fetchRemote(url, undefined, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'text/event-stream, application/json',
+        ...(s.aiApiKey.trim() ? { authorization: `Bearer ${s.aiApiKey.trim()}` } : {}),
+        ...(s.aiBaseUrl.startsWith(TRIAL_BASE_URL) ? { 'x-device-id': deviceId() } : {}),
+      },
+      body: JSON.stringify({ model: s.aiModel.trim(), messages, stream: true, temperature: 0.6 }),
+      signal,
+      raw: true,
+    })
+  } catch (error) {
+    hosted?.cleanup()
+    throw error
+  }
+  try {
   if (!res.ok) {
     const text = (await res.text().catch(() => '')).slice(0, 300)
-    throw new Error(`${res.status} ${text || res.statusText}`)
+    let message = text || res.statusText
+    try {
+      const data = JSON.parse(text)
+      if (typeof data?.error?.message === 'string') message = data.error.message
+    } catch { /* Non-JSON provider error. */ }
+    hosted?.assertCurrent()
+    throw new Error(`${res.status} ${message}`)
   }
 
   const contentType = res.headers.get('content-type') ?? ''
   // 服务端不支持流式 (返回整段 JSON)
   if (contentType.includes('application/json')) {
     const data = await res.json()
+    hosted?.assertCurrent()
+    if (data?.error) throw new Error(data.error.message || String(data.error))
     const content = data?.choices?.[0]?.message?.content
     if (content) yield String(content)
     return
@@ -180,28 +191,48 @@ export async function* chatStream(
   const reader = res.body?.getReader?.()
   if (!reader) {
     const data = JSON.parse(await res.text())
+    hosted?.assertCurrent()
+    if (data?.error) throw new Error(data.error.message || String(data.error))
     const content = data?.choices?.[0]?.message?.content
     if (content) yield String(content)
     return
   }
   const decoder = new TextDecoder()
   let buffer = ''
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n')
-    buffer = lines.pop() ?? ''
-    for (const line of lines) {
-      const trimmed = line.trim()
-      if (!trimmed.startsWith('data:')) continue
-      const payload = trimmed.slice(5).trim()
-      if (payload === '[DONE]') return
-      try {
-        const delta = JSON.parse(payload)?.choices?.[0]?.delta?.content
-        if (delta) yield String(delta)
-      } catch { /* 跳过无法解析的行 (注释/心跳) */ }
+  let doneFrame = false
+  const parseLine = (line: string): string | null => {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) return null
+    const payload = trimmed.slice(5).trim()
+    if (payload === '[DONE]') { doneFrame = true; return null }
+    let data: { error?: { message?: string }; choices?: Array<{ delta?: { content?: string } }> }
+    try { data = JSON.parse(payload) } catch { return null }
+    if (data?.error) throw new Error(data.error.message || String(data.error))
+    return data?.choices?.[0]?.delta?.content ? String(data.choices[0].delta.content) : null
+  }
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      hosted?.assertCurrent()
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      if (done && buffer) lines.push(buffer)
+      for (const line of lines) {
+        const delta = parseLine(line)
+        if (delta) { hosted?.assertCurrent(); yield delta }
+        if (doneFrame) return
+      }
+      if (done) break
     }
+    if (hosted && !doneFrame) throw new Error('AI stream ended before completion')
+  } finally {
+    try { await reader.cancel() } catch { /* Already closed. */ }
+    reader.releaseLock()
+  }
+  } finally {
+    hosted?.abort()
+    hosted?.cleanup()
   }
 }
 

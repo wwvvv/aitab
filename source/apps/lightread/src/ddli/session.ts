@@ -22,7 +22,7 @@ export function createDDLIClient({ fetchImpl = globalThis.fetch, onChange = () =
         if (response.status === 401) next = { user: null, scope: 'guest' }
         else {
           const json = await response.json()
-          if (!response.ok || !json.data?.user?.userId || !json.data?.csrfToken) throw new Error('无法读取 DDLI 登录状态，请联网重试')
+          if (!response.ok || !json.data?.user?.userId || !json.data?.csrfToken) throw new Error('无法读取 AiTab 登录状态，请联网重试')
           next = { user: json.data.user, scope: json.data.user.userId }; nextCsrf = json.data.csrfToken
         }
       }
@@ -33,7 +33,7 @@ export function createDDLIClient({ fetchImpl = globalThis.fetch, onChange = () =
   }
   async function request<T>(path: string, method = 'GET', body?: unknown, raw = false): Promise<T> {
     const identity = await session()
-    if (!identity.user) throw new Error('请先在 DDLI 登录')
+    if (!identity.user) throw new Error('请先在 AiTab 登录')
     const headers: Record<string, string> = { 'X-Dtab-Client': 'newtab-v1' }
     if (method !== 'GET') headers['X-Dtab-CSRF'] = csrf
     const form = body instanceof FormData
@@ -50,7 +50,7 @@ export function createDDLIClient({ fetchImpl = globalThis.fetch, onChange = () =
     if (method === 'GET') await session()
     return json.data as T
   }
-  return { session, request, get scope() { return bound?.scope }, get invalid() { return invalid } }
+  return { session, request, get scope() { return bound?.scope }, get invalid() { return invalid }, get csrfToken() { return invalid ? '' : csrf } }
 }
 
 export const ddliClient = createDDLIClient({

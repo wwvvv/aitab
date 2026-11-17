@@ -174,7 +174,8 @@ const settingsNav = { path: '/settings', labelKey: 'nav.settings', icon: 'M9 3h6
   <div class="shell" :class="{ immersive }">
     <aside v-if="!immersive" class="sidebar">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 512 512" width="30" height="30">
+        <img v-if="hostedByDDLI" :src="'/__ddli/app-icons/reader.webp'" width="24" height="24" alt="" style="border-radius:22%;flex-shrink:0" />
+        <svg v-else viewBox="0 0 512 512" width="30" height="30">
           <defs>
             <clipPath id="sidebar-logo-clip"><rect width="512" height="512" rx="112" /></clipPath>
             <linearGradient id="sidebar-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">

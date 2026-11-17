@@ -32,9 +32,6 @@ export function loadReadingConnections(scope: string, store: Pick<Storage,'getIt
   try {
     const raw = JSON.parse(store.getItem(connectionKey(scope)) || '{}')
     const result = splitReadingSettings(raw).connections
-    if (result.aiProvider === 'trial' || /lightread-ai\.jiangshu\.ai/i.test(result.aiBaseUrl)) {
-      result.aiProvider='custom'; result.aiBaseUrl=''; result.aiModel=''; result.aiApiKey=''
-    }
     return result
   } catch { return {...CONNECTION_DEFAULTS} }
 }

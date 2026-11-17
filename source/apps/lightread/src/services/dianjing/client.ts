@@ -98,7 +98,7 @@ export async function streamDianjing(
   onItem: (raw: RawItem) => void,
   signal?: AbortSignal,
 ): Promise<DjStreamResult> {
-  if (isDDLI() && (channel.kind === 'builtin' || /lightread-ai\.jiangshu\.ai/i.test(channel.baseUrl))) throw new DjError('config','请先配置自己的 AI 服务')
+  if (isDDLI()) throw new DjError('config', 'DDLI managed AI does not support Dianjing')
   const parser = new NdjsonParser()
   const body: DjRequest = { ...req, promptVersion: PROMPT_VERSION }
   try {

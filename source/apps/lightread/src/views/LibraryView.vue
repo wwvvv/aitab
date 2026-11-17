@@ -958,6 +958,7 @@ async function batchClearTags() {
       <!-- 选文件夹: 不带 multiple, e2e 的 input[type=file][multiple] 仍只指向上面的文件输入框 -->
       <input v-if="folderSupported" ref="folderInput" type="file" webkitdirectory hidden data-folder-input @change="onFolderPick" />
     </header>
+    <div class="library-content">
     <!-- 手机端的格式说明在添加面板里 -->
     <p v-if="!phone && activeBooklist" class="add-books-hint">{{ t('library.addIntoBooklist', { name: activeBooklist.name }) }}</p>
 
@@ -1156,17 +1157,17 @@ async function batchClearTags() {
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
       </div>
       <p class="empty-title">{{ t(paperMode ? 'library.papersEmptyTitle' : 'library.emptyTitle') }}</p>
-      <p class="hint">
+      <p v-if="!hostedByDDLI" class="hint">
         <template v-if="paperMode">{{ t('library.papersEmptyHint') }}</template>
         <template v-else>{{ t(touchPrimary ? 'library.emptyHintTouch' : 'library.emptyHint') }}<br />{{ t('library.supportedFormats') }}</template>
       </p>
       <div class="empty-actions">
-        <button class="btn btn-primary" @click="chooseFiles()">
+        <button class="btn btn-primary" @click="hostedByDDLI && phone ? addSheet = true : chooseFiles()">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 13H5a1 1 0 1 1 0-2h6V5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6z"/></svg>
           {{ t(paperMode ? 'library.importPapers' : 'library.import') }}
         </button>
-        <button v-if="folderSupported" class="btn" @click="chooseFolder()">{{ t('folder.choose') }}</button>
-        <router-link to="/catalogs" class="btn">{{ t('library.browseCatalogs') }}</router-link>
+        <button v-if="!hostedByDDLI && folderSupported" class="btn" @click="chooseFolder()">{{ t('folder.choose') }}</button>
+        <router-link v-if="!hostedByDDLI" to="/catalogs" class="btn">{{ t('library.browseCatalogs') }}</router-link>
       </div>
     </div>
 
@@ -1667,10 +1668,12 @@ async function batchClearTags() {
         <span>{{ t(paperMode ? 'library.dropHintPapers' : 'library.dropHint') }}</span>
       </div>
     </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.library-content { display: contents; }
 .add-books-hint { margin: -4px 0 16px; color: var(--text-3); font-size: 12px; line-height: 1.6; }
 .library {
   min-height: 100%;

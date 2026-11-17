@@ -42,6 +42,7 @@ import { siteUrlForRepoPath } from '../services/siteLinks'
 import { matchesMQ, MQ } from '../composables/useMediaQuery'
 import { searchBook, type SearchHit } from '../services/bookSearch'
 import { chatStream, aiConfigured, readerSystemPrompt, explainPrompt, providerById, type AiMessage } from '../services/ai'
+import { isDDLI } from '../ddli/session'
 import TocList, { type TocItem } from '../components/TocList.vue'
 import ReadingModePanel from '../components/ReadingModePanel.vue'
 import TypographyPanel, { type TypographySection } from '../components/TypographyPanel.vue'
@@ -282,11 +283,12 @@ const searchOpts = reactive({ caseSensitive: false, wholeWord: false, regex: fal
 let searchSession = 0
 
 // ---- AI 阅读助手 ----
-const aiMessages = ref<Array<{ role: 'user' | 'assistant'; content: string }>>([])
+const aiMessages = ref<Array<{ role: 'user' | 'assistant'; content: string; failed?: boolean }>>([])
 const aiInput = ref('')
 const aiStreaming = ref(false)
 const aiListEl = ref<HTMLElement>()
 let aiSession = 0
+let aiAbort: AbortController | null = null
 
 const aiReady = () => aiConfigured()
 
@@ -301,8 +303,12 @@ async function sendAi(text?: string) {
   if (!content || aiStreaming.value) return
   if (!text) aiInput.value = ''
   const session = ++aiSession
-  aiMessages.value.push({ role: 'user', content })
-  aiMessages.value.push({ role: 'assistant', content: '' })
+  const controller = new AbortController()
+  aiAbort = controller
+  const previous = aiMessages.value.filter(message => !message.failed).slice(-16)
+  aiMessages.value.push({ role: 'user', content, failed: true })
+  aiMessages.value.push({ role: 'assistant', content: '', failed: true })
+  const question = aiMessages.value[aiMessages.value.length - 2]
   const reply = aiMessages.value[aiMessages.value.length - 1]
   aiStreaming.value = true
   aiScrollToEnd()
@@ -313,20 +319,25 @@ async function sendAi(text?: string) {
         chapterLabel.value,
         settings.language,
       ) },
-      // 只带最近 8 轮, 控制上下文长度
-      ...aiMessages.value.slice(0, -1).slice(-16).map(m => ({ role: m.role, content: m.content })),
+      // 只带最近成功的 8 轮；失败或中止的文本不进入后续上下文。
+      ...previous.map(m => ({ role: m.role, content: m.content })),
+      { role: 'user', content },
     ]
-    for await (const delta of chatStream(history)) {
+    for await (const delta of chatStream(history, controller.signal)) {
       if (session !== aiSession) return
       reply.content += delta
       aiScrollToEnd()
     }
+    if (session !== aiSession) return
+    question.failed = false
+    reply.failed = false
     if (!reply.content) reply.content = t('ai.emptyReply')
   } catch (e: any) {
     if (session === aiSession) {
       reply.content = `⚠️ ${t('ai.requestFailed')}: ${e?.message ?? e}`
     }
   } finally {
+    if (aiAbort === controller) aiAbort = null
     if (session === aiSession) aiStreaming.value = false
   }
 }
@@ -355,12 +366,14 @@ async function openRegister() {
 }
 
 function clearAi() {
+  aiAbort?.abort()
   aiSession++
   aiStreaming.value = false
   aiMessages.value = []
 }
 
 function stopAi() {
+  aiAbort?.abort()
   aiSession++
   aiStreaming.value = false
 }
@@ -2916,6 +2929,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  aiSession++
+  aiAbort?.abort()
   document.removeEventListener('visibilitychange', resetAutoScrollClock)
   setPageBarsDark(null)
   window.removeEventListener('keydown', handleKeydown)
@@ -3522,6 +3537,8 @@ onBeforeUnmount(() => {
       <template v-else-if="panel === 'ai'">
         <h3 class="ai-title"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M10 3a1 1 0 0 1 .95.68l1.3 3.9a3 3 0 0 0 1.9 1.9l3.9 1.3a1 1 0 0 1 0 1.9l-3.9 1.3a3 3 0 0 0-1.9 1.9l-1.3 3.9a1 1 0 0 1-1.9 0l-1.3-3.9a3 3 0 0 0-1.9-1.9l-3.9-1.3a1 1 0 0 1 0-1.9l3.9-1.3a3 3 0 0 0 1.9-1.9l1.3-3.9A1 1 0 0 1 10 3zm8-1a1 1 0 0 1 .95.68l.4 1.2.97.32a1 1 0 0 1 0 1.9l-.97.32-.4 1.2a1 1 0 0 1-1.9 0l-.4-1.2-.97-.32a1 1 0 0 1 0-1.9l.97-.32.4-1.2A1 1 0 0 1 18 2z"/></svg>{{ t('ai.title') }}</h3>
         <div v-if="!aiReady()" class="ai-setup">
+          <p v-if="isDDLI()">{{ t('ddli.aiUnavailable') }}</p>
+          <template v-else>
           <p>{{ t('ai.setupHint') }}</p>
           <ol class="ai-steps">
             <li>{{ t('ai.step1') }}</li>
@@ -3534,6 +3551,7 @@ onBeforeUnmount(() => {
             <button class="btn btn-sm" @click="router.push('/settings')">{{ t('ai.goSettings') }}</button>
           </div>
           <p class="ai-setup-alt">{{ t('ai.setupAlt') }}</p>
+          </template>
         </div>
         <template v-else>
           <div ref="aiListEl" class="panel-body ai-list">

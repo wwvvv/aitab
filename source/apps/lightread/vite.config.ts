@@ -24,6 +24,7 @@ function ddliDocument(): Plugin {
   return { name:'ddli-reading-document', transformIndexHtml(html) {
     if (!ddli) return html
     return html.replace(/<title>[^<]*<\/title>/,'<title>阅读</title>')
+      .replace(/href="(?:\/lightread)?\/favicon\.svg"/,'href="/__ddli/app-icons/reader.svg"')
       .replace(/(<meta\s+(?:name|property)="(?:description|keywords|og:title|og:description|og:site_name|twitter:title|twitter:description)"\s+content=")[^"]*(")/g,'$1阅读 · DDLI$2')
       .replace('轻阅无法在当前系统','阅读无法在当前系统')
       .replace('LightRead needs a newer','Reading needs a newer')
@@ -81,12 +82,12 @@ export default defineConfig({
       name: ddli ? '阅读' : 'LightRead 轻阅',
       short_name: ddli ? '阅读' : '轻阅',
       lang: 'zh-CN',
-      description: ddli ? 'DDLI 阅读组件' : '开源电子书与 PDF 阅读器 · PDF 对照翻译、点睛阅读、本地书库、书单、阅读记录与听书',
+      description: ddli ? 'AiTab 阅读组件' : '开源电子书与 PDF 阅读器 · PDF 对照翻译、点睛阅读、本地书库、书单、阅读记录与听书',
       theme_color: '#1664FF',
       background_color: '#F7F8FA',
       display: ddli ? 'fullscreen' : 'standalone',
       ...(ddli ? { id: ddliBase, start_url: ddliBase, scope: ddliBase, display_override: ['fullscreen', 'standalone'] } : {}),
-      icons: [
+      icons: ddli ? [{ src: '/__ddli/app-icons/reader.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] : [
         { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
         // 安卓桌面自适应图标: 字形在安全区内, 满版底色可被任意形状裁切
