@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {onMounted,reactive,ref} from 'vue';
 import {Page} from '@vben/common-ui';
-import {Alert,Button,Input,Modal,Select,Switch,Table,message} from 'ant-design-vue';
+import {Alert,Button,Input,Modal,Select,Switch,Table,Tag,message} from 'ant-design-vue';
 import {ddli} from '#/api/ddli';
 type Wallpaper={id:string;name:string;raw:string;thumb:string;categories:string[];hotRank:number|null;published:boolean};
-const rows=ref<Wallpaper[]>([]),busy=ref(false),error=ref(''),dialog=ref(false),editing=ref('');
+const rows=ref<Wallpaper[]>([]),busy=ref(false),error=ref(''),modalError=ref(''),dialog=ref(false),editing=ref('');
 const defaults=()=>({q:'',category:'',status:'all'});
 const filters=reactive(defaults()),applied=reactive(defaults());
 const page=ref(1),pageSize=ref(20),total=ref(0);
@@ -12,8 +12,8 @@ const blank=()=>({name:'',raw:'',thumb:'',categories:[] as string[],published:fa
 const form=reactive(blank());
 const categories=[['自然','nature'],['动漫','acg'],['艺术','art'],['建筑','architecture'],['生命','life'],['纹理','geometry'],['人物','people'],['其他','other']].map(([label,value])=>({label,value}));
 const categoryName=(values:string[])=>values.length?values.map(v=>categories.find(c=>c.value===v)?.label||v).join('、'):'仅全部';
-const columns=[{title:'壁纸名称',dataIndex:'name'},{title:'预览',key:'preview'},{title:'分类',key:'category'},{title:'原版最热排名',key:'hotRank'},{title:'状态',key:'published'},{title:'操作',key:'actions'}];
-async function run(fn:()=>Promise<void>){if(busy.value)return;busy.value=true;error.value='';try{await fn();}catch(e){error.value=e instanceof Error?e.message:'操作失败';}finally{busy.value=false;}}
+const columns=[{title:'壁纸名称',dataIndex:'name',width:220,ellipsis:true},{title:'预览',key:'preview',width:140},{title:'分类',key:'category',width:180},{title:'原版最热排名',key:'hotRank',width:160},{title:'状态',key:'published',width:100},{title:'操作',key:'actions',width:220}];
+async function run(fn:()=>Promise<void>,targetError=error){if(busy.value)return;busy.value=true;targetError.value='';try{await fn();}catch(e){targetError.value=e instanceof Error?e.message:'操作失败';}finally{busy.value=false;}}
 async function refresh(){
  const params=new URLSearchParams({...applied,page:String(page.value),pageSize:String(pageSize.value)});
  const result=await ddli<{items:Wallpaper[];total:number;page:number;pageSize:number}>('/dtab/admin/wallpapers?'+params);
@@ -26,12 +26,12 @@ function changePage(value:{current?:number;pageSize?:number}){
  if(busy.value)return;
  const size=value.pageSize||20;page.value=size===pageSize.value?value.current||1:1;pageSize.value=size;void load();
 }
-function open(row?:Wallpaper){editing.value=row?.id||'';Object.assign(form,blank(),row?{name:row.name,raw:row.raw,thumb:row.thumb,categories:[...row.categories],published:row.published}:{});dialog.value=true;}
+function open(row?:Wallpaper){editing.value=row?.id||'';modalError.value='';Object.assign(form,blank(),row?{name:row.name,raw:row.raw,thumb:row.thumb,categories:[...row.categories],published:row.published}:{});dialog.value=true;}
 async function save(){await run(async()=>{
  if(!form.raw.trim())throw Error('请填写大图地址');
  for(const [label,value] of [['大图地址',form.raw],['缩略图地址',form.thumb]])if(value){try{const url=new URL(value);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();}catch{throw Error(label+'请填写完整的 http 或 https 地址');}}
  await ddli('/dtab/admin/wallpapers'+(editing.value?'/'+editing.value:''),editing.value?'PUT':'POST',{...form});dialog.value=false;await refresh();message.success('壁纸已保存');
-});}
+},modalError);}
 async function toggle(row:Wallpaper){await run(async()=>{const {id,name,raw,thumb,categories}=row;const value={name,raw,thumb,categories};await ddli('/dtab/admin/wallpapers/'+id,'PUT',{...value,published:!row.published});await refresh();message.success(row.published?'已下架，用户当前壁纸和收藏不受影响':'已上架');});}
 onMounted(load);
 </script>

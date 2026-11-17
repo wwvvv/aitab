@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {onMounted,reactive,ref} from 'vue';
 import {Page} from '@vben/common-ui';
-import {Alert,Button,Input,InputNumber,Modal,Select,Switch,Table,message} from 'ant-design-vue';
+import {Alert,Button,Input,InputNumber,Modal,Select,Switch,Table,Tag,message} from 'ant-design-vue';
 import {ddli} from '#/api/ddli';
 type Website={id:string;name:string;url:string;icon:string;category:string;categories:string[];description:string;sortOrder:number;published:boolean};
-const rows=ref<Website[]>([]),busy=ref(false),error=ref(''),dialog=ref(false),editing=ref('');
+const rows=ref<Website[]>([]),busy=ref(false),error=ref(''),modalError=ref(''),dialog=ref(false),editing=ref('');
 const defaults=()=>({q:'',category:'',status:'all'});
 const filters=reactive(defaults()),applied=reactive(defaults());
 const page=ref(1),pageSize=ref(20),total=ref(0);
@@ -12,8 +12,8 @@ const blank=()=>({name:'',url:'',icon:'',categories:['others'],description:'',so
 const form=reactive(blank());
 const categories=[['浏览器','browser'],['AI','ai'],['应用','app'],['新闻','news'],['影音','music'],['科技','tech'],['图片','photos'],['效率','life'],['学习','education'],['游戏','entertainment'],['购物','shopping'],['社交','social'],['阅读','read'],['出行','sports'],['金融','finance'],['其他','others']].map(([label,value])=>({label,value}));
 const categoryName=(values:string[])=>values.length?values.map(v=>categories.find(c=>c.value===v)?.label||v).join('、'):'仅热门';
-const columns=[{title:'网站名称',dataIndex:'name'},{title:'网址',dataIndex:'url',ellipsis:true},{title:'分类',key:'category'},{title:'排序',dataIndex:'sortOrder'},{title:'状态',key:'published'},{title:'操作',key:'actions'}];
-async function run(fn:()=>Promise<void>){if(busy.value)return;busy.value=true;error.value='';try{await fn();}catch(e){error.value=e instanceof Error?e.message:'操作失败';}finally{busy.value=false;}}
+const columns=[{title:'网站名称',dataIndex:'name',width:180,ellipsis:true},{title:'网址',dataIndex:'url',width:260,ellipsis:true},{title:'分类',key:'category',width:180},{title:'排序',dataIndex:'sortOrder',width:90,align:'right' as const},{title:'状态',key:'published',width:100},{title:'操作',key:'actions',width:220}];
+async function run(fn:()=>Promise<void>,targetError=error){if(busy.value)return;busy.value=true;targetError.value='';try{await fn();}catch(e){targetError.value=e instanceof Error?e.message:'操作失败';}finally{busy.value=false;}}
 async function refresh(){
  const params=new URLSearchParams({...applied,page:String(page.value),pageSize:String(pageSize.value)});
  const result=await ddli<{items:Website[];total:number;page:number;pageSize:number}>('/dtab/admin/websites?'+params);
@@ -26,12 +26,12 @@ function changePage(value:{current?:number;pageSize?:number}){
  if(busy.value)return;
  const size=value.pageSize||20;page.value=size===pageSize.value?value.current||1:1;pageSize.value=size;void load();
 }
-function open(row?:Website){editing.value=row?.id||'';Object.assign(form,blank(),row?{name:row.name,url:row.url,icon:row.icon,categories:[...row.categories],description:row.description,sortOrder:row.sortOrder,published:row.published}:{});dialog.value=true;}
+function open(row?:Website){editing.value=row?.id||'';modalError.value='';Object.assign(form,blank(),row?{name:row.name,url:row.url,icon:row.icon,categories:[...row.categories],description:row.description,sortOrder:row.sortOrder,published:row.published}:{});dialog.value=true;}
 async function save(){await run(async()=>{
  if(!form.name.trim()||!form.url.trim())throw Error('请填写网站名称和网址');
  for(const [label,value] of [['网址',form.url],['图标地址',form.icon]])if(value){try{const url=new URL(value);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();}catch{throw Error(label+'请填写完整的 http 或 https 地址');}}
  await ddli('/dtab/admin/websites'+(editing.value?'/'+editing.value:''),editing.value?'PUT':'POST',{...form});dialog.value=false;await refresh();message.success('网站已保存');
-});}
+},modalError);}
 async function toggle(row:Website){await run(async()=>{const {id,...value}=row;await ddli('/dtab/admin/websites/'+id,'PUT',{...value,published:!row.published});await refresh();message.success(row.published?'已下架，已添加的个人网址不受影响':'已上架');});}
 onMounted(load);
 </script>

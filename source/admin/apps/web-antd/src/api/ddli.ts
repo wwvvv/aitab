@@ -3,7 +3,7 @@ export function clearSessionCache(){csrf='';}
 export async function ddli<T=any>(path:string,method='GET',data?:unknown):Promise<T>{
  const headers:Record<string,string>={'X-Dtab-Client':'newtab-v1'};
  if(data!==undefined)headers['Content-Type']='application/json';
- if(method!=='GET'&&path!=='/dtab/auth/login'){
+ if((method!=='GET'&&path!=='/dtab/auth/login')||path.startsWith('/dtab/admin/billing/')){
   if(!csrf)await session();headers['X-Dtab-CSRF']=csrf;
  }
  const response=await fetch(path,{method,headers,credentials:'same-origin',cache:'no-store',redirect:'error',...(data===undefined?{}:{body:JSON.stringify(data)})});
