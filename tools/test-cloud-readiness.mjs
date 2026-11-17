@@ -106,7 +106,7 @@ try{
  }
  const account=await login(username,password)
  assert.equal((await json('/dtab/admin/capabilities','GET',undefined,account)).data.notesV2,true)
- for(const route of ['/dtab/admin/websites','/dtab/admin/wallpapers','/dtab/admin/widgets','/dtab/admin/capabilities'])assert.equal((await call(route)).status,401)
+ for(const route of ['/dtab/admin/websites','/dtab/admin/wallpapers','/dtab/admin/apps','/dtab/admin/capabilities'])assert.equal((await call(route)).status,401)
  assert.equal((await json('/dtab/admin/capabilities','GET',undefined,account)).data.backups.enabled,false)
  for(const kind of ['desktop','apps']){
   const initial=(await json('/dtab/'+kind,'GET',undefined,account)).data

@@ -11,7 +11,7 @@ const require=createRequire(new URL('source/webos/ddli-lite/package.json',root))
 try{
  await db.query('BEGIN');const rows=(await db.query('SELECT * FROM itab_lite.public_widgets ORDER BY id FOR UPDATE')).rows;
  assert.equal(rows.length,45);assert.ok(rows.every(r=>!r.published&&!r.recommended),'Do not repeat or overwrite later administrator changes');
- const reviewed=rows.filter(r=>imported.eligibleForReview.includes(r.original.component));
+ const reviewed=rows.filter(r=>r.original.component!=='games'&&imported.eligibleForReview.includes(r.original.component));
  for(const r of rows)assert.deepEqual(r.original,snapshot.items.find(i=>i.original._id===r.id).original);
  for(const r of reviewed)assert.ok(preview.rows.some(p=>p.name===r.name&&p.text.includes('添加')));
  await db.query("UPDATE itab_lite.public_widgets SET published=true,recommended=true,review_note='原版入口及实际卡片预览通过；未逐项重测完整操作' WHERE id=ANY($1::text[])",[reviewed.map(r=>r.id)]);

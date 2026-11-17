@@ -68,7 +68,10 @@ async function main() {
   console.log('Importing public_widgets...');
   const widgetsSql = `
     INSERT INTO itab_lite.public_widgets
-    SELECT * FROM jsonb_populate_recordset(NULL::itab_lite.public_widgets, $BATCH$${JSON.stringify(public_widgets)}$BATCH$::jsonb)
+      (id, original, name, description, icon, categories, sort_order, published, recommended, review_note, requires_login, tier)
+    SELECT id, original, name, description, icon, categories, sort_order, published, recommended, review_note,
+      COALESCE(requires_login, false), COALESCE(tier, 'free')
+    FROM jsonb_populate_recordset(NULL::itab_lite.public_widgets, $BATCH$${JSON.stringify(public_widgets)}$BATCH$::jsonb)
     ON CONFLICT (id) DO NOTHING;
   `;
   psql(null, widgetsSql);

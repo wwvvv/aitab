@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),fixtures=path.join(root,'artifacts/native
 const directory=path.join(root,'artifacts','reader-native-guest-browser-'+Date.now());await fs.mkdir(directory);
 const report={startedAt:new Date().toISOString(),passed:false,checks:[],pageErrors:[],readerWrites:[]};
 let browser,context,page,other,stage='open';const pass=(name,detail)=>{report.checks.push({name,passed:true,detail});console.log(JSON.stringify({check:name,passed:true}));};
-const localBooks=()=>page.evaluate(async()=>{const {createReaderApi}=await import('/__ddli/reader/reader-api.mjs');return (await createReaderApi().list()).books;});
+const localBooks=()=>page.evaluate(async()=>{const {createReaderApi}=await import('/__ddli/apps/reader/reader-api.mjs');return (await createReaderApi().list()).books;});
 async function ready(){await page.locator('.ddli-reader').waitFor();await page.getByRole('button',{name:'导入书籍',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('#import-button')?.disabled);}
 try{
  browser=await chromium.launch({channel:'chrome',headless:true});context=await browser.newContext({viewport:{width:1440,height:900},locale:'zh-CN',serviceWorkers:'block'});page=await context.newPage();page.setDefaultTimeout(18000);

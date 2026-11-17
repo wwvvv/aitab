@@ -118,7 +118,7 @@ try{
  ensure(capabilities.notesV2===true&&capabilities.historyRestore===true,'NEW_CAPABILITIES_DISABLED');
  const users=(await json('/dtab/admin/users','GET',undefined,admin)).data;
  ensure(Array.isArray(users)&&users.some(x=>x.username==='upgrade_admin'&&x.administrator===true),'ADMINISTRATOR_ROLE_MISSING');
- for(const route of ['/dtab/admin/websites','/dtab/admin/wallpapers','/dtab/admin/widgets','/dtab/admin/settings'])await json(route,'GET',undefined,admin);
+ for(const route of ['/dtab/admin/websites','/dtab/admin/wallpapers','/dtab/admin/apps','/dtab/admin/settings'])await json(route,'GET',undefined,admin);
  await json('/dtab/admin/backups','GET',undefined,admin,capabilities.backups.enabled?200:503);
  pass('public catalogs and administrator capability/authorization reads',{backupListingEnabled:capabilities.backups.enabled});
 

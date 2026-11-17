@@ -11,6 +11,7 @@ import {createWidgets} from '../source/webos/ddli-lite/src/widgets.mjs';
 import {createPublic} from '../source/webos/ddli-lite/src/public.mjs';
 import {createAdminHandler} from '../source/webos/ddli-lite/src/admin-handler.mjs';
 import {csrfFor} from '../source/webos/ddli-api/src/lib/contracts.mjs';
+import {loadDatabaseMigrations} from '../source/webos/ddli-lite/src/cloud-database.mjs';
 const root=new URL('../',import.meta.url),require=createRequire(new URL('source/webos/ddli-lite/package.json',root));
 const {Pool}=require('pg'),bcrypt=require('bcryptjs');
 const owner=JSON.parse(await readFile(new URL('runtime/local2331/owner.json',root),'utf8'));
@@ -24,7 +25,8 @@ const pool=new Pool({host:'127.0.0.1',port:15439,user:'postgres',password:owner.
 const origin='http://127.0.0.1:18149',secret=randomBytes(32).toString('hex'),tokens=[];
 const report={checkedAt:new Date().toISOString(),database,passed:false,realPostgres:true,inProcessRequestHandlers:true,currentBusinessDatabaseUsed:false,testDatabaseRetained:true};
 try{
- for(const file of ['schema.sql','migrations/003-admin.sql','migrations/006-public-websites.sql','migrations/007-website-categories.sql','migrations/008-site-basics.sql','migrations/009-public-wallpapers.sql','migrations/010-public-widgets.sql'])await pool.query(await readFile(new URL('source/webos/ddli-lite/'+file,root),'utf8'));
+ for(const migration of await loadDatabaseMigrations())await pool.query(migration.sql);
+ await pool.query('DELETE FROM itab_lite.public_widgets');
  const password=randomBytes(18).toString('hex'),hash=await bcrypt.hash(password,12);
  await pool.query("INSERT INTO itab_lite.members(id,username,nickname,password_hash) VALUES('admin','fixtureadmin','管理员',$1),('friend','fixturefriend','朋友',$1)",[hash]);
  await pool.query("INSERT INTO itab_lite.administrators(member_id) VALUES('admin')");
@@ -37,27 +39,27 @@ try{
  }
 
 
- const value={name:'Dual widget',description:'needle',icon:'https://example.test/icon.svg',categories:['tool','ideas'],sortOrder:3,published:true,recommended:true};
+ const value={name:'Dual widget',description:'needle',icon:'https://example.test/icon.svg',nativeCategories:['tool','ideas'],sortOrder:3,published:true,featured:true};
  const id='a'.repeat(24),pdf='b'.repeat(24),original={_id:id,component:'clock',type:'component',config:{keep:true},downloadCount:123};
  await pool.query('INSERT INTO itab_lite.public_widgets(id,original,name,sort_order) VALUES($1,$2,$3,0),($4,$5,$6,1)',[id,original,'Clock',pdf,{component:'pdfConvert',type:'component'},'PDF']);
- const route='/dtab/admin/widgets';
+ const route='/dtab/admin/apps',item=id=>route+'/widget-'+id;
  assert.equal((await request(route,'')).status,401);assert.equal((await request(route,b.token)).status,403);
  for(const method of ['POST','DELETE'])assert.equal((await request(route,a.token,method,value)).status,405);
- assert.equal((await request(route+'/'+id,b.token,'PUT',value)).status,403);
- assert.equal((await request(route+'/'+id,a.token,'PUT',value,false)).status,403);
- assert.equal((await request(route+'/'+pdf,a.token,'PUT',value)).status,409);
- assert.equal((await request(route+'/'+id,a.token,'PUT',value)).status,200);
+ assert.equal((await request(item(id),b.token,'PUT',value)).status,403);
+ assert.equal((await request(item(id),a.token,'PUT',value,false)).status,403);
+ assert.equal((await request(item(pdf),a.token,'PUT',value)).status,409);
+ assert.equal((await request(item(id),a.token,'PUT',value)).status,200);
  assert.deepEqual((await pool.query('SELECT original FROM itab_lite.public_widgets WHERE id=$1',[id])).rows[0].original,original);
- for(const input of [{...value,component:'evil'},{...value,icon:'javascript:1'},{...value,categories:['tool','tool']}])assert.equal((await request(route+'/'+id,a.token,'PUT',input)).status,400);
- const list=async(q='')=>(await request(route+'?'+q)).body.data;
- assert.equal((await list('category=tool&q=needle&recommended=yes&status=published')).total,1);
- assert.equal((await list('category=ideas')).total,1);assert.equal((await list('q=absent&page=99')).page,1);
+ for(const input of [{...value,component:'evil'},{...value,icon:'javascript:1'},{...value,nativeCategories:['tool','tool']}])assert.equal((await request(item(id),a.token,'PUT',input)).status,400);
+ const list=async(q='')=>(await request(route+'?kind=native&'+q)).body.data;
+ assert.equal((await list('category=utility&q=needle&featured=yes&status=published')).total,1);
+ assert.equal((await list('q=absent&page=99')).page,1);
  const publicApi=createPublic({origin,widgets:service,fetchImpl:()=>{throw Error('Unexpected upstream');}});
  const pub=async(q='')=>{const r=await publicApi.handle(new Request(origin+'/widget/list?'+q));assert.equal(r.status,200);return r.json();};
  assert.equal((await pub()).count,1);assert.deepEqual((await pub()).data[0].config,{keep:true});assert.equal((await pub('category=ideas')).data[0].name,value.name);
  assert.equal((await service.random()).data.length,1);
- await request(route+'/'+id,a.token,'PUT',{...value,recommended:false});assert.equal((await service.random()).data.length,0);
- await request(route+'/'+id,a.token,'PUT',{...value,published:false});assert.equal((await pub()).count,0);
+ await request(item(id),a.token,'PUT',{...value,featured:false});assert.equal((await service.random()).data.length,0);
+ await request(item(id),a.token,'PUT',{...value,published:false});assert.equal((await pub()).count,0);
  for(let n=0;n<42;n++)await pool.query('INSERT INTO itab_lite.public_widgets(id,original,name,sort_order,published,recommended) VALUES($1,$2,$3,$4,true,true)',[n.toString(16).padStart(24,'0'),{component:'clock',type:'component'},'Filler '+n,n]);
  assert.equal((await list()).items.length,20);assert.equal((await list('page=999')).page,3);
  const random=await service.random();assert.equal(random.data.length,6);assert.equal(new Set(random.data.map(r=>r._id)).size,6);

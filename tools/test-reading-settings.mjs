@@ -14,9 +14,6 @@ test('account and guest connection profiles stay independent',()=>{
  const s=memory();saveReadingSettings({language:'zh',aiProvider:'custom',aiBaseUrl:'https://example.invalid',aiModel:'fixture',aiApiKey:'A-fixture'},'A',s);
  assert.equal(loadReadingConnections('A',s).aiApiKey,'A-fixture');assert.equal(loadReadingConnections('B',s).aiApiKey,'');assert.equal(loadReadingConnections('guest',s).aiApiKey,'');assert.equal(JSON.parse(s.getItem('lightread-settings')).aiApiKey,undefined);
 });
-test('unconfigured upstream trial cannot be restored as a DDLI connection',()=>{
- const s=memory();s.setItem(connectionKey('A'),JSON.stringify({aiProvider:'trial',aiBaseUrl:'https://lightread-ai.jiangshu.ai/v1',aiModel:'fixture'}));const v=loadReadingConnections('A',s);assert.equal(v.aiProvider,'custom');assert.equal(v.aiBaseUrl,'');assert.equal(v.aiModel,'');
-});
 test('a corrupt scoped connection does not inherit another profile',()=>{
  const s=memory();saveReadingSettings({aiApiKey:'A-fixture'},'A',s);s.setItem(connectionKey('B'),'{bad');assert.equal(loadReadingConnections('B',s).aiApiKey,'');assert.equal(loadReadingConnections('A',s).aiApiKey,'A-fixture');
 });

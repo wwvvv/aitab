@@ -186,7 +186,7 @@ try{
   {route:'/default-desktop',path:'/dtab/admin/settings',text:'默认桌面'},
   {route:'/websites',path:'/dtab/admin/websites',text:'Browser fixture website'},
   {route:'/wallpapers',path:'/dtab/admin/wallpapers',text:'Browser fixture wallpaper'},
-  {route:'/widgets',path:'/dtab/admin/widgets',text:'Browser fixture widget'},
+  {route:'/apps',path:'/dtab/admin/apps',text:'Browser fixture widget'},
   {route:'/backups',path:'/dtab/admin/capabilities',text:'当前环境尚未启用备份归档查看。'}
  ]
  for(const item of adminPages){

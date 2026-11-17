@@ -28,17 +28,17 @@ try{
  }
  const hot=await get('/widget/list?sortKey=downloadCount&size=50');assert.deepEqual(hot.data.map(r=>r._id),[...expected].sort((a,b)=>(b.original.downloadCount||0)-(a.original.downloadCount||0)||a.originalRank-b.originalRank).map(i=>i.original._id));
  for(let i=0;i<3;i++){const random=await get('/widget/random?size=6');assert.equal(random.data.length,6);assert.equal(new Set(random.data.map(r=>r._id)).size,6);assert.ok(random.data.every(r=>allowed.has(r._id)));}
- assert.equal((await fetch(origin+'/dtab/admin/widgets')).status,401);
+ assert.equal((await fetch(origin+'/dtab/admin/apps')).status,401);
  const accounts=JSON.parse(await readFile(new URL('runtime/history2331/accounts.json',root)));
  async function login(username){const r=await fetch(origin+'/dtab/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Dtab-Client':'newtab-v1'},body:JSON.stringify(accounts.find(a=>a.username===username))});assert.equal(r.status,200);const data=(await r.json()).data,cookie=r.headers.getSetCookie().find(c=>c.startsWith(instance.cookieName+'=')).split(';')[0];const client=(path,method='GET')=>fetch(origin+path,{method,headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json','X-Dtab-Client':'newtab-v1','X-Dtab-CSRF':data.csrfToken}});clients.push(client);return client;}
  const admin=await login('historyadmin'),friend=await login('historyfriend');
 
- assert.equal((await friend('/dtab/admin/widgets')).status,403);
- const adminList=async q=>{const r=await admin('/dtab/admin/widgets?'+q);assert.equal(r.status,200);return (await r.json()).data;};
+ assert.equal((await friend('/dtab/admin/apps')).status,403);
+ const adminList=async q=>{const r=await admin('/dtab/admin/apps?kind=native&'+q);assert.equal(r.status,200);return (await r.json()).data;};
  assert.equal((await adminList('')).total,45);assert.equal((await adminList('status=published')).total,25);assert.equal((await adminList('status=unpublished')).total,20);
- assert.equal((await adminList('recommended=yes')).total,25);assert.equal((await adminList('q=PDF')).items[0].published,false);
+ assert.equal((await adminList('featured=yes')).total,25);assert.equal((await adminList('q=PDF')).items[0].published,false);
  assert.equal((await adminList('page=999')).page,3);assert.equal((await adminList('q=ddli-no-match&page=9')).page,1);
- assert.equal((await admin('/dtab/admin/widgets','POST')).status,405);
+ assert.equal((await admin('/dtab/admin/apps','POST')).status,405);
  for(const q of ['category=bad','size=51','page=0'])assert.equal((await fetch(origin+'/widget/list?'+q)).status,400);
  const after={};for(const name of Object.keys(baseline.before)){const rows=(await pool.query('SELECT to_jsonb(t) AS row FROM itab_lite.'+name+' t ORDER BY to_jsonb(t)::text')).rows;after[name]={count:rows.length,sha256:hash(JSON.stringify(rows))};}assert.deepEqual(after,baseline.before);
  for(const [file,digest]of Object.entries(baseline.privateFileHashes))assert.equal(hash(await readFile(new URL(file,root))),digest);
