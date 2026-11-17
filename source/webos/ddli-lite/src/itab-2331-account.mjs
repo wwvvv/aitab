@@ -6,13 +6,15 @@ export function adaptItabAccountModule(bytes){
  if(createHash('sha256').update(bytes).digest('hex')!=='c787881ea40e1c5256b9fbca1386a7bf95485823c11c080fd5c809886728ce57')throw Error('ITAB_ACCOUNT_MODULE_CHANGED');
  return Buffer.from(`import {y as M,az as defineAsyncComponent} from '/chunks/vendor-vue-Nq1w0RH7.js';
 import {u as useUser} from '/chunks/stocksCache-Bg9B71aN.js';
-import {L as messageBox} from '/chunks/vendor-element-plus-n6HoeMX0.js';
+import {L as messageBox,e as ElButton} from '/chunks/vendor-element-plus-n6HoeMX0.js';
+import {D as AccountTabs} from '/chunks/d-tabs-x-CSsMOzdF.js';
 import {createWalletComponent as ddliCreateWallet} from '/__ddli/account-wallet.mjs';
 import {createProfileComponent} from '/__ddli/account-profile.mjs';
 import {createLoginRecoveryComponent} from '/__ddli/login-selection.mjs';
 import {nativeBridge as ddliBridge} from '/__ddli/native-bridge.mjs';
 const Profile=createProfileComponent(M),Wallet=ddliCreateWallet(M),Recovery=createLoginRecoveryComponent(M);
 const Backup=defineAsyncComponent(()=>import('${backupModulePath}'));
+const accountSections=[{id:'account',name:'账户与安全'},{id:'sync',name:'同步与备份'},{id:'wallet',name:'钱包与权益'}];
 const ddliTools={
  props:{identity:String},
  data(){return {state:'loading',operations:[],retentionSeconds:0,generation:0}},
@@ -37,7 +39,7 @@ const ddliTools={
  render(){
   const labels={'image-ocr':'图片 OCR','images-to-pdf':'图片转 PDF','pdf-to-images':'PDF 转图片','merge-pdf':'PDF 合并','split-pdf':'PDF 拆分','pdf-to-word':'PDF 转 Word（文字）','pdf-to-excel':'PDF 转 Excel（文字）','pdf-to-ppt':'PDF 转 PPT（页面图片）'};
   const available=Object.entries(labels).filter(([key])=>this.operations.includes(key)).map(([,name])=>name);
-  return M('li',{class:'setting-panel lh24 mt-5 ddli-account-section'},[
+  return M('section',{class:'setting-panel lh24 mt-5 ddli-account-section'},[
    M('div',{class:'d-main ddli-settings-card-title'},'免费工具'),
    M('p',{class:'d-sub ddli-settings-card-desc',role:'status'},this.state==='loading'?'正在读取状态…':this.state==='error'?'状态读取失败':available.length?available.join('、'):'暂未启用'),
    this.state==='ready'&&this.retentionSeconds>0?M('p',{class:'d-sub ddli-settings-card-desc'},'文件及历史保留 '+Math.ceil(this.retentionSeconds/60)+' 分钟。'):null,
@@ -64,16 +66,15 @@ export default {
   return M('div',{class:'account-card'},[
    this.error?M('p',{role:'alert',class:'ddli-settings-card-desc'},this.error):null,
    signed?M('div',null,[
-    M('nav',{class:'ddli-settings-actions','aria-label':'账号分区',style:{marginBottom:'16px'}},[['account','账号'],['sync','同步与备份'],['wallet','积分'],['tools','工具']].map(([id,label])=>M('button',{type:'button',class:'ddli-settings-action'+(this.section===id?' ddli-settings-primary':''),style:{minHeight:'44px'},'aria-pressed':this.section===id,onClick:()=>{this.section=id}},label))),
-    M('section',{'aria-label':'账号',style:{display:this.section==='account'?'':'none'}},[
+    M(AccountTabs,{modelValue:this.section,data:accountSections,'onUpdate:modelValue':value=>{this.section=value},'aria-label':'账户分区',style:{marginBottom:'16px'}},{row:({row})=>M(ElButton,{link:true,type:this.section===row.id?'primary':'default','aria-pressed':this.section===row.id,style:{minHeight:'44px',whiteSpace:'normal',maxWidth:'100%'}},()=>row.name)}),
+    M('section',{'aria-label':'账户与安全',style:{display:this.section==='account'?'':'none'}},[
     M(Profile,{identity:this.user._id,onUpdated:user=>{Object.assign(this.user,user,{_id:user.userId})}}),
     M('section',{class:'setting-panel ddli-settings-row-card'},[
      M('div',{class:'ddli-settings-row-copy'},[M('h3',{class:'ddli-settings-card-title'},'退出当前账号')]),
      M('button',{type:'button',class:'ddli-settings-action ddli-settings-danger',disabled:this.loggingOut,onClick:this.logout},this.loggingOut?'正在保存…':'退出登录')
     ])]),
     M('section',{'aria-label':'同步与备份',style:{display:this.section==='sync'?'':'none'}},[M(Backup),M(Recovery,{identity:this.user._id})]),
-    M('section',{'aria-label':'积分',style:{display:this.section==='wallet'?'':'none'}},[M(Wallet,{identity:this.user._id})]),
-    M('section',{'aria-label':'工具',style:{display:this.section==='tools'?'':'none'}},[M(ddliTools,{identity:this.user._id})])
+    M('section',{'aria-label':'钱包与权益',style:{display:this.section==='wallet'?'':'none'}},[M(Wallet,{identity:this.user._id}),M(ddliTools,{identity:this.user._id})])
    ]):M('section',{class:'setting-panel ddli-settings-card'},[
     M('h3',{class:'ddli-settings-card-title'},'未登录'),
     M('p',{class:'ddli-settings-card-desc'},'登录后同步桌面、管理个人资料与恢复点。'),
