@@ -1,4 +1,5 @@
 import {mergeSyncData} from './sync-merge.mjs';
+import {hasSnapshotEdits} from './sync-snapshot-change.mjs';
 
 // Coordinates the choice without writing either side until the user confirms.
 const stable=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
@@ -6,6 +7,28 @@ const noteContent=rows=>rows.filter(row=>row&&!row.deleted&&row.id!=='__itabNote
 function comparable(value,v2=false){return {baseConfig:value.desktop.baseConfig,navConfig:value.desktop.navConfig,unionConfig:value.desktop.unionConfig||[],notes:v2?noteContent(value.notes):value.notes.filter(row=>row&&!row.deleted&&row.id!=='__itabNotesMeta__'&&row._meta!=='sync').map(row=>({...row,id:String(row.id)})).sort((a,b)=>a.id.localeCompare(b.id)),todo:value.apps.todo,todoFolder:value.apps.todoFolder};}
 const revision=value=>[value.revision,value.desktop?.revision,value.apps?.revision];
 const changed=(a,b,v2)=>stable(revision(a))!==stable(revision(b))||stable(comparable(a,v2))!==stable(comparable(b,v2));
+export function hasLocalSyncEdits(local,baseline){
+ const shape=value=>{
+  const {baseConfig,navConfig,unionConfig,...apps}=comparable(value,baseline.expected.notesEnabled);
+  return {desktop:{baseConfig,navConfig,unionConfig},apps};
+ };
+ return hasSnapshotEdits(shape(baseline),shape(local));
+}
+export function describeSyncDifference(local,cloud){
+ const left=comparable(local,cloud.expected?.notesEnabled),right=comparable(cloud,cloud.expected?.notesEnabled),rows=[];
+ if(stable(left.baseConfig)!==stable(right.baseConfig)||stable(left.unionConfig)!==stable(right.unionConfig))rows.push({section:'settings'});
+ for(const section of ['navConfig','notes','todo','todoFolder']){
+  const a=left[section]??[],b=right[section]??[];
+  if(stable(a)===stable(b))continue;
+  const localRows=new Map(a.map(row=>[String(row.id),row])),cloudRows=new Map(b.map(row=>[String(row.id),row]));
+  let onlyLocal=0,onlyCloud=0,different=0;
+  for(const [id,row] of localRows){if(!cloudRows.has(id))onlyLocal++;else if(stable(row)!==stable(cloudRows.get(id)))different++;}
+  for(const id of cloudRows.keys())if(!localRows.has(id))onlyCloud++;
+  const reordered=!onlyLocal&&!onlyCloud&&a.some((row,index)=>String(row.id)!==String(b[index]?.id));
+  rows.push({section,onlyLocal,onlyCloud,different,reordered});
+ }
+ return rows;
+}
 export async function chooseLoginData({local,localTimestamp=0,forcePrompt=false,owner,user,read,replace,choose,check,recapture,backup,pause=()=>{}}){
  const eligible=owner===null||owner===user.userId;
  let forceChoice=forcePrompt;
@@ -16,9 +39,9 @@ export async function chooseLoginData({local,localTimestamp=0,forcePrompt=false,
   if(changed(before,local,v2))forceChoice=true;
   const same=eligible&&stable(comparable(local,v2))===stable(comparable(cloud,v2));
   const automatic=!forceChoice&&(same||Number(cloud.timestamp||0)>=Number(localTimestamp||0));
-  const selection=automatic?'cloud':await choose({eligible,cloud,local});
+  const selection=automatic?'cloud':await choose({eligible,cloud,local,localTimestamp});
   await check();
-  if(selection==null||selection==='cancel')throw Object.assign(Error('已取消登录，原有数据未被替换'),{code:'DDLI_LOGIN_CANCELLED'});
+  if(selection==null||selection==='cancel')throw Object.assign(Error('已取消，原有数据未被替换'),{code:'DDLI_LOGIN_CANCELLED'});
   const choice=typeof selection==='string'?selection:selection?.choice;
   const priority=typeof selection==='object'?selection?.priority:undefined;
   if(!['cloud','local','merge'].includes(choice)||choice!=='cloud'&&!eligible||choice==='merge'&&!['local','cloud'].includes(priority))throw Error('无法使用此本机数据');
@@ -58,10 +81,10 @@ export function pauseLoginEditing(){
 }
 function resumeLoginEditing(){if(previousInert===undefined)return;document.body.inert=previousInert;previousInert=undefined;editingMask?.remove();editingMask=null;}
 
-// The main conflict dialog cannot be dismissed; the merge page can go back.
-export async function showLoginChoice({eligible,local}){
+// Backdrop/Escape never silently choose data; explicit cancel leaves both sides intact.
+export async function showLoginChoice({eligible,local,cloud,localTimestamp=0}){
  resumeLoginEditing();
- const [{L:messageBox},{I:h}]=await Promise.all([import('/chunks/vendor-element-plus-n6HoeMX0.js'),import('/chunks/vendor-vue-Nq1w0RH7.js')]);
+ const [{L:messageBox,e:Button},{y:h}]=await Promise.all([import('/chunks/vendor-element-plus-n6HoeMX0.js'),import('/chunks/vendor-vue-Nq1w0RH7.js')]);
  const dialog=(title,render)=>new Promise((resolve,reject)=>{
   let settled=false;
   const select=value=>{if(settled)return;settled=true;messageBox.close();resolve(value);};
@@ -69,18 +92,31 @@ export async function showLoginChoice({eligible,local}){
   messageBox.alert(content,title,{customClass:'ddli-login-choice',showConfirmButton:false,showClose:false,closeOnClickModal:false,closeOnPressEscape:false})
    .catch(error=>{if(!settled)reject(error);});
  });
- const button=(label,action,disabled=false,primary=false,quiet=false)=>h('button',{type:'button',class:quiet?'el-button ddli-login-choice-quiet':primary?'el-button el-button--primary':'el-button',disabled,onClick:action},label);
+ const button=(label,action,disabled=false,primary=false,quiet=false)=>h(Button,{type:primary?'primary':undefined,class:quiet?'ddli-login-choice-quiet':undefined,disabled,onClick:action},{default:()=>label});
  const text=value=>h('p',{class:'ddli-login-choice-text'},value);
  const actions=children=>h('div',{class:'ddli-login-choice-actions'},children);
+ const time=value=>Number.isFinite(Number(value))&&Number(value)>0?new Date(Number(value)).toLocaleString('zh-CN',{hour12:false}):'未知';
+ const difference=row=>{
+  if(row.section==='settings')return '桌面设置不同';
+  const label={navConfig:'分组',notes:'便签',todo:'待办',todoFolder:'待办清单'}[row.section],parts=[];
+  if(row.onlyLocal)parts.push(`仅本机 ${row.onlyLocal}`);if(row.onlyCloud)parts.push(`仅云端 ${row.onlyCloud}`);if(row.different)parts.push(`内容不同 ${row.different}`);if(row.reordered)parts.push('顺序不同');
+  return `${label}：${parts.join('，')}`;
+ };
+ const details=()=>{
+  const rows=describeSyncDifference(local,cloud);
+  return [text('本机修改：'+time(localTimestamp)),text('云端修改：'+time(cloud.timestamp)),...(rows.length?rows.map(row=>text(difference(row))):[text('内容一致，版本不同')])];
+ };
  for(;;){
-  const choice=await dialog('选择登录数据',select=>[
+  const choice=await dialog('选择同步数据',select=>[
    text('本机与云端内容不同。请选择使用的数据，范围包括桌面、便签和待办。'),
+   ...details(),
    text(eligible?'合并前会保存本机恢复副本；使用云端或上传本机不会保存本机备份。':'本机缓存属于其他账号，不能上传或合并。'),
    actions([
     button('使用云端',()=>select('cloud')),
     button('上传本机',()=>select('local'),!eligible),
     button('合并数据',()=>select('merge'),!eligible,true),
-    button('导出本机数据',()=>downloadLoginRecovery(local),false,false,true)])]);
+    button('导出本机数据',()=>downloadLoginRecovery(local),false,false,true),
+    button('取消',()=>select('cancel'),false,false,true)])]);
   if(choice!=='merge')return choice;
   const priority=await dialog('选择合并优先版本',select=>[
    text('优先版本决定设置、顺序和同 ID 内容；另一端独有项目会补入。单边删除的项目可能重新出现。'),

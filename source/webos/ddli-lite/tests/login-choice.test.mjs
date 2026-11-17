@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chooseLoginData} from '../src/browser/login-selection.mjs';
+import {chooseLoginData,describeSyncDifference} from '../src/browser/login-selection.mjs';
 const data=(theme='cloud')=>({desktop:{schemaVersion:1,baseConfig:{theme},navConfig:[],unionConfig:[]},apps:{schemaVersion:1,notes:[],todo:[],todoFolder:[]},notes:[],expected:{desktopRevision:1,appsRevision:1,notesCursor:1,notesEnabled:false}});
 function setup({owner=null,choices=['cloud'],cloud=data(),local=data('local'),localTimestamp=2}={}){
  const writes=[],backups=[];let selected=0,current={...cloud,timestamp:1};
@@ -45,4 +45,22 @@ test('local edits after choosing trigger a fresh decision',async()=>{
  const f=setup({choices:['local','cloud']});let count=0;
  f.args.recapture=async()=>++count===1?data('local'):data('changed');
  await chooseLoginData(f.args);assert.equal(f.selected,2);assert.equal(f.writes.length,0);
+});
+test('difference summary distinguishes unique tasks from conflicting task content',()=>{
+ const local=data(),cloud=data();
+ local.apps.todo=[{id:'a',title:'local edit'},{id:'b',title:'local only'}];
+ cloud.apps.todo=[{id:'a',title:'cloud edit'},{id:'c',title:'cloud only'}];
+ assert.deepEqual(describeSyncDifference(local,cloud),[{section:'todo',onlyLocal:1,onlyCloud:1,different:1,reordered:false}]);
+});
+test('difference summary reports reordering but ignores V2 cursor metadata',()=>{
+ const local=data(),cloud=data();cloud.expected.notesEnabled=true;
+ local.desktop.navConfig=[{id:'a'},{id:'b'}];cloud.desktop.navConfig=[{id:'b'},{id:'a'}];
+ local.notes=[{id:'n',title:'same',content:'line one\\nline two',ut:1},{id:'__itabNotesMeta__',cursor:1}];
+ cloud.notes=[{id:'n',title:'same',content:'line one\\nline two',ut:9},{id:'__itabNotesMeta__',cursor:9}];
+ assert.deepEqual(describeSyncDifference(local,cloud),[{section:'navConfig',onlyLocal:0,onlyCloud:0,different:0,reordered:true}]);
+});
+test('explicit cancellation preserves both snapshots and performs no write or backup',async()=>{
+ const f=setup({choices:['cancel']}),before=structuredClone(f.args.local);
+ await assert.rejects(chooseLoginData(f.args),error=>error.code==='DDLI_LOGIN_CANCELLED');
+ assert.deepEqual(f.args.local,before);assert.deepEqual(f.writes,[]);assert.deepEqual(f.backups,[]);
 });

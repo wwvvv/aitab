@@ -107,3 +107,23 @@ test('history refresh reads current documents but never hydrates legacy notes ov
   await assert.rejects(bridge.request('/itab/update',{todo:[]}),/重新打开/);
  }
 });
+test('a confirmed sync choice invalidates queued old payloads but permits new edits',async()=>{
+ const user={userId:'u'},base=envelope(),writes=[];let remote=base,local={desktop:base.desktop,apps:base.apps,notes:[]},release,started;
+ const gate=new Promise(resolve=>{release=resolve;}),choosing=new Promise(resolve=>{started=resolve;});
+ const client={login:async()=>user,refresh:async()=>user,sync:async(operation,input)=>{
+  if(operation==='read')return structuredClone(remote);
+  writes.push(input);
+  if(writes.length===1){remote=envelope(base.desktop,{...base.apps,todo:[{id:'t',content:'chosen cloud'}]},{...base.expected,appsRevision:2});throw Object.assign(Error('conflict'),{status:409});}
+  remote=syncReadResult({...remote,...input.modules,expected:{...remote.expected,appsRevision:3},timestamp:3});return structuredClone(remote);
+ }};
+ const bridge=createNativeBridge({client,hydrate:async data=>{local={desktop:{schemaVersion:1,baseConfig:data.baseConfig,navConfig:data.navConfig,unionConfig:data.unionConfig||[]},apps:{schemaVersion:1,notes:data.notes,todo:data.todo,todoFolder:data.todoFolder},notes:data.notes};},
+  loginChoice:{capture:async()=>structuredClone(local),owner:()=>user.userId,choose:async()=>{started();await gate;return 'cloud';},backup:async()=>{},transition:fn=>fn(),markDestructive:()=>{},pause:()=>{}}});
+ await bridge.request('/user/login',{username:'u'});
+ local.apps.todo=[{id:'t',content:'local before choice'}];
+ const first=bridge.request('/itab/update',{todo:local.apps.todo});await choosing;
+ const old=assert.rejects(bridge.request('/itab/update',{todo:[{id:'t',content:'queued old payload'}]}),error=>error.code==='DDLI_SYNC_STALE_WRITE');
+ release();await first;await old;
+ assert.equal(remote.apps.todo[0].content,'chosen cloud');assert.equal(local.apps.todo[0].content,'chosen cloud');assert.equal(writes.length,1);
+ local.apps.todo=[{id:'t',content:'new deliberate edit'}];await bridge.request('/itab/update',{todo:local.apps.todo});
+ assert.equal(remote.apps.todo[0].content,'new deliberate edit');
+});

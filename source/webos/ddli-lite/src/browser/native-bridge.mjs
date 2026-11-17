@@ -4,7 +4,7 @@ import {chooseLoginData,showLoginChoice,captureNativeChoice,saveLoginRecovery,wi
 import {createCloudSync} from './cloud-sync.mjs';
 import {localSyncTimestamp,setLocalSyncTimestamp} from './sync-local.mjs';
 export function createNativeBridge({client = createSessionClient(), hydrate = async () => {}, clearCache = async () => {}, setNotesMode = async () => {}, rememberUser = () => {}, guard = createIdentityGuard(),requireLogoutPreflight=false,loginChoice=null,syncClock={read:()=>0,write:()=>{}}} = {}) {
-  let desktop, apps, tail = Promise.resolve(), epoch=0, transitioning=false, historyReloadRequired=false;
+  let desktop, apps, tail = Promise.resolve(), epoch=0, dataEpoch=0, transitioning=false, historyReloadRequired=false;
   const changed=()=>Object.assign(Error('账号正在切换，请等待完成后再操作'),{status:409,code:'DDLI_ACCOUNT_TRANSITION'});
   function enqueue(transition,task){
     if(transitioning)return Promise.reject(changed());
@@ -30,6 +30,9 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
     }
     await verifySync();await setNotesMode(value.expected.notesEnabled);
     const data={...value.desktop,...value.apps};if(notes)delete data.notes;
+    // A decision/hydration invalidates payloads already queued against the old
+    // content, without invalidating the operation applying the selected data.
+    dataEpoch++;
     await hydrate(data,notes?{notes:notes.updates.filter(row=>!row.deleted),cursor:notes.serverTime}:undefined);
     accept(value);
   }
@@ -210,7 +213,13 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
       }
       await client.logout();guard.bind(null);desktop=apps=undefined;sync.clear();await clearCache();
     }); },
-    request(path,input) { return enqueue(path==='/user/login'||path==='/user/register',check=>execute(path,input,check)); } };
+    request(path,input) {
+      const expectedData=dataEpoch;
+      return enqueue(path==='/user/login'||path==='/user/register',check=>{
+        if(path==='/itab/update'&&expectedData!==dataEpoch)throw Object.assign(Error('同步数据已更新，请刷新后继续编辑'),{code:'DDLI_SYNC_STALE_WRITE',status:409});
+        return execute(path,input,check);
+      });
+    } };
 }
 export const nativeBridge = createNativeBridge({guard:identityGuard,requireLogoutPreflight:true,
  syncClock:{read:localSyncTimestamp,write:timestamp=>{setLocalSyncTimestamp(timestamp);window.dispatchEvent(new Event('ddli-sync-saved'));}},

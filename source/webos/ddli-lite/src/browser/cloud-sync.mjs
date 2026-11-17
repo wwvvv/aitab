@@ -1,4 +1,4 @@
-import {chooseLoginData} from './login-selection.mjs';
+import {chooseLoginData,hasLocalSyncEdits} from './login-selection.mjs';
 export const stableSync=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 // All methods run inside the bridge's account-bound queue. Notes retain their
 // incremental protocol; this coordinator replaces them only after a decision.
@@ -25,7 +25,7 @@ export function createCloudSync({client,capture,apply,choose,backup,check,owner,
    const selected=await chooseLoginData({local,owner:owner(),user,localTimestamp:localTimestamp(),forcePrompt,
     read:async()=>{remote=remote||await read();const value=remote;remote=null;return value;},
     replace:async value=>{const current=await read();if(stableSync(current.expected)!==stableSync(value.expected))throw Object.assign(Error('云端数据已更新'),{status:409});return write(modulesOf(value),current);},
-    choose:async options=>{state='awaiting-decision';return choose(options);},backup,check,recapture:async()=>{lastLocal=await capture();return lastLocal;},pause});
+    choose:async options=>{state='awaiting-decision';return choose({...options,localTimestamp:localTimestamp()});},backup,check,recapture:async()=>{lastLocal=await capture();return lastLocal;},pause});
    await check();if(stableSync(await capture())!==stableSync(lastLocal))throw Error('本机内容已变化，请重新同步');
    await apply(selected);await check();accept(selected);applied=true;confirmed(selected);state='ready';return selected;
   }catch(error){state=error.status===401?'idle':'paused';throw error;}
@@ -35,14 +35,16 @@ export function createCloudSync({client,capture,apply,choose,backup,check,owner,
   clear(){baseline=null;applied=false;state='idle';},
   get baseline(){return baseline;},get state(){return state;},
   async pull(user){
+   const paused=state==='paused'||state==='awaiting-decision';
    const remote=await read(Boolean(baseline)&&applied);
    if(remote.notModified){
+    if(paused)return resolve({user,first:remote,forcePrompt:true});
     state='ready';const local=await capture();await check();
     const modules={desktop:local.desktop,apps:{...baseline.apps,...local.apps}};
     if(!baseline.expected.notesEnabled){modules.notes=local.notes.filter(row=>row&&!row.deleted&&row.id!=='__itabNotesMeta__'&&row._meta!=='sync');modules.apps.notes=modules.notes;}
     return this.push(modules,user);
    }
-   return resolve({user,first:remote});
+   return resolve({user,first:remote,forcePrompt:paused||Boolean(baseline&&hasLocalSyncEdits(await capture(),baseline))});
   },
   resolve,
   async refreshNotes(){
