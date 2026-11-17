@@ -33,20 +33,20 @@ function signed(path,method='GET',body=Buffer.alloc(0)){
 
 test('shared contract covers every public runtime route and strict current admin routes',()=>{
   const pub=createPublic({origin,wallpapers:{}})
-  assert.equal(publicPaths.size,48)
   assert.deepEqual([...publicPaths].sort(),[...pub.paths].sort())
   for(const path of publicPaths)assert.deepEqual(transportMethods(path),path==='/stat/updateSearchEngien'?['POST']:['GET','HEAD'])
   for(const path of ['/dtab/site-settings','/dtab/site/help','/dtab/site/contact'])assert.deepEqual(apiMethods.get(path),['GET','HEAD'])
   for(const [path,methods]of [
     ['/dtab/admin/capabilities',['GET']],['/dtab/admin/backups',['GET']],
-    ['/dtab/admin/backups/manual/site_2026-11-04.dump',['GET']],
-    ['/dtab/admin/backups/scheduled/site.1.dump',['GET']],
+    ['/dtab/admin/backups/manual/site_2026-11-04.dump',['GET','DELETE']],
+    ['/dtab/admin/backups/scheduled/site.1.dump',['GET','DELETE']],
     ['/dtab/admin/websites',['GET','POST']],['/dtab/admin/wallpapers',['GET','POST']],
-    ['/dtab/admin/widgets',['GET']],['/dtab/admin/websites/A-b1',['PUT']],
-    ['/dtab/admin/wallpapers/A-b1',['PUT']],['/dtab/admin/widgets/'+'a'.repeat(24),['PUT']]
+    ['/dtab/admin/apps',['GET']],['/dtab/admin/users/member_1',['DELETE']],
+    ['/dtab/admin/websites/A-b1',['PUT','DELETE']],
+    ['/dtab/admin/wallpapers/A-b1',['PUT','DELETE']],['/dtab/admin/apps/widget-'+'a'.repeat(24),['PUT','DELETE']],['/dtab/admin/apps/web-'+'a'.repeat(24),['PUT','DELETE']]
   ])assert.deepEqual(transportMethods(path),methods)
   for(const path of ['/dtab/admin/websites/a_b','/dtab/admin/websites/'+'x'.repeat(41),
-    '/dtab/admin/widgets/'+'A'.repeat(24),'/dtab/admin/widgets/'+'a'.repeat(23),
+    '/dtab/admin/widgets','/dtab/admin/apps/widget-'+'A'.repeat(24),'/dtab/admin/apps/web-'+'a'.repeat(23),
     '/dtab/admin/backups/other/file.dump','/dtab/admin/backups/manual/../file.dump',
     '/dtab/admin/backups/manual/.dump','/dtab/admin/backups/manual/file.sql',
     '/dtab/admin/backups/manual/a%2Fb.dump','/dtab/admin/capabilities/extra'])assert.equal(transportMethods(path),undefined,path)

@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createBackupArchive} from '../src/admin-backups.mjs';
 import {createAdminHandler} from '../src/admin-handler.mjs';
 import {spawnSync} from 'node:child_process';
+import {csrfFor} from '../../ddli-api/src/lib/contracts.mjs';
 async function fixture(t){
  const artifacts=fileURLToPath(new URL('../../../../artifacts/',import.meta.url));
  await mkdir(artifacts,{recursive:true});const root=await mkdtemp(path.join(artifacts,'admin-backup-test-'));
@@ -47,6 +48,52 @@ test('backup download streams exact bytes with attachment headers and refuses tr
  await assert.rejects(store.download('manual','indirect.dump'),{status:404});
 });
 
+test('archive deletion requires explicit opt-in and removes only the selected completed regular dump',async t=>{
+ const {root,directories,store}=await fixture(t),file=path.join(directories.manual,'selected.dump');
+ await writeFile(file,'selected archive');
+ await writeFile(path.join(directories.manual,'keep.dump'),'keep archive');
+ await writeFile(path.join(directories.manual,'selected.dump.sha256'),'keep checksum');
+ await writeFile(path.join(directories.manual,'last-success'),'1793589150\n');
+ await writeFile(path.join(root,'outside.dump'),'outside archive');
+ await mkdir(path.join(directories.manual,'directory.dump'));
+ await symlink(root,path.join(directories.manual,'indirect.dump'),'junction');
+ await assert.rejects(store.remove('manual','selected.dump'),{status:403});
+ const writable=createBackupArchive(directories,{allowDelete:true});
+ for(const [source,name] of [['unknown','selected.dump'],['manual','../outside.dump'],['manual','x\\outside.dump'],['manual','selected.dump.sha256'],['manual','last-success'],['manual','directory.dump'],['manual','indirect.dump']]){
+  await assert.rejects(writable.remove(source,name),{status:404});
+ }
+ assert.deepEqual(await writable.remove('manual','selected.dump'),{source:'manual',name:'selected.dump'});
+ await assert.rejects(writable.download('manual','selected.dump'),{status:404});
+ await assert.rejects(writable.remove('manual','selected.dump'),{status:404});
+ assert.deepEqual((await writable.list()).items.map(row=>row.name),['keep.dump']);
+ assert.equal(await readFile(path.join(directories.manual,'keep.dump'),'utf8'),'keep archive');
+ assert.equal(await readFile(path.join(directories.manual,'selected.dump.sha256'),'utf8'),'keep checksum');
+ assert.equal(await readFile(path.join(directories.manual,'last-success'),'utf8'),'1793589150\n');
+ assert.equal(await readFile(path.join(root,'outside.dump'),'utf8'),'outside archive');
+});
+
+test('backup DELETE enforces administrator, origin, client and CSRF before unlinking and rejects read-only archives',async t=>{
+ const {directories,store}=await fixture(t),file=path.join(directories.manual,'selected.dump');
+ await writeFile(file,'keep until authorized');
+ const origin='http://127.0.0.1:18139',secret='s'.repeat(40),token='a'.repeat(43),member='b'.repeat(43);
+ const admin={async authorize(value){if(value!==token)throw Object.assign(Error(),{status:403});}};
+ const writable=createBackupArchive(directories,{allowDelete:true});
+ const handle=createAdminHandler({origin,csrfSecret:secret,admin,backups:writable});
+ const headers={Cookie:'ddli_web_token='+token,Origin:origin,'X-Dtab-Client':'newtab-v1','X-Dtab-CSRF':csrfFor(token,secret)};
+ const request=h=>new Request(origin+'/dtab/admin/backups/manual/selected.dump',{method:'DELETE',headers:h});
+ assert.equal((await handle(request({}))).status,401);
+ assert.equal((await handle(request({...headers,Cookie:'ddli_web_token='+member,'X-Dtab-CSRF':csrfFor(member,secret)}))).status,403);
+ for(const name of ['Origin','X-Dtab-Client','X-Dtab-CSRF']){
+  const bad={...headers};delete bad[name];assert.equal((await handle(request(bad))).status,403);
+ }
+ assert.equal((await handle(request({...headers,Origin:'https://foreign.example'}))).status,403);
+ assert.equal((await createAdminHandler({origin,csrfSecret:secret,admin,backups:store})(request(headers))).status,403);
+ assert.equal(await readFile(file,'utf8'),'keep until authorized');
+ assert.equal((await handle(request(headers))).status,200);
+ await assert.rejects(readFile(file),{code:'ENOENT'});
+ assert.equal((await handle(request(headers))).status,404);
+});
+
 test('backup routes authorize before file access, reject writes, handle unavailable service and retain binary responses',async()=>{
  const origin='http://127.0.0.1:18149';let accesses=0;
  const options={origin,csrfSecret:'s'.repeat(40),admin:{async authorize(token){if(token!=='a'.repeat(43))throw Object.assign(Error(),{status:403});}},backups:{async list(){accesses++;return {items:[]};},async download(source,name){accesses++;assert.equal(source,'manual');assert.equal(name,'file.dump');return new Response('exact bytes',{headers:{'Content-Disposition':'attachment'}});}}};
@@ -62,15 +109,6 @@ test('backup routes authorize before file access, reject writes, handle unavaila
  assert.equal((await createAdminHandler({...options,backups:null})(request('/dtab/admin/backups','a'.repeat(43)))).status,503);
 });
 
-test('only 18149 gets two read-only archive mounts and uses the existing backup non-root UID',async()=>{
- const compose=await readFile(new URL('../../../container/compose.history.yaml',import.meta.url),'utf8');
- assert.match(compose,/user: "999:999"/);
- assert.match(compose,/scheduled-backups:\/run\/ddlitab\/backups\/scheduled:ro/);
- assert.match(compose,/history2331\/backups:\/run\/ddlitab\/backups\/manual:ro/);
- assert.ok(!compose.includes('docker.sock'));
- const oldCompose=await readFile(new URL('../../../container/compose.yaml',import.meta.url),'utf8');
- assert.ok(!oldCompose.includes('/run/ddlitab/backups'));
-});
 
 test('latest backup run refuses malformed, oversized and indirect markers without exposing their content',async t=>{
  const {root,directories,store}=await fixture(t),file=path.join(directories.scheduled,'last-run.json');

@@ -2,23 +2,52 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import pg from 'pg'
 import {buildConfig} from './config.mjs'
-export const catalogTables=Object.freeze(['public_websites','public_wallpapers','public_widgets','site_settings'])
-const initialSiteBasics={"name":"DDLI Tab","icon":"","description":"DDLI Tab 个性化新标签页","helpUrl":"","contactUrl":""}
+import {appCenterCatalog} from './app-center-catalog.mjs'
+import {hasExternalIframe} from './external-iframe-components.mjs'
+import {DEFAULT_SITE_BASICS} from './site-settings.mjs'
+export const catalogTables=Object.freeze(['public_websites','public_wallpapers','public_widgets','app_center_apps','site_settings'])
+const legacyTables=catalogTables.filter(table=>table!=='app_center_apps')
+const dataTables=catalogTables.filter(table=>table!=='site_settings')
+const initialSiteBasics=DEFAULT_SITE_BASICS
 const keys={
  public_websites:['id','name','url','icon','category','description','sort_order','published','categories','background_color'],
  public_wallpapers:['id','name','raw','thumb','categories','published','latest_rank','hot_rank','first_published_at'],
- public_widgets:['id','original','name','description','icon','categories','sort_order','published','recommended','review_note'],
+ public_widgets:['id','original','name','description','icon','categories','sort_order','published','recommended','review_note','requires_login','tier'],
+ app_center_apps:['id','name','description','url','allow_iframe','show_cursor','featured','tags','icon_url','cover_image','media','is_live','source','published','sort_order','created_at','updated_at'],
  site_settings:['singleton','registration_open','default_desktop','revision','site_basics'],
+}
+const legacyWidgetKeys=keys.public_widgets.filter(key=>key!=='requires_login'&&key!=='tier')
+const seedWidgets=[
+ {id:'00000000000000000000dd11',original:{_id:'00000000000000000000dd11',component:'reader',name:'阅读',description:'个人书架、EPUB/TXT 阅读与继续阅读',type:'component',insetType:'',src:'',backgroundColor:'#e8eee5',size:'2x2',config:{}},name:'阅读',description:'导入 EPUB / TXT，章节阅读与进度同步。',icon:'',categories:['efficiency','tool'],sort_order:0,published:true,recommended:true,review_note:'AiTab 原生阅读组件；Epub.js 0.3.93 / TXT',requires_login:false,tier:'free'},
+ {id:'00000000000000000000dd12',original:{_id:'00000000000000000000dd12',component:'appcenter',name:'App Center',description:'浏览应用，添加到桌面后点击图标运行',type:'component',insetType:'',src:'',backgroundColor:'',size:'2x2',config:{}},name:'App Center',description:'浏览应用，添加到桌面后点击图标运行',icon:'',categories:['efficiency','tool'],sort_order:1,published:true,recommended:true,review_note:'dalios 网页应用目录；原生弹窗运行',requires_login:false,tier:'free'},
+]
+const seedApps=appCenterCatalog.map((app,index)=>({
+ id:app.id,name:app.name,description:app.description,url:app.url,allow_iframe:app.allowIframe,
+ show_cursor:app.showCursor,featured:app.featured,tags:app.tags,icon_url:app.icon_url,
+ cover_image:app.cover_image,media:app.media,is_live:app.is_live,source:app.source??null,
+ published:app.is_live!==false,sort_order:index,
+}))
+const seedAppKeys=keys.app_center_apps.filter(key=>key!=='created_at'&&key!=='updated_at')
+function orderedApps(rows){return [...rows].sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0)}
+function pristineApps(rows){
+ return rows.every(row=>row.created_at===row.updated_at)&&
+  checksum(orderedApps(rows.map(row=>Object.fromEntries(seedAppKeys.map(key=>[key,row[key]])))))===seedChecksum
 }
 const fail=code=>{throw Object.assign(Error(code),{code})}
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value
 const checksum=tables=>createHash('sha256').update(JSON.stringify(canonical(tables))).digest('hex')
+const seedChecksum=checksum(orderedApps(seedApps))
 const ordered=tables=>Object.fromEntries(catalogTables.map(table=>[table,[...tables[table]].sort((a,b)=>String(a.id??'')<String(b.id??'')?-1:String(a.id??'')>String(b.id??'')?1:0)]))
 export function validateCatalogArchive(archive){
- if(!archive||archive.format!=='ddli-public-catalog-v1'||!archive.tables||Object.keys(archive.tables).length!==4||Object.keys(archive.tables).some(table=>!catalogTables.includes(table)))fail('CATALOG_ARCHIVE_INVALID')
- for(const table of catalogTables){
+ const tables=archive?.format==='ddli-public-catalog-v1'?legacyTables:archive?.format==='ddli-public-catalog-v2'?catalogTables:null
+ if(!tables||!archive.tables||Object.keys(archive.tables).length!==tables.length||Object.keys(archive.tables).some(table=>!tables.includes(table)))fail('CATALOG_ARCHIVE_INVALID')
+ for(const table of tables){
   const rows=archive.tables[table]
-  if(!Array.isArray(rows)||rows.length>(table==='site_settings'?1:100000)||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==keys[table].length||Object.keys(row).some(key=>!keys[table].includes(key))))fail('CATALOG_ARCHIVE_INVALID')
+  if(!Array.isArray(rows)||rows.length>(table==='site_settings'?1:100000)||rows.some(row=>{
+   if(!row||typeof row!=='object'||Array.isArray(row))return true
+   const actual=Object.keys(row),allowed=table==='public_widgets'&&actual.length===legacyWidgetKeys.length?legacyWidgetKeys:keys[table]
+   return actual.length!==allowed.length||actual.some(key=>!allowed.includes(key))
+  }))fail('CATALOG_ARCHIVE_INVALID')
  }
  if(archive.tables.site_settings.length!==1||archive.tables.site_settings[0].singleton!==true)fail('CATALOG_SETTINGS_INVALID')
  if(checksum(archive.tables)!==archive.sha256)fail('CATALOG_CHECKSUM_MISMATCH')
@@ -35,25 +64,34 @@ export async function exportPublicCatalog(pool){
   await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
   await client.query("SET LOCAL TIME ZONE 'UTC'")
   const tables=await snapshot(client)
-  const archive={format:'ddli-public-catalog-v1',exportedAt:new Date().toISOString(),tables,sha256:checksum(tables)}
+  const archive={format:'ddli-public-catalog-v2',exportedAt:new Date().toISOString(),tables,sha256:checksum(tables)}
   validateCatalogArchive(archive);await client.query('COMMIT');return archive
  }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error}finally{client.release()}
 }
 export async function importPublicCatalog(pool,input){
  const archive=validateCatalogArchive(input),tables=structuredClone(archive.tables)
+ tables.public_widgets=tables.public_widgets.map(row=>({requires_login:false,tier:'free',...row}))
  // Cloud preview starts with self-registration closed regardless of the source setting.
  tables.site_settings[0].registration_open=false
- const expected=checksum(ordered(tables)),client=await pool.connect()
+ const client=await pool.connect()
  try{
   await client.query('BEGIN')
   await client.query("SET LOCAL TIME ZONE 'UTC'")
   await client.query("SELECT pg_advisory_xact_lock(hashtext('ddli-public-catalog-v1'))")
   await client.query('LOCK TABLE '+catalogTables.map(table=>'itab_lite.'+table).join(',')+' IN SHARE ROW EXCLUSIVE MODE')
   const before=await snapshot(client)
+  // V1 predates the app catalogue: preserve the target's migration seed.
+  if(archive.format==='ddli-public-catalog-v1')tables.app_center_apps=before.app_center_apps
+  const expected=checksum(ordered(tables))
   if(checksum(before)===expected){await client.query('COMMIT');return {imported:false,alreadyPresent:true,sha256:expected}}
+  if(archive.format==='ddli-public-catalog-v2'&&tables.app_center_apps.some(row=>row.published))fail('CATALOG_EXTERNAL_APP_PUBLISHED')
+  if(tables.public_widgets.some(row=>row.published&&hasExternalIframe(row.original)))fail('CATALOG_EXTERNAL_APP_PUBLISHED')
   const settings=before.site_settings[0]
-  if(catalogTables.slice(0,3).some(table=>before[table].length)||!settings||settings.registration_open||settings.default_desktop!==null||Number(settings.revision)!==1||JSON.stringify(canonical(settings.site_basics))!==JSON.stringify(canonical(initialSiteBasics)))fail('CATALOG_TARGET_NOT_EMPTY')
-  for(const table of catalogTables.slice(0,3)){
+  if(before.public_websites.length||before.public_wallpapers.length||checksum(before.public_widgets)!==checksum(seedWidgets)||!pristineApps(before.app_center_apps)||!settings||settings.registration_open||settings.default_desktop!==null||Number(settings.revision)!==1||JSON.stringify(canonical(settings.site_basics))!==JSON.stringify(canonical(initialSiteBasics)))fail('CATALOG_TARGET_NOT_EMPTY')
+  await client.query('DELETE FROM itab_lite.public_widgets')
+  if(archive.format==='ddli-public-catalog-v2')await client.query('DELETE FROM itab_lite.app_center_apps')
+  for(const table of dataTables){
+   if(table==='app_center_apps'&&archive.format==='ddli-public-catalog-v1')continue
    await client.query('INSERT INTO itab_lite.'+table+' SELECT * FROM jsonb_populate_recordset(NULL::itab_lite.'+table+',$1::jsonb)',[JSON.stringify(tables[table])])
   }
   const site=tables.site_settings[0]

@@ -40,11 +40,11 @@ export function adaptItabComponentSettings(bytes){
       if(!P.value.length)P.value=[{memberTypeName:'工具服务',availableTimes:'暂无已就绪能力'}];
     }catch{if(w.value)P.value=[{memberTypeName:'工具服务',availableTimes:'状态读取失败，请稍后重试'}]}
   }`);
-  s=once(s,'"我的权益"','"DDLI 免费工具"');
+  s=once(s,'"我的权益"','"AiTab 免费工具"');
   s=once(s,'_(e.availableTimes)+"/"+_(e.maxTimes)','_(e.availableTimes)');
   s=once(s,'(d(!0),u(c,null,j(P.value',
     'v("p",{class:"d-sub mt-2"},"第一版免费，无需购买。文件与转换历史仅保留15分钟，服务重启后清空，请及时下载。"),(d(!0),u(c,null,j(P.value');
-  s=once(s,'登录后订阅更多功能','登录后使用 DDLI 免费工具');
+  s=once(s,'登录后订阅更多功能','登录后查看 AiTab 免费工具状态');
   return Buffer.from('import {nativeBridge as __ddliBridge} from "/__ddli/native-bridge.mjs";\n'+s);
 }
 function once(source,before,after){

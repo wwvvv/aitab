@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import { validDesktop } from '../../ddli-api/src/lib/contracts.mjs'
+import {retireMiniGamesDesktop} from './app-center-games-cutover.mjs';
+import {removeRetiredDesktop} from './retired-components.mjs';
 
 export const templatePaths = new Set(['/catalog/desktop-template','/itab/defaultNavConfig','/itab/defaultBaseConfig','/itab/defaultUnionConfig'])
 // A saved default must be readable by the same template code used by guests,
@@ -13,6 +15,7 @@ export function validTemplateDesktop(desktop) {
 export function createTemplate(initialDesktop) {
   if (!validTemplateDesktop(initialDesktop))
     throw Error('Invalid native defaults')
+  initialDesktop=removeRetiredDesktop(retireMiniGamesDesktop(initialDesktop))
   const snapshot=structuredClone({navConfig:initialDesktop.navConfig,baseConfig:initialDesktop.baseConfig,unionConfig:initialDesktop.unionConfig||[]})
   const contentHash=createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')
   const version=(BigInt('0x'+contentHash.slice(0,14))+1n).toString()

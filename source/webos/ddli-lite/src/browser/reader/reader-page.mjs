@@ -2,7 +2,7 @@
 import {createReaderApi} from './reader-api.mjs';
 import {decodeReaderText,readerTextChapters} from './reader-text.mjs';
 let libraries;
-function loadLibraries(){return libraries??=(async()=>{for(const [name,global]of [['jszip.min.js','JSZip'],['epub.min.js','ePub']]){if(globalThis[global])continue;await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/__ddli/reader/vendor/'+name;script.onload=resolve;script.onerror=()=>reject(Error('阅读内核加载失败，请刷新重试'));document.head.append(script);});}})().catch(error=>{libraries=undefined;throw error;});}
+function loadLibraries(){return libraries??=(async()=>{for(const [name,global]of [['jszip.min.js','JSZip'],['epub.min.js','ePub']]){if(globalThis[global])continue;await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/__ddli/apps/reader/vendor/'+name;script.onload=resolve;script.onerror=()=>reject(Error('阅读内核加载失败，请刷新重试'));document.head.append(script);});}})().catch(error=>{libraries=undefined;throw error;});}
 const percent=value=>Math.max(0,Math.min(1,Number(value)||0));
 export function readerModel(){return {books:[],active:null,chapters:[],chapterIndex:0,progress:{location:'',percentage:0,chapter:'',fontSize:18,theme:'light'},loading:false,ready:false,guest:true,blocked:false,status:'正在读取书架…',error:''};}
 export function createReaderController({model:m,surface,nextTick}){
@@ -74,7 +74,7 @@ export function createReaderController({model:m,surface,nextTick}){
  const checkIdentity=()=>{if(document.visibilityState==='visible')api.session().catch(identityError);};const pagehide=()=>{flush(true).catch(()=>{});};
  document.addEventListener('visibilitychange',checkIdentity);window.addEventListener('focus',checkIdentity);window.addEventListener('pagehide',pagehide);
  return {
-  async init({resume=true}={}){try{await loadShelf();m.ready=true;message(api.isGuest?'游客模式 · 书籍与进度仅存本机':'已连接当前 DTab 账号');if(resume&&m.books[0]?.lastReadAt)await open(m.books[0]);}catch(error){identityError(error);}},
+  async init({resume=true}={}){try{await loadShelf();m.ready=true;message(api.isGuest?'游客模式 · 书籍与进度仅存本机':'已连接当前 AiTab 账号');if(resume&&m.books[0]?.lastReadAt)await open(m.books[0]);}catch(error){identityError(error);}},
   open,upload,turn,seek,chooseChapter,onScroll,onKey,flush,applyTheme,
   font(delta){m.progress.fontSize=Math.max(12,Math.min(32,m.progress.fontSize+delta));applyTheme();scheduleSave();},
   async remove(item){if(!confirm(`从${api.isGuest?'本机':'当前账号'}书架移除《${item.title}》及阅读进度？`))return;await flush();if(m.active?.id===item.id){generation++;disposeBook();m.active=null;m.chapters=[];}await api.remove(item.id);await loadShelf();notify();},

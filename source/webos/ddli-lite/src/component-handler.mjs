@@ -195,8 +195,8 @@ export function createComponentHandler({ auth, origin, csrfSecret, allowLocal=fa
       }
       if(path==='/status') return reply(200,{code:200,data:{billingEnabled:false,mode:'local-tools',operations:await ops(),limits,
         history:'15 分钟进程内临时记录，重启即清空，非永久历史'}})
-      if(['/subscriptions','/orders'].includes(path)) return reply(200,{code:200,data:[],msg:'DDLI 未开通付费订阅',billingEnabled:false})
-      if(['/subscribe','/pay'].includes(path)) return reply(501,{code:501,msg:'DDLI 未开通付费订阅',billingEnabled:false})
+      if(['/subscriptions','/orders'].includes(path)) return reply(200,{code:200,data:[],msg:'AiTab 未开通付费订阅',billingEnabled:false})
+      if(['/subscribe','/pay'].includes(path)) return reply(501,{code:501,msg:'AiTab 未开通付费订阅',billingEnabled:false})
       if(path==='/pdf/getCovertStatus') {
         const task=owned(tasks,url.searchParams.get('taskId'),owner)
         if(task.state==='failed') return reply(task.error,{code:task.error,msg:task.message,data:{status:'failed',taskId:task.id}})

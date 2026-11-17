@@ -16,7 +16,7 @@ test('export reader serves native bytes and rejects changed, forged, missing, du
   assert.equal(handle(new Request('https://other.invalid/')).status,403);
   assert.equal(handle(new Request(options.origin+'/',{method:'POST'})).status,405);
   assert.equal(await handle(new Request(options.origin+'/',{method:'HEAD'})).text(),'');
-  for(const route of ['/dtab/auth/login','/admin/','/manifest.json','/background.js','/missing'])assert.equal(handle(new Request(options.origin+route)).status,404);
+  for(const route of ['/dtab/auth/login','/admin/','/manifest.json','/background.js','/missing','/__ddli/duo-photos.mjs','/__ddli/duo-photos.css'])assert.equal(handle(new Request(options.origin+route)).status,404);
   const manifestPath=path.join(result.output,'native-delivery.json'),original=await readFile(manifestPath);
   const target=path.join(result.output,'public/__ddli/session-client.mjs'),originalScript=await readFile(target);
   try {

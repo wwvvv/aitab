@@ -9,6 +9,8 @@ export async function startLocalServer({ runtime, host = '127.0.0.1', port = 181
       typeof runtime?.handle !== 'function' || runtime.config?.mode !== 'local') throw Error('LITE_LOCAL_SERVER_INVALID')
   const configuredHost = new URL(runtime.config.origin).host.toLowerCase()
   const server = createServer(async (req, res) => {
+    const controller=new AbortController()
+    res.once('close',()=>controller.abort())
     try {
       // Listening on loopback is not sufficient protection against DNS rebinding.
       // The ephemeral-port exception exists only for explicitly requested port 0.
@@ -20,7 +22,7 @@ export async function startLocalServer({ runtime, host = '127.0.0.1', port = 181
       }
       if (!req.url?.startsWith('/') || req.url.startsWith('//')) { res.writeHead(400); res.end(); return }
       const request = new Request(runtime.config.origin + req.url, {
-        method: req.method, headers: req.headers,
+        method: req.method, headers: req.headers, signal: controller.signal,
         ...(!['GET', 'HEAD'].includes(req.method) ? { body: Readable.toWeb(req), duplex: 'half' } : {}),
       })
       const pathname = new URL(request.url).pathname

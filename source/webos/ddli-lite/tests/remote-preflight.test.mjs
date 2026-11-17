@@ -11,7 +11,7 @@ test('remote preflight refuses local config and secret reuse before connecting',
  const r=await preflight(env,{resolve:async()=>[{address:'127.0.0.1'}],Client:class{constructor(){connected=true}}})
  assert.equal(r.reason,'NON_PUBLIC_DNS_ADDRESS');assert.equal(connected,false)
 })
-function fixture(overrides={}){
+function fixture(overrides={},missingWidgetColumn=null){
  const calls=[]
  class Client{
   constructor(options){assert.equal(options.ssl.rejectUnauthorized,true);assert.match(options.options,/read_only=on/)}
@@ -21,6 +21,7 @@ function fixture(overrides={}){
    if(sql.includes('server_version_num'))return {rows:[{version:180006,readonly:'on',tls:true,elevated:false,create_db_objects:false,...overrides}]}
    if(sql.includes('to_regclass'))return {rows:[{relation:'present'}]}
    if(sql.startsWith('SELECT version'))return {rows:[{version:2}]}
+   if(missingWidgetColumn&&sql.includes('FROM itab_lite.public_widgets LIMIT 0')&&sql.slice(7,sql.indexOf(' FROM ')).split(',').includes(missingWidgetColumn))throw Error('column does not exist')
    if(sql.includes('has_schema_privilege'))return {rows:[{ddl:false,unsafe:false,required:true}]}
    return {rows:[]}
   }
@@ -32,6 +33,16 @@ test('remote checker performs only read-only metadata queries and rolls back',as
  assert.equal(r.cloudReachabilityVerified,false);assert.equal(r.writesPerformed,false)
  assert.equal(f.calls.at(-2),'ROLLBACK');assert.equal(f.calls.at(-1),'END')
  assert.ok(f.calls.every(x=>/^(CONNECT|END|BEGIN READ ONLY|ROLLBACK|SELECT)/.test(x)))
+})
+test('API preflight rejects schemas missing widget policy columns',async()=>{
+ const api={...env,DDLI_LITE_MODE:'api',DDLI_LITE_DATABASE_URL:'postgresql://ddli_runtime:fixture-not-a-secret@127.0.0.1:15439/ddli_lite_preview',DDLI_SERVICE_KEY:'a'.repeat(64)}
+ assert.equal((await preflight(api,fixture())).passed,true)
+ for(const column of ['requires_login','tier']){
+  const f=fixture({},column),result=await preflight(api,f)
+  assert.equal(result.passed,false)
+  assert.equal(result.reason,'CONNECTION_OR_SCHEMA_CHECK_FAILED')
+  assert.equal(f.calls.at(-2),'ROLLBACK')
+ }
 })
 test('wrong PG major, disabled TLS and elevated role fail closed',async()=>{
  for(const value of [{version:170000},{tls:false},{elevated:true},{create_db_objects:true}]){const f=fixture(value),r=await preflight(env,f);assert.equal(r.passed,false);assert.equal(f.calls.at(-2),'ROLLBACK')}

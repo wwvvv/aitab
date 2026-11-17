@@ -1,0 +1,539 @@
+/* Shared visual language; document canvases retain their own reading preferences. */
+:root {
+ --ddli-app-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+ --ddli-app-material: var(--ddli-app-surface);
+ --ddli-app-accent: var(--primary-color, var(--brand, #007aff));
+ --ddli-app-border: var(--d-card-border-color, var(--border, rgba(60, 60, 67, .16)));
+ --ddli-app-surface: var(--d-bg-panel, var(--card, #fff));
+ --ddli-app-radius-control: 12px;
+ --ddli-app-radius-panel: 20px;
+ --ddli-app-tap: 44px;
+}
+:root.dark, :root[data-theme="dark"] {
+ --ddli-app-surface: var(--d-bg-panel, var(--card, #1c1c1e));
+ --bg-body: #0c0c0c;
+ --bg-card: #222;
+ --bg-info: #16161a;
+ --bg-input: #2c2c2c;
+ --bg-hover: #25252c;
+ --bg-btn: #303134;
+ --dividing-line: #333333;
+ --d-main: #dfdddd;
+ --d-sub: #999;
+}
+body:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)),
+.h-full.relative:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)),
+.d-dialog:has(.app-notes, .ddli-album-frame, .ddli-app-center, .ddli-lightread-frame),
+.setting-modal .el-drawer {
+ background: var(--ddli-app-surface);
+ backdrop-filter: none;
+}
+.h-full.relative:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)) { --bg-body: var(--ddli-app-surface); }
+
+
+/* Native notes: retain the list/editor layout and existing event handlers. */
+.d-dialog:has(.app-notes), .setting-modal {
+ font-family: var(--ddli-app-font);
+ --el-border-radius-base: var(--ddli-app-radius-control);
+}
+.d-dialog:has(.app-notes) { border-radius: var(--ddli-app-radius-panel); overflow: hidden; }
+.d-dialog:has(.app-notes) .d-dialog-header, .setting-modal .el-drawer__header {
+ background: var(--ddli-app-material);
+ backdrop-filter: none;
+ border-bottom: 1px solid var(--ddli-app-border);
+}
+.app-notes .notes-tabs {
+ /* Native sidebar has an inline opaque background. Only the chrome is replaced. */
+ background: var(--ddli-app-material) !important;
+ backdrop-filter: none;
+ border-right: 1px solid var(--ddli-app-border);
+}
+.app-notes .d-layout-content { background: var(--ddli-app-surface); }
+.app-notes .notes-tabs h2 { font: 600 20px/1.3 var(--ddli-app-font); letter-spacing: -.02em; }
+.app-notes .el-input__wrapper, .setting-modal .el-input__wrapper, .setting-modal .el-select__wrapper {
+ border-radius: var(--ddli-app-radius-control);
+}
+.app-notes .notes-tabs .el-input__wrapper { background: var(--ddli-app-material); }
+.app-notes .notes-add {
+ width: var(--ddli-app-tap); height: var(--ddli-app-tap);
+ border-radius: 50%; background: var(--ddli-app-accent); color: var(--el-color-white, #fff);
+}
+.app-notes .notes-sort { min-width: 36px; min-height: 36px; }
+
+/* Settings: Apple HIG. Inset grouped lists, 44pt rows, system colors, SF type.
+   The vendor panels keep their markup and live update logic; this only restyles them. */
+.setting-modal {
+ --s-page: #f2f2f7; --s-group: #fff; --s-label: #000;
+ --s-label2: rgba(60, 60, 67, .62); --s-label3: rgba(60, 60, 67, .3);
+ --s-sep: rgba(60, 60, 67, .14); --s-fill: rgba(120, 120, 128, .12); --s-fill2: rgba(120, 120, 128, .2);
+ --s-accent: var(--ddli-app-accent); --s-green: #34c759; --s-red: #ff3b30;
+ --s-radius: 12px; --s-row: 44px;
+ --settings-surface: var(--s-group); --settings-page: var(--s-page);
+ --settings-text: var(--s-label); --settings-muted: var(--s-label2);
+ --el-border-radius-base: 10px;
+ font-family: var(--ddli-app-font); color: var(--s-label); -webkit-font-smoothing: antialiased;
+}
+:root.dark .setting-modal, :root[data-theme="dark"] .setting-modal {
+ --s-page: #000; --s-group: #1c1c1e; --s-label: #fff;
+ --s-label2: rgba(235, 235, 245, .62); --s-label3: rgba(235, 235, 245, .3);
+ --s-sep: rgba(84, 84, 88, .65); --s-fill: rgba(120, 120, 128, .24); --s-fill2: rgba(120, 120, 128, .36);
+ --s-green: #30d158; --s-red: #ff453a;
+}
+.setting-modal :is(.d-main, .d-label) { color: var(--s-label); }
+.setting-modal :is(.d-sub, .setting-content .d-sub) { color: var(--s-label2); }
+.app-notes :is(button, input, textarea), .setting-modal :is(button, input, select) { font-family: var(--ddli-app-font); }
+.app-notes :is(button, input):focus-visible, .setting-modal :is(button, input, select, a):focus-visible {
+ outline: 2px solid var(--ddli-app-accent); outline-offset: 2px;
+}
+.el-dialog { max-width: calc(100vw - 24px); color: var(--d-main, var(--el-text-color-primary, #222)); }
+
+/* Window: centered floating modal, matching app windows instead of a side drawer */
+.setting-modal.el-overlay { background: rgba(0, 0, 0, .32); }
+.setting-modal .el-drawer {
+ position: fixed; inset: 0; margin: auto; padding: 0; transform: none !important;
+ width: min(940px, calc(100vw - 48px)) !important; max-width: none !important;
+ height: min(660px, calc(100vh - 48px)) !important;
+ border-radius: 18px; overflow: hidden;
+ background: var(--s-page) !important;
+ box-shadow: 0 32px 90px rgba(0, 0, 0, .38), 0 0 0 .5px rgba(0, 0, 0, .12);
+}
+.setting-modal .el-drawer .el-drawer__header {
+ display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin: 0; padding: 18px 20px 10px 24px;
+ background: var(--s-page); border: 0; color: var(--s-label);
+}
+.setting-modal .ddli-settings-heading { flex: 1; min-width: 0; }
+.setting-modal .ddli-settings-heading h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; color: var(--s-label); overflow-wrap: anywhere; }
+.setting-modal .ddli-settings-heading p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--s-label2); overflow-wrap: anywhere; }
+.setting-modal .el-drawer .el-drawer__header .setting-close {
+ width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%;
+ background: var(--s-fill); color: var(--s-label2); cursor: pointer; transition: background-color .15s ease;
+}
+.setting-modal .el-drawer .el-drawer__header .setting-close:hover { background: var(--s-fill2); }
+.setting-modal .el-drawer .el-drawer__header .setting-close svg { width: 14px; height: 14px; }
+.setting-modal .el-drawer__body { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.setting-modal .el-drawer__body > .d-layout { flex: 1; min-height: 0; height: auto !important; }
+
+/* Sidebar: transparent, colored icon tiles, filled selection */
+.setting-modal .el-drawer .setting-aside {
+ flex: 0 0 216px; width: 216px; min-width: 216px; box-sizing: border-box; overflow-x: hidden; overflow-y: auto;
+ padding: 4px 12px 16px 16px; background: transparent; border: 0;
+}
+.setting-modal .setting-aside .bb { display: none; }
+.setting-modal .ddli-settings-nav { display: grid; gap: 2px; padding: 8px 0 0; }
+.setting-modal .el-drawer .ddli-settings-account { padding: 0; }
+.setting-modal .el-drawer .ddli-settings-account .setting-user {
+ display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 60px; overflow: hidden;
+ margin: 0; padding: 10px 12px; border: 0; border-radius: var(--s-radius);
+ background: var(--s-group); color: var(--s-label); font-size: 15px; font-weight: 600;
+ text-align: left; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+.setting-modal .el-drawer .ddli-settings-account .setting-user::before { display: none; content: none; }
+.setting-modal .el-drawer .ddli-settings-account .setting-user:hover { background: var(--s-group); filter: brightness(.97); }
+.setting-modal .el-drawer .ddli-settings-account .setting-user.active { background: var(--s-accent); color: #fff; }
+.setting-modal .el-drawer .ddli-settings-account .setting-user .el-avatar { flex: none; border-radius: 50%; }
+.setting-modal .ddli-settings-account-icon {
+ position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; color: #fff;
+ background: linear-gradient(180deg, #a5a5ab, #7c7c82);
+}
+.setting-modal .ddli-settings-account-icon::before {
+ content: ""; position: absolute; inset: 8px; background: currentColor;
+ -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='12' cy='8.25' r='3.5'/%3E%3Cpath d='M5.5 19.25c0-3.2 2.9-5.25 6.5-5.25s6.5 2.05 6.5 5.25a.75.75 0 0 1-.75.75H6.25a.75.75 0 0 1-.75-.75Z'/%3E%3C/svg%3E") center / contain no-repeat;
+ mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='12' cy='8.25' r='3.5'/%3E%3Cpath d='M5.5 19.25c0-3.2 2.9-5.25 6.5-5.25s6.5 2.05 6.5 5.25a.75.75 0 0 1-.75.75H6.25a.75.75 0 0 1-.75-.75Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.setting-modal .el-drawer .ddli-settings-account .ddli-settings-account-name,
+.setting-modal .ddli-settings-nav-item > span:last-child {
+ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.setting-modal .ddli-settings-nav-item {
+ display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 38px; overflow: hidden;
+ margin: 0; padding: 6px 8px; border: 0; border-radius: 10px;
+ background: transparent; color: var(--s-label); font-size: 14px; font-weight: 500;
+ text-align: left; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+.setting-modal .ddli-settings-nav-item:hover { background: var(--s-fill); }
+.setting-modal .ddli-settings-nav-item.active { background: var(--s-accent); color: #fff; font-weight: 600; }
+.setting-modal .ddli-settings-nav-item .item-icon {
+ position: relative; width: 26px; height: 26px; flex: none; border-radius: 7px; overflow: hidden;
+ box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12);
+}
+.setting-modal .ddli-settings-nav-item:nth-child(1) .item-icon { background: #007aff; }
+.setting-modal .ddli-settings-nav-item:nth-child(2) .item-icon { background: #5856d6; }
+.setting-modal .ddli-settings-nav-item:nth-child(3) .item-icon { background: #ff9500; }
+.setting-modal .ddli-settings-nav-item:nth-child(4) .item-icon { background: #ff3b30; }
+.setting-modal .ddli-settings-nav-item:nth-child(5) .item-icon { background: #af52de; }
+.setting-modal .ddli-settings-nav-item:nth-child(6) .item-icon { background: #34c759; }
+.setting-modal .ddli-settings-nav-item:nth-child(7) .item-icon { background: #30b0c7; }
+.setting-modal .ddli-settings-nav-item:nth-child(8) .item-icon { background: #5ac8fa; }
+.setting-modal .ddli-settings-nav-item:nth-child(9) .item-icon { background: #8e8e93; }
+.setting-modal .ddli-settings-nav-item:nth-child(10) .item-icon { background: #636366; }
+.setting-modal .ddli-settings-nav-item img { display: block; width: 100%; height: 100%; }
+.setting-modal .ddli-settings-mobile-nav { display: none; }
+
+/* Content column */
+.setting-modal .el-drawer .setting-content {
+ flex: 1; min-width: 0; height: 100%; padding: 4px 28px 32px 12px;
+ background: transparent; color: var(--s-label); overflow: auto; overflow-wrap: anywhere;
+}
+.setting-modal .setting-content > *, .setting-modal .setting-content > span > * { max-width: 600px; }
+.setting-modal .setting-content span:has(> .setting-panel), .setting-modal .setting-content .setting-panel > span { display: block; }
+
+/* Group: inset card */
+.setting-modal .setting-content .setting-panel {
+ margin: 0 0 20px; padding: 0; border: 0; border-radius: var(--s-radius);
+ background: var(--s-group); box-shadow: none; overflow: hidden; cursor: default;
+}
+.setting-modal .setting-content .setting-panel + .setting-panel { margin-top: 0; }
+.setting-modal .setting-content .setting-panel .setting-panel {
+ margin: 12px 16px 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--s-sep);
+ border-radius: 0; background: transparent; overflow: visible;
+}
+.setting-modal .setting-content .setting-panel :is(.mt10, .mt20, .mb10, .mb-4, .mb-12) { margin-top: 0; margin-bottom: 0; }
+/* Adjacent single-row panels read as one group. */
+.setting-modal .setting-content .setting-panel:not(:has(h2, ul, .paper-img, .d-slider, .d-color, .d-toggle, p.bb), .ddli-settings-card, .ddli-settings-row-card, .account-card):has(+ .setting-panel:not(:has(h2, ul, .paper-img, .d-slider, .d-color, .d-toggle, p.bb), .ddli-settings-card, .ddli-settings-row-card, .account-card)) {
+ margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+}
+.setting-modal .setting-content .setting-panel:not(:has(h2, ul, .paper-img, .d-slider, .d-color, .d-toggle, p.bb), .ddli-settings-card, .ddli-settings-row-card, .account-card) + .setting-panel:not(:has(h2, ul, .paper-img, .d-slider, .d-color, .d-toggle, p.bb), .ddli-settings-card, .ddli-settings-row-card, .account-card) {
+ border-top-left-radius: 0; border-top-right-radius: 0;
+ background: linear-gradient(var(--s-sep), var(--s-sep)) 16px 0 / calc(100% - 16px) 1px no-repeat, var(--s-group);
+}
+.setting-modal .setting-content h2.setting-li-sub, .setting-modal .setting-content > span > h2 {
+ margin: 4px 16px 6px; padding: 0; font-size: 13px; font-weight: 500; color: var(--s-label2); line-height: 1.4;
+}
+.setting-modal .setting-content .setting-panel h2 {
+ margin: 0; padding: 14px 16px 4px; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--s-label2);
+}
+.setting-modal .setting-content .setting-panel p.bb { display: none; }
+
+/* Rows */
+.setting-modal .setting-content :is(.d-switch, .d-slider, .setting-li, .d-font-family, .d-flex-between) {
+ display: flex; align-items: center; justify-content: space-between; gap: 12px;
+ box-sizing: border-box; min-height: var(--s-row); margin: 0; padding: 6px 16px;
+ color: var(--s-label); font-size: 14px; line-height: 1.4;
+}
+.setting-modal .setting-content .setting-panel > * + :is(.d-switch, .d-slider, .setting-li, .d-font-family, .d-flex-between, .ddli-settings-row-card) {
+ background: linear-gradient(var(--s-sep), var(--s-sep)) 16px 0 / calc(100% - 16px) 1px no-repeat;
+}
+.setting-modal .setting-content .d-font-family p, .setting-modal .setting-content .d-slider-title { margin: 0; flex: none; min-width: 72px; color: var(--s-label); }
+.setting-modal .setting-content .d-slider-value { flex: none; min-width: 20px; color: var(--s-label2); font-variant-numeric: tabular-nums; }
+
+/* Switch: 51x31 iOS toggle */
+.setting-modal .el-switch {
+ --el-switch-on-color: var(--s-green); --el-switch-off-color: var(--s-fill2);
+ height: 31px; line-height: 31px; flex: none;
+}
+.setting-modal .el-switch__core {
+ min-width: 51px !important; height: 31px !important; border: 0; border-radius: 16px;
+ background: var(--s-fill2); transition: background-color .25s ease;
+}
+.setting-modal .el-switch.is-checked .el-switch__core { background: var(--s-green); }
+.setting-modal .el-switch .el-switch__action {
+ top: 2px; left: 2px; width: 27px; height: 27px; background: #fff;
+ box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .16), 0 3px 1px rgba(0, 0, 0, .1);
+ transition: left .25s cubic-bezier(.3, 0, .2, 1), width .2s ease;
+}
+.setting-modal .el-switch.is-checked .el-switch__action { left: calc(100% - 29px); }
+.setting-modal .el-switch__label { height: 31px; color: var(--s-label2); font-size: 13px; }
+.setting-modal .el-switch__label.is-active { color: var(--s-label); }
+
+/* Slider: 4pt track, 24pt thumb, flat numeric field */
+.setting-modal .setting-content .el-slider { --el-slider-height: 4px; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0; }
+.setting-modal .setting-content .el-slider__runway { flex: 1; height: 4px; margin: 0; border-radius: 2px; background: var(--s-fill2); }
+.setting-modal .setting-content .el-slider__bar { height: 4px; border-radius: 2px; background: var(--s-accent); }
+.setting-modal .setting-content .el-slider__button-wrapper { top: -16px; width: 36px; height: 36px; }
+.setting-modal .setting-content .el-slider__button {
+ width: 24px; height: 24px; border: 0; background: #fff;
+ box-shadow: 0 1px 4px rgba(0, 0, 0, .3), 0 0 0 .5px rgba(0, 0, 0, .06);
+ transition: transform .15s ease;
+}
+.setting-modal .setting-content .el-slider__button:hover, .setting-modal .setting-content .el-slider__button.dragging { transform: scale(1.08); }
+.setting-modal .setting-content .el-slider__input { width: 64px; flex: none; margin: 0; }
+.setting-modal .setting-content .el-input-number__decrease, .setting-modal .setting-content .el-input-number__increase { display: none; }
+.setting-modal .setting-content .el-input-number .el-input__wrapper { padding: 0 8px; }
+.setting-modal .setting-content .el-input-number .el-input__inner { text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Fields */
+.setting-modal :is(.el-input__wrapper, .el-select__wrapper) {
+ min-height: 32px; border-radius: 8px; background: var(--s-fill); box-shadow: none !important; color: var(--s-label);
+}
+.setting-modal :is(.el-input__wrapper, .el-select__wrapper):hover { background: var(--s-fill2); }
+.setting-modal :is(.el-input__wrapper.is-focus, .el-select__wrapper.is-focused) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-accent) 35%, transparent) !important; }
+.setting-modal :is(.el-input__inner, .el-select__placeholder, .el-select__selected-item) { color: var(--s-label); }
+.setting-modal .el-select { min-width: 132px; }
+
+/* Appearance pickers: thumbnail with accent ring, caption below as plain text */
+.setting-modal .setting-content ul.sidebar-main { margin: 0; padding: 14px 16px 16px; }
+.setting-modal .setting-content :is(.d-radio, .theme-mode-item) {
+ display: flex; flex-direction: column; align-items: stretch; height: auto !important; min-height: 0; padding: 0;
+ border: 0 !important; background: transparent !important; box-shadow: none !important; overflow: visible;
+}
+.setting-modal .setting-content .d-radio__input { inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+.setting-modal .setting-content .d-radio__core { background: transparent !important; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--s-sep); transition: box-shadow .15s ease; }
+.setting-modal .setting-content .d-radio__core .sidebar-item { border-radius: 0; }
+.setting-modal .setting-content .theme-mode-item .sidebar-item { border-radius: 12px; box-shadow: 0 0 0 1px var(--s-sep); transition: box-shadow .15s ease; }
+.setting-modal .setting-content .d-radio.is-checked .d-radio__core,
+.setting-modal .setting-content .theme-mode-item.active .sidebar-item { box-shadow: 0 0 0 2.5px var(--s-accent); }
+.setting-modal .setting-content .d-radio > .mt10 { margin: 8px 0 0; text-align: center; }
+.setting-modal .setting-content :is(.d-radio__title, .theme-mode-item .title) {
+ display: block; height: auto; padding: 0; margin: 8px 0 0; line-height: 1.4; text-align: center;
+ border-radius: 0; background: transparent !important; font-size: 13px; font-weight: 400; color: var(--s-label);
+}
+.setting-modal .setting-content .d-radio > .mt10 .d-radio__title { margin: 0; }
+.setting-modal .setting-content .d-radio.is-checked .d-radio__title,
+.setting-modal .setting-content .theme-mode-item.active .title { color: var(--s-accent); font-weight: 600; }
+
+/* Toggle chips */
+.setting-modal .setting-content .d-toggle__core {
+ min-width: 52px; padding: 6px 12px; border: 0; border-radius: 8px; text-align: center;
+ background: var(--s-fill); color: var(--s-label); font-size: 13px;
+}
+.setting-modal .setting-content .d-toggle.is-checked .d-toggle__core { background: var(--s-accent); color: #fff; }
+.setting-modal .setting-content .setting-panel > div.flex.flex-wrap { gap: 8px; justify-content: flex-start; padding: 12px 16px; }
+
+/* Color wells */
+.setting-modal .setting-content .setting-panel > span:has(> .d-color), .setting-modal .setting-content .setting-panel > .d-color { padding: 0; }
+.setting-modal .setting-content .setting-panel .d-color { padding: 4px 16px 14px; margin: 0; }
+
+/* Wallpaper */
+.setting-modal .setting-content .paper-img { margin: 8px 16px 12px; border-radius: 10px; overflow: hidden; }
+.setting-modal .setting-content .wall-change button {
+ min-height: 32px; padding: 0 14px; border: 0; border-radius: 16px; font-size: 13px; font-weight: 500;
+ background: rgba(255, 255, 255, .86); color: #007aff; backdrop-filter: blur(12px);
+}
+
+/* Cards that carry their own copy (account, reset, backup) */
+.setting-modal .setting-content .ddli-settings-card, .setting-modal .setting-content .ddli-settings-row-card { padding: 14px 16px; }
+.setting-modal .setting-content .ddli-settings-row-card {
+ display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.setting-modal .setting-content .ddli-settings-row-copy { flex: 1; min-width: 180px; }
+.setting-modal .setting-content .ddli-settings-card-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--s-label); }
+.setting-modal .setting-content .ddli-settings-card-desc { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--s-label2); }
+.setting-modal .setting-content .ddli-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.setting-modal .setting-content .ddli-settings-actions .backup-import,
+.setting-modal .setting-content .ddli-settings-actions .backup-import .el-upload { width: auto; display: inline-flex; line-height: normal; }
+.setting-modal .setting-content .d-button { border-radius: var(--ddli-app-radius-control); }
+
+/* Rows that carry a description (reset) */
+.setting-modal .setting-content .setting-panel > p.mr5 { margin: 0; line-height: 1.35; font-size: 15px; color: var(--s-label); }
+.setting-modal .setting-content .setting-panel > p.mr5 .d-sub { display: block; margin-top: 2px; font-size: 12px; }
+.setting-modal .setting-content .setting-panel > p.mr5 br { display: none; }
+
+/* About: link rows with trailing external-link glyph */
+.setting-modal .setting-content .setting-panel.lh24:has(> a.link) { padding: 0; }
+.setting-modal .setting-content .setting-panel > a.link, .setting-modal .setting-content .ddli-about-links :is(a, .ddli-about-note) {
+ display: flex; align-items: center; gap: 8px; min-height: var(--s-row); box-sizing: border-box; padding: 6px 16px;
+ border-bottom: 0; color: var(--s-label); font-size: 14px; font-weight: 400; text-decoration: none;
+}
+.setting-modal .setting-content .setting-panel > a.link { color: var(--s-accent); }
+.setting-modal .setting-content .setting-panel > a.link:hover { font-weight: 400; }
+.setting-modal .setting-content .ddli-about-links > * + * { background: linear-gradient(var(--s-sep), var(--s-sep)) 16px 0 / calc(100% - 16px) 1px no-repeat; }
+.setting-modal .setting-content .ddli-about-links .ddli-about-note { color: var(--s-label2); }
+.setting-modal .setting-content :is(.setting-panel > a.link, .ddli-about-links a)::before { order: 2; margin-left: auto; flex: none; opacity: .35; }
+.setting-modal .setting-content .ddli-about-links img { height: 18px !important; width: 18px; border-radius: 5px !important; vertical-align: middle; }
+
+/* Buttons */
+.setting-modal .setting-content .ddli-settings-action, .el-dialog .ddli-settings-action {
+ display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+ min-height: 36px; padding: 6px 16px; margin: 0; border: 0; border-radius: 10px;
+ font: inherit; font-size: 14px; font-weight: 500; line-height: 1.4; cursor: pointer;
+ transition: background-color .15s ease;
+}
+.setting-modal .setting-content .ddli-settings-action { background: var(--s-fill); color: var(--s-accent); }
+.setting-modal .setting-content .ddli-settings-action:hover:not(:disabled) { background: var(--s-fill2); }
+.el-dialog .ddli-settings-action { background: rgba(120, 120, 128, .12); color: inherit; }
+.el-dialog .ddli-settings-action:hover:not(:disabled) { background: rgba(120, 120, 128, .2); }
+.setting-modal .setting-content .ddli-settings-action.ddli-settings-action-sm, .el-dialog .ddli-settings-action.ddli-settings-action-sm {
+ min-height: 32px; padding: 4px 12px; font-size: 13px;
+}
+.setting-modal .setting-content .ddli-settings-action.ddli-settings-primary { background: var(--s-accent); color: #fff; }
+.setting-modal .setting-content .ddli-settings-action.ddli-settings-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.setting-modal .setting-content .ddli-settings-action.ddli-settings-danger { background: var(--s-fill); color: var(--s-red); }
+.setting-modal .setting-content .ddli-settings-action.ddli-settings-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--s-red) 14%, transparent); }
+
+@media (max-width: 759px), (pointer: coarse) {
+ .app-notes .notes-tabs .el-input__wrapper, .setting-modal .el-input__wrapper, .setting-modal .el-select__wrapper,
+ .setting-modal .setting-content button, .app-notes .notes-sort { min-height: var(--ddli-app-tap); }
+ .setting-modal .setting-content .d-color { flex-wrap: wrap; justify-content: flex-start; gap: 8px; --size: 44px; }
+ .setting-modal .setting-content .d-color .title { flex-basis: 100%; }
+ .setting-modal .setting-content .d-color .d-color-item { --size: 44px; width: 44px; height: 44px; min-width: 44px; padding: 0; }
+ .setting-modal .setting-content .d-color .el-color-picker { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 759px) {
+ .app-notes .notes-tabs { width: min(36%, 200px); flex-shrink: 0; }
+ .app-notes .notes-tabs h2 { font-size: 17px; }
+ .setting-modal .el-drawer { width: 100vw !important; height: 100dvh !important; border-radius: 0; box-shadow: none; }
+ .setting-modal .el-drawer .el-drawer__header { padding: 12px 16px 8px; }
+ .setting-modal .el-drawer .setting-aside { display: none; }
+ .setting-modal .ddli-settings-mobile-nav {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  background: var(--s-page); border-bottom: 1px solid var(--s-sep);
+ }
+ .setting-modal .ddli-settings-mobile-nav label { flex: none; color: var(--s-label); }
+ .setting-modal .ddli-settings-mobile-nav select {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--s-sep); border-radius: 12px;
+  background: var(--s-group); color: var(--s-label);
+ }
+ .setting-modal .el-drawer .setting-content { padding: 4px 16px 24px; }
+ .app-notes .d-layout-content { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .setting-modal *, .setting-modal *::before, .setting-modal *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+ }
+}
+@media (prefers-contrast: more) {
+ .setting-modal .ddli-settings-nav-item.active, .setting-modal .setting-user.active,
+ .setting-modal .ddli-settings-mobile-nav select, .setting-modal .setting-close {
+  outline: 2px solid currentColor; outline-offset: -2px;
+ }
+}
+
+/* Every native app and iframe uses the same d-dialog host. Keep its own
+   stacking order and close control; only its geometry changes on phones. */
+@media (max-width: 759px), (pointer: coarse) and (max-height: 759px) {
+ .d-dialog-model.d-dialog-model .el-overlay-dialog .d-dialog {
+  position: fixed !important;
+  left: var(--ddli-viewport-x, 0px) !important;
+  top: var(--ddli-viewport-y, 0px) !important;
+  right: auto !important; bottom: auto !important;
+  width: var(--ddli-viewport-width, 100vw) !important;
+  height: var(--ddli-viewport-height, 100dvh) !important;
+  min-width: 0 !important; min-height: 0 !important;
+  max-width: none !important; max-height: none !important;
+  margin: 0 !important; border-radius: 0 !important;
+  transform: none !important; overflow: hidden !important;
+ }
+ .d-dialog-model .d-dialog .el-dialog__body,
+ .d-dialog-model .d-dialog .d-dialog-body {
+  width: 100%; height: 100% !important; min-height: 0 !important;
+ }
+ .d-dialog-model .d-dialog .d-dialog-header {
+  padding-top: max(5px, env(safe-area-inset-top));
+  padding-left: max(5px, env(safe-area-inset-left));
+  padding-right: max(5px, env(safe-area-inset-right));
+ }
+ .d-dialog-model .d-dialog .d-dialog-tool {
+  top: max(8px, env(safe-area-inset-top)) !important;
+  right: max(6px, env(safe-area-inset-right)) !important;
+ }
+ .d-dialog-model .d-dialog .toggle-fullscreen { display: none !important; }
+}
+
+.setting-modal .ddli-profile-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.setting-modal .ddli-profile-heading-copy { min-width: 0; flex: 1; }
+.setting-modal .ddli-profile-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--s-sep); }
+.setting-modal .ddli-profile-row:first-child { border-top: 0; }
+.setting-modal .ddli-profile-row > .ddli-settings-card-desc { margin: 0; min-width: 48px; }
+.setting-modal .ddli-profile-value { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--settings-text); font-weight: 500; }
+.setting-modal .ddli-profile-form { margin-top: 8px; padding: 12px; border: 1px solid var(--ddli-app-border); border-radius: var(--ddli-app-radius-control); background: var(--settings-page); }
+.setting-modal .ddli-profile-field { display: grid; gap: 6px; margin: 0 0 10px; color: var(--settings-text); font-size: 13px; font-weight: 500; }
+.setting-modal .ddli-profile-field input { width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ddli-app-border); border-radius: var(--ddli-app-radius-control); background: var(--s-group); color: var(--settings-text); font: inherit; }
+.setting-modal .ddli-profile-field input:focus-visible { outline: 2px solid var(--ddli-app-accent); outline-offset: 2px; }
+.setting-modal .ddli-profile-hint { margin: 2px 0 0; font-size: 12px; }
+.setting-modal .ddli-profile-ok { color: var(--s-green); font-weight: 500; margin-top: 10px; }
+.setting-modal .ddli-profile-error { color: var(--s-red); overflow-wrap: anywhere; margin-top: 10px; font-size: 13px; }
+
+/* Wallet: balance hero, inline recharge confirmation, record filters, collapsed long lists. */
+.setting-modal .ddli-wallet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.setting-modal .ddli-wallet-head + * { margin-top: 8px; }
+.setting-modal .ddli-wallet-balance {
+ display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px; margin: 4px 0 16px; padding: 16px;
+ border: 1px solid color-mix(in srgb, var(--ddli-app-accent) 22%, transparent);
+ border-radius: var(--ddli-app-radius-control); background: color-mix(in srgb, var(--ddli-app-accent) 10%, transparent);
+}
+.setting-modal .ddli-wallet-balance > div { display: grid; gap: 2px; }
+.setting-modal .ddli-wallet-label { font-size: 12px; color: var(--settings-muted); }
+.setting-modal .ddli-wallet-figure { font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--settings-text); }
+.setting-modal .ddli-wallet-frozen { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--settings-muted); }
+.setting-modal .ddli-wallet-subtitle { margin: 8px 0 8px; font-size: 13px; font-weight: 600; color: var(--settings-muted); }
+.setting-modal .ddli-wallet-empty { margin: 4px 0; padding: 12px 0; text-align: center; }
+.setting-modal .ddli-wallet-alert { margin: 8px 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.setting-modal .ddli-wallet-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.setting-modal .ddli-wallet-pack {
+ display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--ddli-app-border);
+ border-radius: var(--ddli-app-radius-control); background: var(--settings-page); transition: border-color .15s ease, box-shadow .15s ease;
+}
+.setting-modal .ddli-wallet-pack.is-selected { border-color: var(--ddli-app-accent); box-shadow: 0 0 0 1px var(--ddli-app-accent); }
+.setting-modal .ddli-wallet-pack-name { font-size: 14px; font-weight: 600; color: var(--settings-text); overflow-wrap: anywhere; }
+.setting-modal .ddli-wallet-pack-price { margin-top: 0; font-variant-numeric: tabular-nums; }
+.setting-modal .ddli-wallet-pack > button { margin-top: 8px; width: 100%; }
+.setting-modal .ddli-wallet-pack-credit { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ddli-app-accent); }
+.setting-modal .ddli-wallet-confirm {
+ margin-top: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ddli-app-accent) 32%, transparent);
+ border-radius: var(--ddli-app-radius-control); background: color-mix(in srgb, var(--ddli-app-accent) 7%, var(--settings-page));
+}
+.setting-modal .ddli-wallet-confirm-copy strong { display: block; font-size: 14px; color: var(--settings-text); overflow-wrap: anywhere; }
+.setting-modal .ddli-wallet-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.setting-modal .ddli-wallet-filter {
+ min-height: 30px; padding: 4px 10px; border: 1px solid var(--ddli-app-border); border-radius: 999px;
+ background: transparent; color: var(--settings-muted); font: inherit; font-size: 12px; cursor: pointer;
+ font-variant-numeric: tabular-nums; transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.setting-modal .ddli-wallet-filter:hover:not(:disabled) { background: var(--s-fill); color: var(--settings-text); }
+.setting-modal .ddli-wallet-filter.is-active {
+ border-color: color-mix(in srgb, var(--ddli-app-accent) 45%, transparent);
+ background: color-mix(in srgb, var(--ddli-app-accent) 14%, transparent);
+ color: var(--ddli-app-accent); font-weight: 600;
+}
+.setting-modal .ddli-wallet-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.setting-modal .ddli-wallet-item {
+ display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px;
+ padding: 10px 0; border-bottom: 1px solid var(--ddli-app-border);
+}
+.setting-modal .ddli-wallet-item:last-child { border-bottom: 0; }
+.setting-modal .ddli-wallet-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.setting-modal .ddli-wallet-title { font-size: 14px; font-weight: 500; color: var(--settings-text); overflow-wrap: anywhere; }
+.setting-modal .ddli-wallet-amount { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.setting-modal .ddli-wallet-meta { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.5; color: var(--settings-muted); overflow-wrap: anywhere; }
+.setting-modal .ddli-wallet-id { margin-left: 6px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; opacity: .7; }
+.setting-modal .ddli-wallet-badge { padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.setting-modal .ddli-wallet-ok { color: var(--el-color-success, #2e7d32); }
+.setting-modal .ddli-wallet-warn { color: var(--el-color-warning, #b26a00); }
+.setting-modal .ddli-wallet-bad { color: var(--el-color-danger, #c62828); }
+.setting-modal .ddli-wallet-info { color: var(--ddli-app-accent); }
+.setting-modal .ddli-wallet-muted { color: var(--settings-muted); }
+.setting-modal .ddli-wallet-badge.ddli-wallet-ok, .setting-modal .ddli-wallet-alert.ddli-wallet-ok { background: color-mix(in srgb, var(--el-color-success, #2e7d32) 14%, transparent); }
+.setting-modal .ddli-wallet-badge.ddli-wallet-warn, .setting-modal .ddli-wallet-alert.ddli-wallet-warn { background: color-mix(in srgb, var(--el-color-warning, #b26a00) 16%, transparent); }
+.setting-modal .ddli-wallet-badge.ddli-wallet-bad, .setting-modal .ddli-wallet-alert.ddli-wallet-bad { background: color-mix(in srgb, var(--el-color-danger, #c62828) 14%, transparent); }
+.setting-modal .ddli-wallet-badge.ddli-wallet-info { background: color-mix(in srgb, var(--ddli-app-accent) 14%, transparent); }
+.setting-modal .ddli-wallet-badge.ddli-wallet-muted { background: color-mix(in srgb, var(--settings-muted) 14%, transparent); }
+.setting-modal .ddli-wallet-list ~ .ddli-settings-action { margin-top: 8px; margin-right: 8px; }
+
+/* Native reader: responsive shelf drawer & readable typography on phones. */
+.ddli-reader { font-family: var(--ddli-app-font); min-width: 0; }
+.ddli-reader .ddli-reader-aside { width: 224px; flex: none; border-right: 1px solid var(--ddli-app-border); gap: 8px; }
+.ddli-reader .ddli-reader-head, .ddli-reader .ddli-reader-foot { min-width: 0; flex-wrap: wrap; }
+.ddli-reader .ddli-reader-shelf-toggle { display: none; }
+.ddli-reader .ddli-reader-chapter { width: 200px; max-width: 100%; }
+.ddli-reader .ddli-reader-progress-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+.ddli-reader .ddli-reader-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100%; padding: 24px; text-align: center; }
+.ddli-reader .ddli-reader-book { padding: 6px 8px; border-radius: 10px; border: 1px solid transparent; transition: background-color .15s ease, border-color .15s ease; }
+.ddli-reader .ddli-reader-book.is-active { background: color-mix(in srgb, var(--ddli-app-accent) 10%, transparent); border-color: color-mix(in srgb, var(--ddli-app-accent) 28%, transparent); }
+.ddli-reader .ddli-reader-book .book-open { justify-content: flex-start; text-align: left; height: auto; padding: 4px 2px; white-space: normal; }
+.ddli-reader .ddli-reader-meta { font-variant-numeric: tabular-nums; }
+.ddli-reader button:focus-visible { outline: 2px solid var(--ddli-app-accent); outline-offset: 2px; }
+
+/* Login data conflict dialog: choices share one row, the export is a quiet link. */
+.ddli-login-choice .ddli-login-choice-text { margin: 0 0 8px; line-height: 1.6; color: var(--el-text-color-regular, #606266); }
+.ddli-login-choice .ddli-login-choice-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.ddli-login-choice .ddli-login-choice-actions .el-button { margin: 0; min-height: 40px; padding: 8px 6px; }
+.ddli-login-choice .ddli-login-choice-actions .ddli-login-choice-quiet { grid-column: 1 / -1; border: 0; background: transparent; color: var(--el-text-color-secondary, #909399); }
+.ddli-login-choice .ddli-login-choice-actions .ddli-login-choice-quiet:hover { color: var(--ddli-app-accent); background: transparent; }
+@media (max-width: 759px), (pointer: coarse) {
+ .setting-modal .ddli-wallet-filter { min-height: 36px; padding: 6px 12px; }
+ .ddli-reader button { min-height: var(--ddli-app-tap); }
+}
+@media (max-width: 759px) {
+ .setting-modal .ddli-wallet-figure { font-size: 28px; }
+ .setting-modal .ddli-wallet-packs { grid-template-columns: 1fr 1fr; }
+ .ddli-reader { flex-direction: column; position: relative; }
+ .ddli-reader .ddli-reader-shelf-toggle { display: inline-flex; }
+ .ddli-reader .ddli-reader-aside { width: 100%; max-height: 46dvh; border-right: 0; border-bottom: 1px solid var(--ddli-app-border); }
+ .ddli-reader .ddli-reader-aside.is-collapsed { display: none; }
+ .ddli-reader .ddli-reader-chapter { width: 100%; }
+}
+@media (max-width: 420px) {
+ .setting-modal .ddli-wallet-packs { grid-template-columns: 1fr; }
+}

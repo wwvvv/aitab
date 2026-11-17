@@ -4,7 +4,7 @@ import {adaptItabLinks} from '../src/itab-2331-links.mjs';
 const original=await readFile(new URL('../../../vendor/itab-2.3.31/chunks/urlTo-DyWfY2GI.js',import.meta.url));
 function fixture(){
  const source=adaptItabLinks(original).toString(),calls=[];
- const context=vm.createContext({ddliExtensionMessageBox:{alert:(...args)=>{calls.push(['notice',...args]);return Promise.resolve();}},t:{},d:{value:{}},s:()=>false,a:()=>'',window:{open:(...args)=>calls.push(['open',...args]),chrome:{tabs:{create:arg=>calls.push(['extension',arg])}}},r:(...args)=>calls.push(['component',...args]),__vite__mapDeps:()=>[],e:()=>Promise.resolve({googleAnalytics:()=>{}})});
+ const context=vm.createContext({location:{origin:'https://local.example'},ddliExtensionMessageBox:{alert:(...args)=>{calls.push(['notice',...args]);return Promise.resolve();}},t:{},d:{value:{}},s:()=>false,a:()=>'',window:{open:(...args)=>calls.push(['open',...args]),chrome:{tabs:{create:arg=>calls.push(['extension',arg])}}},r:(...args)=>calls.push(['component',...args]),__vite__mapDeps:()=>[],e:()=>Promise.resolve({googleAnalytics:()=>{}})});
  const click=vm.runInContext(source.slice(source.indexOf('function m('),source.lastIndexOf('export{'))+';m',context);
  return {click,calls,context};
 }
@@ -16,6 +16,12 @@ test('other components, folders and regular links remain unchanged',()=>{
  f.click({}, {url:'chrome://history/',name:'history'});assert.equal(f.calls[1][0],'notice');
  f.click({}, {component:'notes',name:'notes'});assert.equal(f.calls[2][0],'component');
  const folder={type:'folder',url:'chrome://extensions/'};f.click({},folder);assert.equal(f.context.t.folder,folder);assert.equal(f.calls.length,3);
+});
+test('default home opens the current origin with the configured target',()=>{
+ const f=fixture();f.click({}, {url:'itab://ddli-home',type:'icon',name:'ddli'});
+ assert.deepEqual(f.calls[0],['open','https://local.example/','_self','noopener,noreferrer']);
+ f.context.d.value.open={iconBlank:true};f.click({}, {url:'itab://ddli-home',type:'icon',name:'ddli'});
+ assert.deepEqual(f.calls[1],['open','https://local.example/','_blank','noopener,noreferrer']);
 });
 test('link adapter rejects modified original and emits valid JavaScript',()=>{
  assert.throws(()=>adaptItabLinks(Buffer.from('changed')),/ITAB_LINK_MODULE_CHANGED/);

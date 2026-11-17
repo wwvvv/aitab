@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {createReaderApi} from '../src/browser/reader/reader-api.mjs';
 function fixture(){
  let identity=null,unavailable=false;const calls=[],local=[];
@@ -27,9 +26,4 @@ test('account to guest and account to another account never redirect pending pro
 });
 test('network failure does not masquerade as guest mode or create a local copy',async()=>{
  const f=fixture();f.unavailable=true;await assert.rejects(f.api.list(),/network failure/);assert.deepEqual(f.local,[]);
-});
-test('legacy reader remains intact while the native dialog hosts original LightRead',async()=>{
- const root=new URL('../src/browser/',import.meta.url),dialog=await readFile(new URL('reader-dialog.mjs',root),'utf8'),content=await readFile(new URL('reader-content.mjs',root),'utf8'),card=await readFile(new URL('reader-card.mjs',root),'utf8');
- assert.match(dialog,/d-dialog-BK8MwWUY/);assert.match(dialog,/lightread-content/);assert.match(content,/vendor-element-plus/);assert.match(content,/d-layout/);assert.match(content,/跟随系统主题/);assert.doesNotMatch(content+card,/#(?:[a-f0-9]{3}){1,2}\b/i);
- await assert.rejects(readFile(new URL('reader/reader.css',root)),{code:'ENOENT'});
 });

@@ -1,6 +1,13 @@
-import {readerRegistryPaths,adaptReaderRegistry} from './itab-2331-reader.mjs';
+import {nativeApps,nativeAppRegistryPaths,adaptNativeAppRegistry,nativeAppFiles,nativeAppVendorUrl,validateNativeApps,desktopIconFile} from './itab-2331-native-apps.mjs';
+import {assetUploadModulePath,customIconModulePath,assetWebsiteModulePath,assetWallpaperModulePath,adaptItabAssetUpload,adaptItabCustomIcon,adaptItabAssetWebsite,adaptItabAssetWallpaper} from './itab-2331-assets.mjs';
 import {notesSyncModulePath,adaptItabNotesSync} from './itab-2331-notes-sync.mjs';
 import {websitePanelModulePath,adaptItabWebsitePanel} from './itab-2331-websites.mjs';
+import {addIconPanelModulePath,homeContextMenuModulePath,addIconShortcutModulePath,adaptItabAddIconPanel,adaptItabHomeContextMenu,adaptItabAddIconShortcut} from './itab-2331-add-entry.mjs';
+import {retiredRegistryPaths,adaptRetiredRegistry} from './itab-2331-retired-components.mjs';
+import {restoredToolFrameModulePath,restoredToolFrameChunkPaths,adaptRestoredToolFrames} from './itab-2331-restored-tool-frames.mjs';
+import {restoredUtilityChunkPaths,adaptRestoredUtilityChunk} from './itab-2331-restored-utilities.mjs';
+import {restoredMediaModulePath,adaptRestoredMedia,loadRestoredMediaFiles} from './itab-2331-restored-media.mjs';
+import {sidebarModulePaths,adaptItabSidebarModule} from './itab-2331-sidebar.mjs';
 import {settingsPanelPaths,adaptItabSettingsPanel} from './itab-2331-panels.mjs';
 import {wallpaperPanelModulePath,adaptItabWallpaperPanel} from './itab-2331-wallpapers.mjs';
 import {wallpaperGuardModulePath,adaptItabWallpaperGuard} from './itab-2331-wallpaper-guard.mjs';
@@ -18,15 +25,20 @@ import {verifyItab2331Inventory} from './itab-2331-inventory.mjs';
 import {componentSettingsModulePath,adaptItabComponentSettings,adaptItabDesktopLaunchers} from './itab-2331-components.mjs';
 import {stockFeedbackChunkPaths,adaptStockFeedbackChunk} from './itab-2331-stock-feedback.mjs';
 import {componentTransportModulePath,adaptItabComponentTransport,componentBarModulePath,adaptItabComponentBar,componentContentModulePath,adaptItabComponentContent} from './itab-2331-components.mjs';
+import {appCoverUrl} from './app-cover-art.mjs';
+import {nativeIconComponents,nativeIconDefaults,nativeIconReplacements} from './app-icons.mjs';
+import {projectBrandAssets} from './project-brand.mjs';
+import {windowModulePath,adaptItabWindow,adaptItabStandaloneGate} from './itab-2331-window.mjs';
 // Version-specific native asset loader. Originals are read-only; no legacy build dependency.
 import { readFile, readdir, realpath, lstat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {identityModulePath,adaptItabIdentityModule} from './itab-2331-identity.mjs';
 import { loginModulePath, adaptItabLoginModule } from './itab-2331-login.mjs';
+import {sponsorModulePath,adaptItabSponsor} from './itab-2331-sponsor.mjs';
 import { requestModulePath, adaptItabRequestModule } from './itab-2331-request.mjs';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const types = { '.txt':'text/plain; charset=utf-8', '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.wav':'audio/wav' };
+const types = { '.txt':'text/plain; charset=utf-8', '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.wasm':'application/wasm', '.css':'text/css; charset=utf-8', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.wav':'audio/wav' };
 function requireValid(ok) { if (!ok) throw Error('ITAB_2331_INPUT_REJECTED'); }
 function webpDimensions(bytes) {
   if(bytes.length<30||bytes.toString('ascii',0,4)!=='RIFF'||bytes.readUInt32LE(4)!==bytes.length-8||bytes.toString('ascii',8,12)!=='WEBP')return null;
@@ -68,7 +80,9 @@ export async function buildItab2331Assets({ directory, inventory }) {
   // Adapt in memory only after the complete original package is verified.
   for(const name of siteModulePaths)assets.set(name,adaptItabSiteModule(name,assets.get(name)));
   for(const name of settingsPanelPaths)assets.set(name,adaptItabSettingsPanel(name,assets.get(name)));
+  assets.set(windowModulePath,adaptItabWindow(assets.get(windowModulePath)));
   assets.set(websitePanelModulePath,adaptItabWebsitePanel(assets.get(websitePanelModulePath)));
+  assets.set(addIconPanelModulePath,adaptItabAddIconPanel(assets.get(addIconPanelModulePath)));
   assets.set(wallpaperPanelModulePath,adaptItabWallpaperPanel(assets.get(wallpaperPanelModulePath)));
   assets.set(wallpaperGuardModulePath,adaptItabWallpaperGuard(assets.get(wallpaperGuardModulePath)));
   assets.set(linkModulePath,adaptItabLinks(assets.get(linkModulePath)));
@@ -93,38 +107,105 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set(todoStoreModulePath,adaptItabTodoStore(assets.get(todoStoreModulePath)));
   assets.set(identityModulePath,adaptItabIdentityModule(assets.get(identityModulePath)));
   assets.set(loginModulePath, adaptItabLoginModule(assets.get(loginModulePath)));
-  for(const name of readerRegistryPaths)assets.set(name,adaptReaderRegistry(name,assets.get(name)));
-  for(const name of ['reader-card.mjs','reader-dialog.mjs','reader-content.mjs','lightread-host.mjs','lightread-content.mjs'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
-  for(const name of ['index.html','reader-page.mjs','reader-api.mjs','reader-text.mjs','reader-guest.mjs'])assets.set('/__ddli/reader/'+name,await readFile(new URL('./browser/reader/'+name,import.meta.url)));
-  assets.set('/__ddli/reader-contract.mjs',await readFile(new URL('./reader-contract.mjs',import.meta.url)));
-  const readerVendor=JSON.parse(await readFile(new URL('../vendor/reader/provenance.json',import.meta.url),'utf8'));
-  for(const entry of readerVendor.files){
-    requireValid(/^[A-Za-z0-9._-]+$/.test(entry.file));
-    const bytes=await readFile(new URL('../vendor/reader/'+entry.file,import.meta.url));
-    requireValid(bytes.length===entry.bytes&&hash(bytes)===entry.sha256);
-    assets.set('/__ddli/reader/vendor/'+entry.file,bytes);
+  assets.set(sponsorModulePath,adaptItabSponsor(assets.get(sponsorModulePath)));
+  for(const name of ['sponsor-wechat.png','sponsor-alipay.png'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
+  assets.set(homeContextMenuModulePath,adaptItabHomeContextMenu(assets.get(homeContextMenuModulePath)));
+  assets.set(addIconShortcutModulePath,adaptItabAddIconShortcut(assets.get(addIconShortcutModulePath)));
+  for(const name of sidebarModulePaths)assets.set(name,adaptItabSidebarModule(name,assets.get(name)));
+  assets.set(assetUploadModulePath,adaptItabAssetUpload());
+  assets.set(customIconModulePath,adaptItabCustomIcon(assets.get(customIconModulePath)));
+  assets.set(assetWebsiteModulePath,adaptItabAssetWebsite(assets.get(assetWebsiteModulePath)));
+  assets.set(assetWallpaperModulePath,adaptItabAssetWallpaper(assets.get(assetWallpaperModulePath)));
+  assets.set('/__ddli/native-asset-upload.mjs',await readFile(new URL('./browser/native-asset-upload.mjs',import.meta.url)));
+  validateNativeApps(nativeApps);
+  assets.set(desktopIconFile[0],await readFile(new URL(desktopIconFile[1],import.meta.url)));
+  for(const name of nativeAppRegistryPaths)assets.set(name,adaptNativeAppRegistry(name,assets.get(name)));
+  for(const name of restoredToolFrameChunkPaths)assets.set(name,adaptRestoredToolFrames(name,assets.get(name)));
+  for(const name of retiredRegistryPaths)assets.set(name,adaptRetiredRegistry(name,assets.get(name)));
+  assets.set('/chunks/app-BFeJIycl.js',adaptItabStandaloneGate(assets.get('/chunks/app-BFeJIycl.js')));
+  for(const name of restoredUtilityChunkPaths)assets.set(name,adaptRestoredUtilityChunk(name,assets.get(name)));
+  assets.set('/chunks/main-Cgoff0cd.js',adaptItabDesktopLaunchers(assets.get('/chunks/main-Cgoff0cd.js')));
+  for(const name of stockFeedbackChunkPaths)assets.set(name,adaptStockFeedbackChunk(name,assets.get(name)));
+  assets.set(restoredMediaModulePath,adaptRestoredMedia(restoredMediaModulePath,assets.get(restoredMediaModulePath)));
+  for(const [url,bytes] of await loadRestoredMediaFiles())assets.set(url,bytes);
+  const coverRoot=new URL('../../../../artifacts/native-covers/',import.meta.url);
+  const coverManifest=JSON.parse(await readFile(new URL('manifest.json',coverRoot),'utf8'));
+  requireValid(coverManifest.provider==='openai-codex'&&coverManifest.model==='gpt-image-2-codex');
+  requireValid(coverManifest.covers&&typeof coverManifest.covers==='object'&&!Array.isArray(coverManifest.covers)&&Object.keys(coverManifest.covers).length===nativeIconComponents.length);
+  for(const component of nativeIconComponents){
+    const entry=Object.hasOwn(coverManifest.covers,component)&&coverManifest.covers[component];
+    requireValid(entry?.file===component+'.webp'&&entry.width===768&&entry.height===432&&typeof entry.sha256==='string'&&/^[a-f0-9]{64}$/.test(entry.sha256));
+    const bytes=await readFile(new URL(entry.file,coverRoot));
+    const dimensions=webpDimensions(bytes);
+    requireValid(hash(bytes)===entry.sha256&&dimensions?.[0]===768&&dimensions[1]===432);
+    assets.set(appCoverUrl(component),bytes);
   }
-  for (const name of ['session-client.mjs','native-bridge.mjs','web-compat.js','personal-cache.mjs','startup.mjs','registration.mjs','identity-guard.mjs','save-scheduler.mjs','desktop-reset.mjs','history-controller.mjs','history-ui.mjs']) assets.set('/__ddli/' + name, await readFile(new URL('./browser/' + name, import.meta.url)));
+  const iconRoot=new URL('../../../../artifacts/native-icons/',import.meta.url);
+  const iconManifest=JSON.parse(await readFile(new URL('manifest.json',iconRoot),'utf8'));
+  requireValid(iconManifest.provider==='openai-codex'&&iconManifest.model==='gpt-image-2-codex');
+  for(const component of nativeIconComponents){
+    const entry=iconManifest.icons?.[component];
+    requireValid(entry?.file===component+'/'+component.toLowerCase()+'.png'&&entry.webp===component+'/tmp/work/'+component+'.webp'&&entry.width===1024&&entry.height===1024);
+    for(const [file,digest,ext] of [[entry.file,entry.sha256,'png'],[entry.webp,entry.webpSha256,'webp']]){
+      requireValid(/^[a-f0-9]{64}$/.test(digest));
+      const bytes=await readFile(new URL(file,iconRoot));
+      requireValid(hash(bytes)===digest);
+      assets.set('/__ddli/app-icons/'+component+'.'+ext,bytes);
+    }
+  }
+  assets.set('/__ddli/desktop-icon-map.mjs',Buffer.from('export const nativeIconDefaults='+JSON.stringify(nativeIconDefaults)+';export const nativeIconReplacements='+JSON.stringify(nativeIconReplacements)+';'));
+  assets.set('/__ddli/memora-license.txt',await readFile(new URL('../../../apps/memora/LICENSE',import.meta.url)));
+  assets.set(restoredToolFrameModulePath,await readFile(new URL('./browser/restored-tool-frame.mjs',import.meta.url)));
+  assets.set('/__ddli/restored-utility-speed.mjs',await readFile(new URL('./browser/restored-utility-speed.mjs',import.meta.url)));
+  for(const app of nativeApps){
+    for(const [url,file] of nativeAppFiles(app))assets.set(url,await readFile(new URL(file,import.meta.url)));
+    if(app.vendor){
+      const vendor=JSON.parse(await readFile(new URL('../vendor/'+app.vendor+'/provenance.json',import.meta.url),'utf8'));
+      for(const entry of vendor.files){
+        requireValid(/^[A-Za-z0-9._-]+$/.test(entry.file));
+        const bytes=await readFile(new URL('../vendor/'+app.vendor+'/'+entry.file,import.meta.url));
+        requireValid(bytes.length===entry.bytes&&hash(bytes)===entry.sha256);
+        assets.set(nativeAppVendorUrl(app,entry.file),bytes);
+      }
+    }
+    for(const [from,to] of Object.entries(app.legacyUrls??{})){requireValid(assets.has(to)&&!assets.has(from));assets.set(from,assets.get(to));}
+  }
+  for (const name of ['session-client.mjs','native-bridge.mjs','cloud-sync.mjs','sync-local.mjs','sync-merge.mjs','web-compat.js','personal-cache.mjs','startup.mjs','registration.mjs','identity-guard.mjs','save-scheduler.mjs','desktop-reset.mjs','history-controller.mjs','history-ui.mjs','account-wallet.mjs','account-profile.mjs','login-selection.mjs','app-login-gate.mjs','app-login-logic.mjs']) assets.set('/__ddli/' + name, await readFile(new URL('./browser/' + name, import.meta.url)));
+  assets.set('/__ddli/window-viewport.mjs',await readFile(new URL('./browser/window-viewport.mjs',import.meta.url)));
+  assets.set('/__ddli/app-center-login.mjs',await readFile(new URL('./browser/app-center-login.mjs',import.meta.url)));
+  assets.set('/__ddli/sync-snapshot-change.mjs',await readFile(new URL('./browser/sync-snapshot-change.mjs',import.meta.url)));
+  assets.set('/__ddli/retired-components.mjs',await readFile(new URL('./retired-components.mjs',import.meta.url)));
+  for(const name of ['desktop-sidebar.css','app-visual.css','app-login-gate.css'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
+  for(const [url,bytes] of await projectBrandAssets())assets.set(url,bytes);
+  for(const [url,bytes] of assets)if(/\.(?:m?js)$/.test(url)&&url!=='/__ddli/desktop-icon-map.mjs'){
+    let text=bytes.toString().replaceAll('https://files.itab.link/blog/avatar/default-avatar.png','/__ddli/brand/aitab-192.png');
+    for(const [original,replacement] of Object.entries(nativeIconReplacements))text=text.replaceAll(original,replacement);
+    if(text!==bytes.toString())assets.set(url,Buffer.from(text));
+  }
+  // Keep the verified upstream documents, but allow browser and pinch zoom.
+  const restrictedViewport='<meta name="viewport" content="width=device-width,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">';
+  for(const [name,bytes] of assets)if(name.endsWith('.html')){
+    const html=bytes.toString();
+    if(['/newtab.html','/index.html','/app.html','/share.html'].includes(name))requireValid(html.split(restrictedViewport).length===2);
+    if(html.includes(restrictedViewport))assets.set(name,Buffer.from(html.replaceAll(restrictedViewport,'<meta name="viewport" content="width=device-width,initial-scale=1.0">')));
+  }
   for (const name of ['/newtab.html','/index.html','/app.html']) {
     if (!assets.has(name)) continue;
     const modules=[];
     let html=assets.get(name).toString().replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/g,(_,src)=>{requireValid(src.startsWith('/chunks/')&&assets.has(src));modules.push(src);return '';});
-    // The original archive omits logo/logo.svg. Reuse its supplied PNG for
-    // Apple touch icons; omit the unsupported SVG mask rather than invent one.
-    requireValid(assets.has('/icon/icon_192.png'));
-    html=html.replace('<link rel="apple-touch-icon" href="logo/logo.svg">','<link rel="apple-touch-icon" href="/icon/icon_192.png">')
-      .replace('<link rel="mask-icon" href="logo/logo.svg" color="#00aba9">','');
+    html=html.replace('<link rel="apple-touch-icon" href="logo/logo.svg">','<link rel="apple-touch-icon" href="/__ddli/brand/aitab-180.png">')
+      .replace('<link rel="mask-icon" href="logo/logo.svg" color="#00aba9">','<link rel="mask-icon" href="/__ddli/brand/aitab.svg" color="#5B7CFA">');
     requireValid(modules.length>0);
     const entry='/__ddli/start'+name.replace('.html','.mjs');
-    assets.set(entry,Buffer.from('import {prepare} from "/__ddli/startup.mjs";\ntry{await prepare();\n'+modules.map(src=>'await import('+JSON.stringify(src)+');').join('\n')+'\n}catch(error){console.error(error);document.body.textContent="页面加载未完成，请刷新重试。";}'));
-    html=html.replace('<head>','<head><script src="/__ddli/web-compat.js"></script><script type="module" src="'+entry+'"></script>');
     assets.set(entry,Buffer.from('import {prepare} from "/__ddli/startup.mjs";\nimport {installWindowViewport} from "/__ddli/window-viewport.mjs";\ninstallWindowViewport();\ntry{await prepare();\n'+modules.map(src=>'await import('+JSON.stringify(src)+');').join('\n')+'\nconst {installCloudSync}=await import("/__ddli/sync-local.mjs");const {nativeBridge}=await import("/__ddli/native-bridge.mjs");installCloudSync(nativeBridge);\nconst {restoreAppCenterLogin}=await import("/__ddli/app-center-login.mjs");await restoreAppCenterLogin();\n}catch(error){console.error(error);document.body.textContent="页面加载未完成，请刷新重试。";}'));
+    html=html.replace('<head>','<head><script src="/__ddli/web-compat.js"></script><link rel="stylesheet" href="/__ddli/desktop-sidebar.css"><script type="module" src="'+entry+'"></script>');
+    html=html.replace('</head>','<link rel="stylesheet" href="/assets/create_login-BZuh3O-3.css"><link rel="stylesheet" href="/assets/d-tabs-x-Bm-clECi.css"><link rel="stylesheet" href="/assets/d-button-CwmpYApa.css"><link rel="stylesheet" href="/__ddli/app-visual.css"><link rel="stylesheet" href="/__ddli/app-login-gate.css"></head>');
     assets.set(name,Buffer.from(html));
   }
   return assets;
 }
 export function isItab2331PublicAsset(name) {
-  return !(/^\/(?:_metadata|_locales|dtab|api|admin)(?:\/|$)/.test(name) || ['/manifest.json','/background.js','/CNAME'].includes(name));
+  return !(/^\/(?:_metadata|_locales|dtab|api|admin)(?:\/|$)/.test(name) || ['/manifest.json','/background.js','/CNAME','/privacy.html'].includes(name));
 }
 export async function loadItab2331({ directory, inventory, origin, icons = null }) {
   requireValid(new URL(origin).origin === origin);

@@ -4,9 +4,13 @@ const routes = new Map([
   ['/dtab/auth/register', 'POST'], ['/dtab/auth/registration', 'GET'], ['/dtab/auth/login', 'POST'], ['/dtab/auth/session', 'GET'], ['/dtab/auth/logout', 'POST'], ['/dtab/auth/password', 'POST'],
   ['/dtab/auth/profile', 'POST'],
 ])
-const reply = (status, body, headers={}) => Response.json(body, {status, headers:{
-  'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', ...headers,
-}})
+const reply = (status, body, headers={}, cookies=[]) => {
+  const response=Response.json(body,{status,headers:{
+    'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...headers,
+  }})
+  for(const cookie of cookies)response.headers.append('Set-Cookie',cookie)
+  return response
+}
 async function loginBody(request, fields=['username','password']) {
   if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type') || '')) throw {status:415}
   if (!request.body) throw {status:400}
@@ -33,7 +37,10 @@ export function createAuthHandler({auth,origin,csrfSecret,allowLocal=false,cooki
   const local=allowLocal && parsed.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(parsed.hostname)
   if(parsed.origin!==origin || (!local && parsed.protocol!=='https:') || typeof csrfSecret!=='string' ||
       csrfSecret.length<32 || !auth || ['login','session','logout'].some(key=>typeof auth[key]!=='function')) throw Error('Invalid auth configuration')
-  const cookie=(token,age=3600)=>`${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/dtab; Max-Age=${age}${parsed.protocol==='https:'?'; Secure':''}`
+  // Agent endpoints have their own namespace outside /dtab. Retire the old
+  // path-scoped cookie before issuing its root-scoped replacement.
+  const cookie=(token,age=3600,path='/')=>`${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=${path}; Max-Age=${age}${parsed.protocol==='https:'?'; Secure':''}`
+  const cookies=(token,age=3600)=>[cookie('',0,'/dtab'),cookie(token,age)]
   const data=(session,token)=>({authenticated:true,user:{userId:'ddli-pg-v1:'+session.user.id,
     username:session.user.username||'',nickname:session.user.nickname||'',email:session.user.email||'',phone:'',avatar:''},
     csrfToken:csrfFor(token,csrfSecret),expiresAt:session.expiresAt})
@@ -49,11 +56,11 @@ export function createAuthHandler({auth,origin,csrfSecret,allowLocal=false,cooki
       if(path==='/dtab/auth/login'){
         const input=await loginBody(request)
         const result=await auth.login(input.username,input.password)
-        return reply(200,{code:200,data:data(result,result.token)},{'Set-Cookie':cookie(result.token)})
+        return reply(200,{code:200,data:data(result,result.token)},{},cookies(result.token))
       }
       const token=readCookie(request.headers,cookieName)
       const session=await auth.session(token)
-      if(path==='/dtab/auth/session')return session ? reply(200,{code:200,data:data(session,token)}) : reply(401,{code:401,msg:'Authentication required'})
+      if(path==='/dtab/auth/session')return session ? reply(200,{code:200,data:data(session,token)},{},cookies(token,Math.max(0,Math.min(3600,Math.ceil((new Date(session.expiresAt).getTime()-Date.now())/1000))))) : reply(401,{code:401,msg:'Authentication required'})
       if(['/dtab/auth/password','/dtab/auth/profile'].includes(path) && !session)return reply(401,{code:401,msg:'Authentication required'})
       if(session && !validCSRF(request.headers.get('x-dtab-csrf'),token,csrfSecret))return reply(403,{code:403,msg:'CSRF validation failed'})
       if(path==='/dtab/auth/profile'){
@@ -71,7 +78,7 @@ export function createAuthHandler({auth,origin,csrfSecret,allowLocal=false,cooki
         // token. Origin and client-header gates are still mandatory.
         await auth.logout(token)
       }
-      return reply(200,{code:200,data:{authenticated:false}},{'Set-Cookie':cookie('',0)})
+      return reply(200,{code:200,data:{authenticated:false}},{},cookies('',0))
     }catch(error){
       const status=[400,401,403,409,413,415,429].includes(error.status)?error.status:502
       const msg=path==='/dtab/auth/password' && status===400?'当前密码不正确，或新密码不符合要求':path==='/dtab/auth/profile'&&status===400?'昵称须为1至40个字符，不能含控制字符':'Authentication unavailable or credentials invalid'

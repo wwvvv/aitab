@@ -11,7 +11,7 @@ export function parseWidget(input){
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!fields.includes(k)))throw fail();
  const text=(key,max)=>{const v=input[key];if(typeof v!=='string'||v.length>max||/[\x00-\x1f\x7f]/.test(v))throw fail();return v.trim();};
  const name=text('name',160),description=text('description',2000),icon=text('icon',2048);
- if(!name)throw fail();if(icon)try{const u=new URL(icon);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();}catch{throw fail();}
+ if(!name)throw fail();if(icon&&!/^\/(?!\/)[^\\\x00-\x20\x7f]*$/.test(icon))try{const u=new URL(icon);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();}catch{throw fail();}
  if(!Array.isArray(input.categories)||input.categories.length>7||new Set(input.categories).size!==input.categories.length||input.categories.some(c=>!widgetCategories.includes(c))||!Number.isInteger(input.sortOrder)||input.sortOrder<0||input.sortOrder>1000000||typeof input.published!=='boolean'||typeof input.recommended!=='boolean')throw fail();
  return {name,description,icon,categories:[...input.categories],sortOrder:input.sortOrder,published:input.published,recommended:input.recommended};
 }

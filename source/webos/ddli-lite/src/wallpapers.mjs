@@ -33,5 +33,10 @@ export function createWallpapers({pool}){
    const sql=id?'UPDATE itab_lite.public_wallpapers SET name=$2,raw=$3,thumb=$4,categories=$5,published=$6,first_published_at=CASE WHEN $6 AND latest_rank IS NULL THEN COALESCE(first_published_at,clock_timestamp()) ELSE first_published_at END WHERE id=$1 RETURNING id':'INSERT INTO itab_lite.public_wallpapers(id,name,raw,thumb,categories,published,first_published_at) VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $6 THEN clock_timestamp() END) RETURNING id';
    const result=await db.query(sql,values);if(!result.rowCount)throw Object.assign(Error('Wallpaper not found'),{status:404});return {id:values[0]};
   },
+  async remove(db,id){
+   if(typeof id!=='string'||!/^[a-f0-9]{24}$/.test(id))throw Object.assign(Error('Invalid wallpaper ID'),{status:400});
+   const result=await db.query('DELETE FROM itab_lite.public_wallpapers WHERE id=$1 RETURNING id',[id]);
+   if(!result.rowCount)throw Object.assign(Error('Wallpaper not found'),{status:404});return {id:result.rows[0].id};
+  },
  };
 }

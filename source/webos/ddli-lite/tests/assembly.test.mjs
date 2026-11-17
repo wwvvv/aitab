@@ -47,7 +47,8 @@ test('bounded candidate includes generated defaults and isolated runtime, not en
   assert.ok(!(await readFile(encoded,'utf8')).includes('import { installNativeStorage }'))
   const decoded=(await import(pathToFileURL(encoded).href)).default
   assert.equal(decoded.desktopBoot,"import { installNativeStorage } from '/__dtab_native_storage.mjs'\n// desktop fixture")
-  assert.equal(manifest.files.some(item=>/\.env|node_modules|artifacts|schema\.sql/.test(item.path)),false)
+  // '.env.example' is the placeholder-only AI gateway template; real env files stay banned.
+  assert.equal(manifest.files.some(item=>/(?:^|\/)\.env(?!\.example)(?:$|\.)|node_modules|artifacts|schema\.sql/.test(item.path)),false)
   assert.equal(manifest.files.some(item=>item.path==='cloud-functions/dtab/[[default]].js'),true)
   assert.equal(manifest.files.some(item=>item.path==='cloud-functions/catalog/desktop-template.js'),true)
   assert.equal(manifest.files.some(item=>item.path==='cloud-functions/itab/[[default]].js'),true)

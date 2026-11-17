@@ -147,10 +147,15 @@ test('2.3.31 native account row renders one current username on repeated renders
     let loaded
     // Execute the actual pinned component setup/render with minimal Vue primitive doubles.
     // Remount matches the account page lifecycle after logout/login, not live tab switching.
-    const context={ve:value=>value,v:()=>({value:{username:'stale-cache'}}),x:value=>({value}),
+    // The injected quota row binds the user store id: k=createBlock, C=unref,
+    // ddliQuota is the module-scope chip component defined just above zl=ve({.
+    const ddliQuota={__name:'ddliQuota'}
     const ddliTools={__name:'ddliTools'}
+    const unref=value=>value&&typeof value==='object'&&'value' in value?value.value:value
+    const context={ve:value=>value,v:()=>({value:{username:'stale-cache',_id:'fixture-user-'+username}}),x:value=>({value}),
       Z:()=>{loaded=bridge.request('/user/info');return loaded},u:{},d:{},n:{},w(){},
       K:node,b:node,z:value=>value,F:value=>value==null?'':String(value),
+      k:(tag,props,children)=>node(tag,props,children??[]),C:unref,ddliQuota,ddliTools,
       il:{class:'userinfo'},ml:{class:'row'},vl:{class:'username'},xl:{class:'row'}}
     vm.runInNewContext('globalThis.component='+source.slice(start+3,end).replace(/,$/,'')+';',context)
     const render=context.component.setup({})
@@ -161,6 +166,8 @@ test('2.3.31 native account row renders one current username on repeated renders
       assert.equal(rows.length,1)
       assert.equal(rows[0].children[1].tag,'p')
       assert.equal(rows[0].children[1].children,username)
+      const quota=tree.children.find(row=>row.tag===ddliQuota)
+      assert.equal(quota?.props.identity,'fixture-user-'+username)
       const tools=tree.children.find(row=>row.tag===ddliTools)
       assert.equal(tools?.props.identity,'fixture-user-'+username)
       assert.ok(!JSON.stringify(tree).includes('stale-cache'))

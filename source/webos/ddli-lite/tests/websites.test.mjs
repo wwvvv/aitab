@@ -45,17 +45,18 @@ test('public website route uses DDLI library, keeps other providers, and rejects
  assert.equal((await api.handle(new Request(origin+'/website/list',{method:'POST'}))).status,405);
  assert.ok(api.paths.has('/api/getWeather'));assert.ok(api.paths.has('/wallpaper/list'));
 });
-test('website admin routes retain cookie and CSRF checks and do not add delete',async()=>{
- const origin='http://127.0.0.1:18149',token='t'.repeat(43),secret='s'.repeat(40),saved=[];
- const handle=createAdminHandler({origin,csrfSecret:secret,admin:{websites:async()=>[],saveWebsite:async(...args)=>{saved.push(args);return {id:'new'};}}});
+test('website mutations reject missing sessions and reject missing or foreign CSRF context',async()=>{
+ const origin='http://127.0.0.1:18149',token='t'.repeat(43),secret='s'.repeat(40);
+ const handle=createAdminHandler({origin,csrfSecret:secret,admin:{}});
  const headers={Cookie:'ddli_web_token='+token,Origin:origin,'X-Dtab-Client':'newtab-v1','X-Dtab-CSRF':csrfFor(token,secret),'Content-Type':'application/json'};
- assert.equal((await handle(new Request(origin+'/dtab/admin/websites'))).status,401);
- assert.equal((await handle(new Request(origin+'/dtab/admin/websites',{headers}))).status,200);
- assert.equal((await handle(new Request(origin+'/dtab/admin/websites',{method:'POST',headers,body:JSON.stringify(sample)}))).status,200);
- assert.equal(saved[0][1],null);
- const bad={...headers};delete bad['X-Dtab-CSRF'];assert.equal((await handle(new Request(origin+'/dtab/admin/websites',{method:'POST',headers:bad,body:'{}'}))).status,403);
- assert.equal((await handle(new Request(origin+'/dtab/admin/websites/test',{method:'DELETE',headers}))).status,405);
- assert.equal(saved.length,1);
+ for(const [method,path] of [['POST','/dtab/admin/websites'],['PUT','/dtab/admin/websites/00000000-0000-4000-8000-000000000001'],['DELETE','/dtab/admin/websites/00000000-0000-4000-8000-000000000001']]){
+  const request=value=>new Request(origin+path,{method,headers:value,...(method==='DELETE'?{}:{body:JSON.stringify(sample)})});
+  assert.equal((await handle(request({}))).status,401);
+  for(const name of ['Origin','X-Dtab-Client','X-Dtab-CSRF']){
+   const bad={...headers};delete bad[name];assert.equal((await handle(request(bad))).status,403);
+  }
+  assert.equal((await handle(request({...headers,Origin:'https://foreign.example'}))).status,403);
+ }
 });
 test('original website panel bypasses shared catalog cache and upstream use counter, preserving UI and originals',async()=>{
  const original=await readFile(new URL('../../../vendor/itab-2.3.31/chunks/index-C3xmfr-9.js',import.meta.url));

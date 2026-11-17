@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {createReader} from '../src/reader.mjs';
+import {readerLightReadPatch,READER_MAX_BOOKS,READER_MAX_LIBRARY_BYTES} from '../src/reader-contract.mjs';
 import {readerBookId,readerMetadata,readerProgress,readerRoute,READER_MAX_FILE_BYTES,READER_UPLOAD_LIMIT} from '../src/reader-contract.mjs';
 import {createReaderHandler} from '../src/reader-handler.mjs';
 import {csrfFor} from '../../ddli-api/src/lib/contracts.mjs';
 import {transportMethods,requestBodyLimit,responseBodyLimit} from '../src/cloud-routes.mjs';
 import {decodeReaderText,readerTextChapters} from '../src/browser/reader/reader-text.mjs';
-import {adaptReaderRegistry,readerRegistryPaths} from '../src/itab-2331-reader.mjs';
 const origin='https://reader.test',token='a'.repeat(43),secret='s'.repeat(40),id='12345678-1234-4123-8123-123456789abc';
 const progress={location:'epubcfi(/6/2!/4/1:0)',percentage:.25,chapter:'第一章',fontSize:20,theme:'sepia'};
 function fixture(){
@@ -62,6 +64,71 @@ test('TXT UTF-8 and GB18030 decoding, chapter detection and text preservation',(
  assert.throws(()=>decodeReaderText(new Uint8Array()));assert.throws(()=>decodeReaderText(new Uint8Array([0])));
  const long='正文'.repeat(20000);assert.ok(readerTextChapters(long).every(c=>c.end-c.start<=16000));
 });
-test('native reader registry adds new factories without replacing existing components',async()=>{
- for(const path of readerRegistryPaths){const bytes=await readFile(new URL('../../../vendor/itab-2.3.31'+path,import.meta.url));const original=bytes.toString(),adapted=adaptReaderRegistry(path,bytes).toString();assert.ok(adapted.includes('app/reader/'));assert.ok(adapted.includes('/pdfConvert/'));if(path.includes('staleAssetReload')){assert.ok(adapted.includes('import DDLI_READER_ICON from "/__ddli/reader-card.mjs"'));assert.ok(adapted.includes('"./app/reader/icon/icon.vue":{default:DDLI_READER_ICON}'));}else assert.ok(adapted.includes('import("/__ddli/reader-'));assert.ok(adapted.length>original.length);assert.throws(()=>adaptReaderRegistry(path,Buffer.from('changed')));}
+
+// Model the transaction-scoped owner lock so concurrent service calls exercise
+// their ordering; PostgreSQL locking itself is covered by the database.
+function storageFixture(seed=[]){
+ const books=new Map(seed.map(book=>[book.id,book])),locks=[];let locked=false;
+ const pool={async connect(){
+  let holdsLock=false;
+  return {async query(sql,args=[]){
+   if(sql==='BEGIN')return {};
+   if(sql==='COMMIT'||sql==='ROLLBACK'){
+    if(holdsLock){holdsLock=false;const next=locks.shift();if(next)next();else locked=false;}
+    return {};
+   }
+   if(sql.startsWith('SELECT member_id FROM itab_lite.sessions'))return {rows:[{member_id:'owner'}]};
+   if(sql.startsWith('SELECT id FROM itab_lite.members'))return {rows:[{id:'owner'}]};
+   if(sql.startsWith('SELECT 1 FROM itab_lite.sessions'))return {rowCount:1};
+   if(sql.startsWith('SELECT pg_advisory_xact_lock')){
+    if(locked)await new Promise(resolve=>locks.push(resolve));else locked=true;
+    holdsLock=true;return {rows:[]};
+   }
+   if(sql.includes('WHERE owner_id=$1 AND sha256=$2'))return {rows:[...books.values()].filter(book=>book.sha256===args[1])};
+   if(sql.startsWith('SELECT count(*)'))return {rows:[{count:books.size,bytes:String([...books.values()].reduce((n,book)=>n+book.size,0))}]};
+   if(sql.startsWith('INSERT INTO itab_lite.reader_books')){
+    const [bookId,,title,author,format,size,sha256,bytes]=args,book={id:bookId,title,author,format,size,sha256,bytes,progress:{}};
+    books.set(bookId,book);return {rows:[book]};
+   }
+   if(sql.startsWith('DELETE FROM itab_lite.reader_books'))return {rowCount:books.delete(args[1])?1:0};
+   if(sql.startsWith('SELECT file AS bytes'))return {rows:books.has(args[1])?[books.get(args[1])]:[]};
+   if(sql.startsWith('SELECT id,title'))return {rows:[...books.values()]};
+   if(sql.startsWith('UPDATE itab_lite.reader_books SET progress=')){
+    const book=books.get(args[1]);if(!book)return {rows:[]};
+    book.progress={...book.progress,...JSON.parse(args[2])};return {rows:[book]};
+   }
+   throw Error('Unexpected query: '+sql);
+  },release(){}};
+ }};
+ return {reader:createReader({pool}),books};
+}
+const bookFixture=(n,size=1)=>{
+ const bytes=Buffer.from('book '+n);
+ return {id:`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`,title:'Book '+n,author:'',format:'txt',size,bytes,sha256:createHash('sha256').update(bytes).digest('hex'),progress:{}};
+};
+const upload=bytes=>({title:'New',author:'',format:'txt',bytes});
+test('reader serializes competing imports and deletion, preserving duplicate and overflow behavior',async()=>{
+ const initial=Array.from({length:READER_MAX_BOOKS-1},(_,i)=>bookFixture(i)),f=storageFixture(initial);
+ const first=upload(Buffer.from('new one')),second=upload(Buffer.from('new two'));
+ const results=await Promise.allSettled([f.reader.importBook(token,first),f.reader.importBook(token,second)]);
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+ assert.equal(results.find(r=>r.status==='rejected').reason.status,409);
+ const existing=initial[0],duplicate=await f.reader.importBook(token,upload(existing.bytes));
+ assert.equal(duplicate.duplicate,true);assert.equal(duplicate.book.id,existing.id);
+ const [removed,added]=await Promise.all([f.reader.remove(token,existing.id),f.reader.importBook(token,upload(existing.bytes))]);
+ assert.equal(removed.deleted,true);assert.equal(added.duplicate,false);assert.equal(f.books.size,READER_MAX_BOOKS);
+});
+test('reader byte quota rejection preserves file, progress and removal',async()=>{
+ const existing=bookFixture(1,READER_MAX_LIBRARY_BYTES),f=storageFixture([existing]);
+ await assert.rejects(f.reader.importBook(token,upload(Buffer.from('overflow'))),{status:409});
+ await assert.rejects(f.reader.importBook(token,upload(Buffer.alloc(READER_MAX_FILE_BYTES+1))),{status:413});
+ assert.deepEqual((await f.reader.file(token,existing.id)).bytes,existing.bytes);
+ assert.equal((await f.reader.list(token)).books[0].title,existing.title);
+ assert.deepEqual((await f.reader.saveProgress(token,existing.id,progress)).book.progress,progress);
+ assert.equal((await f.reader.remove(token,existing.id)).deleted,true);
+});
+test('reader LightRead patches cannot accumulate arbitrary metadata',()=>{
+ const patch={description:'x'.repeat(4096),location:'x'.repeat(4096),tags:Array(32).fill('x'.repeat(64))};
+ assert.deepEqual(readerLightReadPatch(patch),patch);
+ for(const bad of [{description:'x'.repeat(4097)},{tags:Array(33).fill('x')},{extra:'x'},{location:'x'.repeat(4097)}])assert.throws(()=>readerLightReadPatch(bad));
 });

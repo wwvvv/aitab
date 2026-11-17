@@ -5,7 +5,8 @@ import {parseWidgetQuery} from './widget-contract.mjs'
 import {parseWallpaperQuery} from './wallpaper-contract.mjs'
 import {createDegrade} from './degrade.mjs'
 export function createPublic({origin,fetchImpl=globalThis.fetch,allowTestOrigin=false,websites,wallpapers,widgets,weather}){
-  const upstream=createNativePublic({fetchImpl})
+  const original=createNativePublic({fetchImpl})
+  const upstream={...original,paths:new Set([...original.paths].filter(path=>path!=='/game/list'))}
   // Only the iTab-backed reads are guarded; this site's own data never waits on iTab.
   const guarded=createDegrade({get:(path,query)=>upstream.get(path,query)})
   const native=websites||wallpapers||widgets||weather?{...upstream,

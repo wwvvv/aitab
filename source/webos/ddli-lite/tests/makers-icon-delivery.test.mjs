@@ -56,7 +56,7 @@ test('verified 2.3.31 cloud candidate includes icons, all public routes and plat
  assert.deepEqual(await readFile(path.join(output,'public/itab-assets',name)),icon)
  assert.equal(manifest.files.filter(file=>file.path.startsWith('public/itab-assets/')).length,1)
  assert.deepEqual(await readFile(path.join(output,'public/index.html')),await readFile(path.join(output,'public/newtab.html')))
- assert.equal(manifest.publicRoutes.length,48)
+ assert.equal(manifest.publicRoutes.length,47)
  for(const route of publicPaths)assert.ok(manifest.files.some(file=>file.path==='cloud-functions'+route+'.js'))
  const config=JSON.parse(await readFile(path.join(output,'edgeone.json'),'utf8'))
  assert.equal(config.headers[0].source,'/*')

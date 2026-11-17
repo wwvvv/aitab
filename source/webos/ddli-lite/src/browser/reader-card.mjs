@@ -24,7 +24,6 @@ export default {name:'DTabReaderCard',props:{size:String,data:{type:Object,defau
 
    // 1x1: 默认用图标
    if (s === '1x1' || s === 'mini') {
-         src: '/lightread/reader-icon.svg',
      return h(DesktopIcon,{size:s,data:{...this.data,component:'reader'}});
    }
 
@@ -66,7 +65,7 @@ export default {name:'DTabReaderCard',props:{size:String,data:{type:Object,defau
        h('div', { class: 'w-[42%] flex flex-col justify-between pr-3 border-r border-black/10 dark:border-white/10' }, [
          h('div', { class: 'flex items-center justify-between gap-1' }, [
            h('div', { class: 'flex items-center gap-1.5 min-w-0' }, [
-             h('img', { src: '/lightread/reader-icon.svg', class: 'w-5 h-5 rounded shrink-0 pointer-events-none' }),
+             h('img', { src: '/__ddli/app-icons/reader.webp', class: 'w-5 h-5 rounded shrink-0 pointer-events-none' }),
              h('span', { class: 'f12 font-medium d-label-2 d-elip' }, '正在阅读')
            ]),
           format ? h('span', { class: 'f10 font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 d-label-2 shrink-0' }, format) : null

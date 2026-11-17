@@ -1,5 +1,5 @@
 // Five public site fields only. Personal defaults and registration stay private.
-export const DEFAULT_SITE_BASICS=Object.freeze({name:'DDLI Tab',icon:'',description:'DDLI Tab 个性化新标签页',helpUrl:'',contactUrl:''});
+export const DEFAULT_SITE_BASICS=Object.freeze({name:'AiTab',icon:'',description:'AiTab 个性化新标签页',helpUrl:'',contactUrl:''});
 const reject=()=>{throw Object.assign(Error('Invalid site basics'),{status:400});};
 export function parseSiteBasics(input){
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==5||Object.keys(input).some(k=>!Object.hasOwn(DEFAULT_SITE_BASICS,k)))reject();

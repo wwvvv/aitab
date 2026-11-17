@@ -1,11 +1,23 @@
+import {createAssetSettings,createConfiguredAssets} from './asset-settings.mjs'
+import {createAssetsHandler} from './assets-handler.mjs'
+import {createAssetSettingsHandler} from './asset-settings-handler.mjs'
+import {createStorage} from './storage.mjs'
+import {createStorageHandler} from './storage-handler.mjs'
+import {createAppCenterStats} from './app-center-stats.mjs'
+import {createAppCenterHandler} from './app-center-handler.mjs'
 import {createReader} from './reader.mjs'
 import {createReaderHandler} from './reader-handler.mjs'
+import {createBilling} from './billing.mjs'
+import {createBillingHandler} from './billing-handler.mjs'
+import {createAiBilling} from './ai-billing.mjs'
+import {createAiHandler} from './ai-handler.mjs'
 import {createSiteTemplate} from './site-template.mjs'
 import {createAdmin} from './admin.mjs'
 import {createAdminHandler} from './admin-handler.mjs'
 import {createWebsites} from './websites.mjs'
 import {createWidgets} from './widgets.mjs'
 import {createWallpapers} from './wallpapers.mjs'
+import {createApplications} from './applications.mjs'
 import {createSiteSettingsHandler,siteSettingsPaths} from './site-settings.mjs'
 import pg from 'pg'
 import { createHash } from 'node:crypto'
@@ -26,12 +38,12 @@ import { createWeather } from './weather.mjs'
 import { createComponentHandler } from './component-handler.mjs'
 
 // Public lists and desktop reads carry icon URLs; notes and admin data never do.
-const iconDocumentPaths = new Set(['/website/list', '/widget/list', '/widget/random', '/wallpaper/main-category', '/wallpaper/category', '/api/getWeather', '/api/weather/24', '/dtab/desktop'])
+const iconDocumentPaths = new Set(['/website/list', '/widget/list', '/widget/random', '/wallpaper/main-category', '/wallpaper/category', '/api/getWeather', '/api/weather/24', '/dtab/desktop', '/dtab/app-center/catalog'])
 const unavailable = () => Response.json({ code: 503, msg: 'Service unavailable' }, {
   status: 503, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
 })
 
-export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cookieName = "ddli_web_token", notesV2 = false, historyRestore = false, backups = null, icons = null } = {}) {
+export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cookieName = "ddli_web_token", notesV2 = false, historyRestore = false, ai = false, backups = null, icons = null } = {}) {
   if (!/^[a-zA-Z0-9_]{1,64}$/.test(cookieName)) throw Error("INVALID_COOKIE_NAME")
   if (typeof historyRestore !== 'boolean' || historyRestore && notesV2 !== true) throw Error('HISTORY_REQUIRES_NOTES_V2')
   const config = buildConfig(env)
@@ -55,9 +67,14 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
     }
     const [{ createAuth }, { createAuthHandler }] = await Promise.all([import('./auth.mjs'), import('./auth-handler.mjs')])
     const auth = createAuth({ pool })
-    const adminHandler = createAdminHandler({admin:createAdmin({pool}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,backups,notesV2,historyRestore})
+    const admin = createAdmin({pool})
     const billing=createBilling({pool})
     const billingHandler=createBillingHandler({billing,origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'})
+    const adminHandler = createAdminHandler({admin,origin:config.origin,csrfSecret:config.csrfSecret,cookieName,backups,notesV2,historyRestore})
+    const assetSettings = createAssetSettings({pool,secret:config.csrfSecret})
+    const assetSettingsHandler = createAssetSettingsHandler({settings:assetSettings,origin:config.origin,csrfSecret:config.csrfSecret,cookieName})
+    const assets = createConfiguredAssets({pool,settings:assetSettings})
+    const assetsHandler = createAssetsHandler({assets,admin,origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'})
     const siteSettingsHandler=createSiteSettingsHandler({pool,origin:config.origin})
     const authHandler = createAuthHandler({ auth, origin: config.origin, csrfSecret: config.csrfSecret, cookieName, allowLocal: config.mode === 'local' })
     const template = createTemplate(initialDesktop)
@@ -73,6 +90,9 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
     const componentHandler = createComponentHandler({ auth, origin: config.origin,
       csrfSecret: config.csrfSecret, cookieName, allowLocal: config.mode === 'local' })
     const readerHandler = createReaderHandler({reader:createReader({pool}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'})
+    const storageHandler = createStorageHandler({storage:createStorage({pool,assetLimits:db=>assetSettings.limits(db)}),origin:config.origin,cookieName,allowLocal:config.mode==='local'})
+    const appCenterHandler = createAppCenterHandler({stats:createAppCenterStats({pool}),applications:createApplications({pool}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'})
+    const aiHandler=ai?createAiHandler({ai:createAiBilling({billing,model:env?.AI_GATEWAY_MODEL,secret:config.csrfSecret}),origin:config.origin,csrfSecret:config.csrfSecret,cookieName,allowLocal:config.mode==='local'}):null
     let closed = false, closing
     const route = request => {
         const path = new URL(request.url).pathname
@@ -80,11 +100,16 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
         if(siteSettingsPaths.has(path))return siteSettingsHandler(request)
         if (templatePaths.has(path)) return siteTemplate.handle(request)
         if (publicApi.paths.has(path)) return publicApi.handle(request)
+        if(path.startsWith('/dtab/ai/'))return aiHandler?aiHandler(request):unavailable()
         if(path==='/dtab/sync')return syncHandler?syncHandler(request):unavailable()
+        if(path==='/dtab/storage')return storageHandler(request)
+        if(path==='/dtab/admin/assets/settings')return assetSettingsHandler(request)
+        if(/^\/dtab\/(?:admin\/)?assets(?:\/|$)/.test(path))return assetsHandler(request)
         if (path.startsWith('/dtab/admin/')) return adminHandler(request)
         if (notesHandler && path.startsWith('/dtab/notes/')) return notesHandler(request)
         if (path.startsWith('/dtab/history/')) return historyHandler ? historyHandler(request) : unavailable()
         if (path.startsWith('/dtab/reader/')) return readerHandler(request)
+        if (path.startsWith('/dtab/app-center/')) return appCenterHandler(request)
         if (path.startsWith('/dtab/components/')) return componentHandler(request)
         return path.startsWith('/dtab/auth/') ? authHandler(request) : documentHandler(request)
     }
@@ -94,6 +119,10 @@ export async function createRuntime({ env, Pool = pg.Pool, initialDesktop, cooki
         const response = await route(icons ? await icons.delocalizeRequest(request) : request)
         const path = new URL(request.url).pathname
         return icons && request.method === 'GET' && (iconDocumentPaths.has(path) || templatePaths.has(path)) ? icons.localizeResponse(response) : response
+      },
+      async handleAiService(request) {
+        if(closed||!aiHandler)return unavailable()
+        return aiHandler(request,{serviceAuthenticated:true})
       },
       // Caller stops accepting and drains requests before closing this pool.
       close() {

@@ -1,0 +1,15 @@
+.ddli-app-gate-content{width:100%;height:100%;min-height:0}
+.ddli-app-gate{display:grid;place-items:center;width:100%;height:100%;min-height:240px;padding:16px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 24%,color-mix(in srgb,var(--el-color-primary) 12%,transparent),transparent 54%),var(--ddli-app-surface,var(--el-bg-color-page));color:var(--el-text-color-primary)}
+.ddli-app-gate-card{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:340px;width:100%;padding:28px 24px;border-radius:var(--ddli-app-radius-panel,20px);border:1px solid var(--ddli-app-border,var(--el-border-color-lighter));background:var(--el-bg-color);text-align:center}
+.ddli-app-gate-icon{width:88px;height:88px;border-radius:22px;object-fit:cover;box-shadow:0 12px 28px color-mix(in srgb,var(--el-text-color-primary) 12%,transparent)}
+.ddli-app-gate-letter{display:grid;place-items:center;background:var(--el-color-primary);color:var(--el-color-white);font-size:38px;font-weight:700}
+.ddli-app-gate h2{margin:4px 0 0;font-size:20px;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ddli-app-gate-desc{margin:0;font-size:13px;line-height:1.55;color:var(--el-text-color-secondary)}
+.ddli-app-gate-error{color:var(--el-color-danger,#c62828)}
+.ddli-app-gate button{min-height:44px;min-width:160px;margin-top:4px;border:0;border-radius:var(--ddli-app-radius-control,12px);background:var(--el-color-primary);color:var(--el-color-white);padding:10px 32px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s ease,transform .15s ease}
+.ddli-app-gate button:hover{filter:brightness(1.06)}
+.ddli-app-gate button:active{transform:scale(.98)}
+.ddli-app-gate button:focus-visible{outline:2px solid var(--el-color-primary);outline-offset:3px}
+.ddli-app-gate-loading{font-size:13px;color:var(--el-text-color-secondary)}
+@media(max-width:759px){.ddli-app-gate-icon{width:76px;height:76px;border-radius:20px}.ddli-app-gate-card{padding:24px 18px}}
+@media(prefers-reduced-motion:reduce){.ddli-app-gate button{transition:none}.ddli-app-gate button:active{transform:none}}

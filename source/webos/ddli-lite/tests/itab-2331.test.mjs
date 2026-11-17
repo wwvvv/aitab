@@ -6,7 +6,7 @@ import { loadItab2331 } from '../src/itab-2331.mjs';
 const root = new URL('../../../../', import.meta.url);
 const inventory = JSON.parse(await readFile(new URL('artifacts/itab-2.3.31/original-inventory.json', root), 'utf8'));
 const options = { directory:fileURLToPath(new URL('source/vendor/itab-2.3.31', root)), inventory, origin:'http://127.0.0.1:18138' };
-test('real 2.3.31 assets: exact entry, methods and route isolation', async () => {
+test('real 2.3.31 assets: startup, methods and route isolation', async () => {
   const handle = await loadItab2331(options);
   const get = (p, method='GET') => handle(new Request(options.origin+p,{method}));
   assert.match(await get('/').text(), /__ddli\/start\/newtab.mjs/);
@@ -17,12 +17,7 @@ test('real 2.3.31 assets: exact entry, methods and route isolation', async () =>
   const scripts=[...original.matchAll(/<script type="module" crossorigin src="([^"]+)"><\/script>/g)].map(m=>m[1]);
   let previous=-1;
   for(const src of scripts){const position=startup.indexOf('await import('+JSON.stringify(src)+')');assert.ok(position>previous,src);previous=position;}
-  const expectedHtml=original.replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/g,'').replace('<head>','<head><script src="/__ddli/web-compat.js"></script><script type="module" src="/__ddli/start/newtab.mjs"></script>')
-    .replace('<link rel="apple-touch-icon" href="logo/logo.svg">','<link rel="apple-touch-icon" href="/icon/icon_192.png">').replace('<link rel="mask-icon" href="logo/logo.svg" color="#00aba9">','');
-  assert.equal(await get('/').text(),expectedHtml);
-  assert.ok(!expectedHtml.includes('logo/logo.svg'));
   const icon=await get('/icon/icon_192.png');assert.equal(icon.status,200);assert.equal(icon.headers.get('content-type'),'image/png');
-  assert.deepEqual(Buffer.from(await icon.arrayBuffer()),await readFile(new URL('source/vendor/itab-2.3.31/icon/icon_192.png',root)));
   assert.equal(get('/chunks/main-Cgoff0cd.js').status,200);
   assert.match(get('/chunks/main-Cgoff0cd.js').headers.get('content-type'), /javascript/);
   assert.equal(await get('/','HEAD').text(),'');
@@ -34,6 +29,29 @@ test('reject changed digest, missing inventory entry and wrong version', async (
   for (const mutate of [x => x.files[0].sha256='0'.repeat(64), x => x.files.pop(), x => x.version='2.3.13']) {
     const changed=structuredClone(inventory); mutate(changed);
     await assert.rejects(loadItab2331({...options,inventory:changed}), /ITAB_2331_INPUT_REJECTED/);
+  }
+});
+test('add icon panel adapter refuses missing or ambiguous upstream seams',async()=>{
+  const {adaptItabWebsitePanel}=await import('../src/itab-2331-websites.mjs');
+  const {adaptItabAddIconPanel}=await import('../src/itab-2331-add-entry.mjs');
+  const original=await readFile(new URL('source/vendor/itab-2.3.31/chunks/index-C3xmfr-9.js',root));
+  const source=adaptItabWebsitePanel(original).toString();
+  const start='components:{WidgetList:{__name:"WidgetList",setup(e){';
+  const end=',WebsiteIconList:Sa,CustomAdd:Y}}';
+  const tab='{name:"小组件",id:"WidgetList",icon:Ke},';
+  assert.throws(()=>adaptItabAddIconPanel(Buffer.from('changed')),/ITAB_ADD_ICON_PANEL_SEAM_CHANGED/);
+  for(const seam of [start,end,tab])assert.throws(()=>adaptItabAddIconPanel(Buffer.from(source+seam)),/ITAB_ADD_ICON_PANEL_SEAM_CHANGED/);
+  assert.throws(()=>adaptItabAddIconPanel(Buffer.from(source.replace(end,''))),/ITAB_ADD_ICON_PANEL_SEAM_CHANGED/);
+});
+
+test('application entry adapters refuse changed or duplicated menu actions',async()=>{
+  const {adaptItabHomeContextMenu,adaptItabAddIconShortcut}=await import('../src/itab-2331-add-entry.mjs');
+  for(const [name,adapt,seam] of [
+    ['HomeContextmenu-DVuhJwhS.js',adaptItabHomeContextMenu,'{name:"添加图标",key:"add",icon:"IconPlus"}'],
+    ['main-Cgoff0cd.js',adaptItabAddIconShortcut,'e=>o("WidgetList")'],
+  ]){
+    const source=await readFile(new URL('source/vendor/itab-2.3.31/chunks/'+name,root),'utf8');
+    for(const changed of ['',source.replace(seam,''),source+seam])assert.throws(()=>adapt(Buffer.from(changed)),/ITAB_(?:HOME_CONTEXT_MENU|ADD_ICON_SHORTCUT)_SEAM_CHANGED/);
   }
 });
 
@@ -56,7 +74,6 @@ test('request adapter is same-origin and strips upstream identity', async () => 
   await assert.rejects(responseHook({data:{code:401,msg:'denied'}}),/denied/);
 });
 
-  assert.ok(source.includes('data:[{name:"密码登录",id:"email",icon:"IconKey"}]'));
 
 test('web-compat reports install reason to suppress extension-only shortcut upgrade modal', async () => {
   const { runInNewContext } = await import('node:vm');

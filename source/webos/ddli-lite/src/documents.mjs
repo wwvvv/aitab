@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { lockNotesState, advanceSyncTimestamp } from './notes-v2-state.mjs'
 import { validDesktop, validApps } from '../../ddli-api/src/lib/contracts.mjs'
+import {retireMiniGamesDesktop} from './app-center-games-cutover.mjs';
+import {removeRetiredDesktop} from './retired-components.mjs';
 
 const failure = status => Object.assign(new Error('Document request rejected'), { status })
 const validators = { desktop: validDesktop, apps: validApps }
@@ -56,7 +58,7 @@ export function createDocuments(pool, { notesV2 = false } = {}) {
     if (!row) return null
     const revision = Number(row.revision)
     if (!Number.isSafeInteger(revision) || revision < 1 || !validators[kind](row.document)) throw failure(502)
-    return { revision, document: row.document }
+    return { revision, document:kind==='desktop'?removeRetiredDesktop(retireMiniGamesDesktop(row.document)):row.document }
   }
   return Object.freeze({
     read(token, kind) {
@@ -68,6 +70,7 @@ export function createDocuments(pool, { notesV2 = false } = {}) {
     },
     write(token, kind, expectedRevision, document) {
       kindCheck(kind)
+      if(kind==='desktop')document=removeRetiredDesktop(retireMiniGamesDesktop(document))
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
           expectedRevision >= Number.MAX_SAFE_INTEGER || !validators[kind](document) ||
           Buffer.byteLength(JSON.stringify(document)) > 500000) throw failure(400)

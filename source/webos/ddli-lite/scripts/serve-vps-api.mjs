@@ -14,7 +14,7 @@ export async function startDeployment({env,defaults,Pool=pg.Pool,runtimeFactory=
  const icons=deployment.icons?await loadIconMirror(deployment.icons,deployment.config.origin):null
  const backups=deployment.backupDirectories?createBackupArchive(deployment.backupDirectories):null
  const initialDesktop=await loadInitialDesktop(defaults)
- const runtime=await runtimeFactory({env,Pool,initialDesktop,notesV2:true,historyRestore:true,backups,icons})
+ const runtime=await runtimeFactory({env,Pool,initialDesktop,notesV2:true,historyRestore:true,ai:true,backups,icons})
  try{
   const server=await serverFactory({runtime,key:deployment.key,apiOrigin:deployment.apiOrigin,port:deployment.port,probe:deployment.probe,logger})
   let closing

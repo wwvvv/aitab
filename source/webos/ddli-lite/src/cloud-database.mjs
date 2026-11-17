@@ -19,35 +19,58 @@ export const DATABASE_MIGRATIONS = Object.freeze([
   {version:8, file:'migrations/008-site-basics.sql'},
   {version:9, file:'migrations/009-public-wallpapers.sql'},
   {version:10, file:'migrations/010-public-widgets.sql'},
-  {version:11, file:'migrations/011-reader.sql'}
+  {version:11, file:'migrations/011-reader.sql'},
+  {version:12, file:'migrations/012-native-app-policy.sql'},
+  {version:13, file:'migrations/013-ai-usage.sql'},
+  {version:14, file:'migrations/014-app-center.sql'},
+  {version:15, file:'migrations/015-app-center-stats.sql'},
+  {version:16, file:'migrations/016-retire-mini-games.sql'},
+  {version:17, file:'migrations/017-app-management.sql'},
+  {version:18, file:'migrations/018-assets.sql'},
+  {version:19, file:'migrations/019-gallery.sql'},
+  {version:20, file:'migrations/020-asset-settings.sql'},
+  {version:21, file:'migrations/021-sync.sql'},
+  {version:22, file:'migrations/022-billing.sql'}
 ].map(Object.freeze))
 export const DATABASE_TABLES = Object.freeze([
   'members','sessions','login_buckets','documents','schema_version','administrators',
   'site_settings','notes_state','notes_v2','notes_receipts','history_snapshots',
-  'history_receipts','public_websites','public_wallpapers','public_widgets','reader_books'
+  'history_receipts','sync_receipts','public_websites','public_wallpapers','public_widgets','reader_books',
+  'ai_accounts','ai_conversations','ai_runs','app_center_stats','app_center_ratings','app_center_apps','assets','asset_uploads','asset_settings',
+  'billing_wallets','billing_ledger','billing_configs','billing_orders','billing_entitlements','billing_requests',
+  'billing_ai_usage','billing_feature_usage','billing_legacy_migrations','billing_legacy_migration_runs'
 ])
 const grant = (table, privileges, columnPrivileges = {}) => Object.freeze({
   table, privileges:Object.freeze(privileges), columnPrivileges:Object.freeze(
     Object.fromEntries(Object.entries(columnPrivileges).map(([key, columns]) => [key,Object.freeze(columns)])))
 })
 export const RUNTIME_PRIVILEGES = Object.freeze([
-  grant('members',['SELECT','INSERT'],{UPDATE:['disabled','password_hash']}),
-  grant('sessions',['SELECT','INSERT'],{UPDATE:['revoked']}),
+  grant('members',['SELECT','INSERT','DELETE'],{UPDATE:['disabled','password_hash','nickname']}),
+  grant('sessions',['SELECT','INSERT','DELETE'],{UPDATE:['revoked']}),
   grant('login_buckets',['SELECT','INSERT','UPDATE','DELETE']),
-  grant('documents',['SELECT','INSERT','UPDATE']),
+  grant('documents',['SELECT','INSERT','UPDATE','DELETE']),
   grant('schema_version',['SELECT']),
   grant('administrators',['SELECT']),
   grant('site_settings',['SELECT','UPDATE']),
-  grant('notes_state',['SELECT','INSERT','UPDATE']),
-  grant('notes_v2',['SELECT','INSERT','UPDATE']),
-  grant('notes_receipts',['SELECT','INSERT']),
+  grant('notes_state',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('notes_v2',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('notes_receipts',['SELECT','INSERT','DELETE']),
   grant('history_snapshots',['SELECT','INSERT','DELETE']),
-  grant('history_receipts',['SELECT','INSERT']),
-  grant('public_websites',['SELECT','INSERT','UPDATE']),
-  grant('public_wallpapers',['SELECT','INSERT','UPDATE']),
-  grant('public_widgets',['SELECT','INSERT','UPDATE']),
+  grant('history_receipts',['SELECT','INSERT','DELETE']),
   grant('sync_receipts',['SELECT','INSERT','DELETE']),
+  grant('public_websites',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('public_wallpapers',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('public_widgets',['SELECT','INSERT','UPDATE','DELETE']),
   grant('reader_books',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('ai_accounts',['SELECT','DELETE'],{INSERT:['owner_id'],UPDATE:['used','reserved']}),
+  grant('ai_conversations',['SELECT','INSERT','DELETE']),
+  grant('ai_runs',['SELECT','INSERT','DELETE'],{UPDATE:['status','input_tokens','output_tokens','settled_at']}),
+  grant('app_center_stats',['SELECT','INSERT'],{UPDATE:['add_count']}),
+  grant('app_center_ratings',['SELECT','INSERT','DELETE'],{UPDATE:['rating','updated_at']}),
+  grant('app_center_apps',['SELECT','INSERT','DELETE'],{UPDATE:['name','description','url','allow_iframe','show_cursor','featured','tags','icon_url','cover_image','media','published','sort_order','updated_at']}),
+  grant('assets',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('asset_uploads',['SELECT','INSERT','UPDATE','DELETE']),
+  grant('asset_settings',['SELECT','INSERT','UPDATE']),
   grant('billing_wallets',['SELECT','INSERT','UPDATE']),
   grant('billing_ledger',['SELECT','INSERT']),
   grant('billing_configs',['SELECT','INSERT']),
@@ -74,7 +97,10 @@ const databaseName = value => {
 export function prepareDatabaseMigration({version, file, text}) {
   const normalized = text.replace(/\r\n/g, '\n')
   const match = normalized.match(/^\s*(?:--[^\n]*\n\s*)*BEGIN;\s*([\s\S]*?)\s*COMMIT;\s*$/i)
-  if (!match || /(?:^|;)\s*(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT)\b/im.test(match[1])) fail('DB_MIGRATION_FORMAT_INVALID')
+  // Dollar-quoted function bodies contain PL/pgSQL BEGIN/END, not transaction
+  // control. Mask literals/comments before inspecting top-level SQL only.
+  const control = match?.[1].replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|(\$(?:[A-Za-z_][A-Za-z_0-9]*)?\$)[\s\S]*?\1/g,' ')
+  if (!match || /(?:^|;)\s*(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT)\b/im.test(control)) fail('DB_MIGRATION_FORMAT_INVALID')
   return Object.freeze({version,file,sql:match[1],sha256:createHash('sha256').update(normalized).digest('hex')})
 }
 export async function loadDatabaseMigrations({root = new URL('../', import.meta.url)} = {}) {
@@ -198,6 +224,8 @@ async function applyRuntimePrivileges(client,database,runtimeRole) {
       await client.query('GRANT '+privilege+' ('+cols.map(identifier).join(',')+') ON TABLE '+table+' TO '+role)
     }
   }
+  await client.query('REVOKE ALL ON FUNCTION itab_lite.lock_asset_administrator(text) FROM PUBLIC, '+role)
+  await client.query('GRANT EXECUTE ON FUNCTION itab_lite.lock_asset_administrator(text) TO '+role)
 }
 async function createMigrationLedger(client) {
   await client.query('CREATE TABLE itab_lite.schema_migrations ('+

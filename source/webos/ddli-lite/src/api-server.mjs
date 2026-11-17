@@ -2,15 +2,16 @@ import {createServer} from 'node:http'
 import {Readable} from 'node:stream'
 import {createServiceVerifier,serviceForwardHeaders} from './service-auth.mjs'
 import {boundedBytes} from './https-proxy.mjs'
-import {transportMethods,canonicalTransportPath,requestBodyLimit,responseBodyLimit} from './cloud-routes.mjs'
+import {transportMethods,canonicalTransportPath,requestBodyLimit,responseBodyLimit,requestTimeoutMs} from './cloud-routes.mjs'
 import {transportResponseHeaders,siteRedirectHeaders} from './component-transport.mjs'
+import {AI_INTERNAL_PATHS} from './ai-contract.mjs'
 
 export async function startApiServer({runtime,key,apiOrigin,port=38283,probe=false,logger}){
   const address=new URL(apiOrigin)
   if(address.origin!==apiOrigin||address.protocol!=='https:'||address.username||address.password||!runtime?.handle)throw Error('API_CONFIG_INVALID')
   const verify=createServiceVerifier({key})
   const server=createServer(async(req,res)=>{
-    const started=Date.now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
+    const started=Date.now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),requestTimeoutMs((req.url||'').split('?')[0]))
     const abort=()=>controller.abort();res.once('close',abort)
     const reject=status=>{res.writeHead(status,{'cache-control':'no-store'});res.end()}
     try{
@@ -26,7 +27,8 @@ export async function startApiServer({runtime,key,apiOrigin,port=38283,probe=fal
         return res.end(req.method==='HEAD'?undefined:JSON.stringify({ready}))
       }
       if(req.headers.host!==address.host||!req.url?.startsWith('/')||req.url.startsWith('//'))return reject(403)
-      const url=new URL(req.url,apiOrigin),methods=canonicalTransportPath(req.url)&&transportMethods(url.pathname)
+      const url=new URL(req.url,apiOrigin),internal=Object.values(AI_INTERNAL_PATHS).includes(url.pathname)
+      const methods=canonicalTransportPath(req.url)&&(internal?['POST']:transportMethods(url.pathname))
       if(!methods||url.pathname==='/__ddli_probe'&&!probe)return reject(404)
       if(!methods.includes(req.method))return reject(405)
       const headers=new Headers(req.headers),body=await boundedBytes(Readable.toWeb(req),requestBodyLimit(url.pathname,headers),controller.signal)
@@ -41,7 +43,7 @@ export async function startApiServer({runtime,key,apiOrigin,port=38283,probe=fal
         const forwarded=new Headers()
         for(const name of serviceForwardHeaders)if(headers.has(name))forwarded.set(name,headers.get(name))
         const request=new Request(runtime.config.origin+req.url,{method:req.method,headers:forwarded,signal:controller.signal,...(['GET','HEAD'].includes(req.method)?{}:{body})})
-        response=await runtime.handle(request)
+        response=internal?await runtime.handleAiService(request):await runtime.handle(request)
       }
       if(response.status>=300&&response.status<400){
         await response.body?.cancel()
@@ -60,8 +62,8 @@ export async function startApiServer({runtime,key,apiOrigin,port=38283,probe=fal
       try{logger?.({event:'api_request',method:['GET','HEAD','POST','PUT','DELETE','PATCH','OPTIONS'].includes(req.method)?req.method:'OTHER',status:res.statusCode,durationMs:Date.now()-started})}catch{}
     }
   })
-  server.requestTimeout=15000;server.headersTimeout=10000;server.keepAliveTimeout=5000
-  server.setTimeout(15000,socket=>socket.destroy())
+  server.requestTimeout=65000;server.headersTimeout=10000;server.keepAliveTimeout=5000
+  server.setTimeout(65000,socket=>socket.destroy())
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve)})
   return {port:server.address().port,close:()=>new Promise(resolve=>{server.close(resolve);server.closeIdleConnections()})}
 }

@@ -13,7 +13,7 @@ export function createReader({pool}){
    if(metadata.format==='epub'&&(bytes.length<4||bytes.readUInt32LE(0)!==0x04034b50))throw fail(400,'文件不是有效的 EPUB 压缩包');
    const sha256=createHash('sha256').update(bytes).digest('hex');
    return transaction(token,async(db,owner)=>{
-    // Serialize imports for this owner only, so simultaneous imports respect quotas.
+    // Serialize shelf mutations for this owner, so quota checks and duplicates see deletions in order.
     await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1145326666))',[owner]);
     const previous=(await db.query(`SELECT ${fields} FROM itab_lite.reader_books WHERE owner_id=$1 AND sha256=$2`,[owner,sha256])).rows[0];
     if(previous)return {book:dto(previous),duplicate:true};
@@ -41,6 +41,7 @@ export function createReader({pool}){
    if(!row)throw fail(404,'书籍不存在');return {book:dto(row)};
   });},
   remove(token,bookId){const id=readerBookId(bookId);return transaction(token,async(db,owner)=>{
+   await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 1145326666))',[owner]);
    if(!(await db.query('DELETE FROM itab_lite.reader_books WHERE owner_id=$1 AND id=$2',[owner,id])).rowCount)throw fail(404,'书籍不存在');
    return {deleted:true};
   });}

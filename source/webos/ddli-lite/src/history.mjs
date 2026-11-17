@@ -5,6 +5,8 @@ import {lockNotesState,advanceSyncTimestamp} from './notes-v2-state.mjs';
 import {snapshotVisibleNotes,planNotesRestore} from './history-notes.mjs';
 import {HISTORY_LIMIT,parseHistoryCreate,parseHistoryRestore} from './history-protocol.mjs';
 import {validDesktop,validApps} from '../../ddli-api/src/lib/contracts.mjs';
+import {retireMiniGamesDesktop} from './app-center-games-cutover.mjs';
+import {removeRetiredDesktop} from './retired-components.mjs';
 const reject=status=>{throw Object.assign(Error('History request rejected'),{status});};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const snapshotId=value=>{if(typeof value!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))reject(400);return value.toLowerCase();};
@@ -59,7 +61,7 @@ export function createHistory(pool){
     // Read target before retention can evict it while adding the safety point.
     const target=(await ownedSnapshot(db,owner,request.snapshotId)).snapshot;
     if(target?.schemaVersion!==1||!validDesktop(target.desktop)||!validApps(target.apps)||!Array.isArray(target.notes)||typeof target.expected?.notesEnabled!=='boolean')reject(502);
-    const desktop=request.scopes.includes('desktop')?structuredClone(target.desktop):live.desktop;
+    const desktop=request.scopes.includes('desktop')?removeRetiredDesktop(retireMiniGamesDesktop(target.desktop)):live.desktop;
     const apps=structuredClone(live.apps);
     if(request.scopes.includes('todos')){apps.todo=structuredClone(target.apps.todo);apps.todoFolder=structuredClone(target.apps.todoFolder);}
     let notesPlan={changes:[],cursor:live.expected.notesCursor};

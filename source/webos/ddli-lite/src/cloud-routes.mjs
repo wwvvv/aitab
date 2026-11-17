@@ -1,4 +1,5 @@
 import {readerRoute,READER_UPLOAD_LIMIT} from './reader-contract.mjs'
+import {appCenterStatsRoute} from './app-center-stats-contract.mjs'
 // Shared, dependency-free transport allowlist. Runtime handlers still enforce auth,
 // CSRF, query schemas and application validation; this module never selects a host.
 export const JSON_RESPONSE_LIMIT=1024*1024
@@ -13,7 +14,7 @@ export const publicPaths=new Set([
   '/wallpaper/category','/wallpaper/random','/wallpaper/unsplash','/wallpaper/unsplash/category',
   '/wallhaven/category','/bing/list','/wallpaper/wallhaven','/widget/list','/widget/random',
   '/translate/supports','/vgn/list','/tomato/audio/list','/exchangerate/list','/exchangerate/query',
-  '/exchangerate/history','/xiayigejiaqi/list','/sport/list','/game/list','/wallpaper/video/list',
+  '/exchangerate/history','/xiayigejiaqi/list','/sport/list','/wallpaper/video/list',
   '/wallpaper/list','/website/list','/wallpaper/main-category','/compat/status',
   '/wallpaper/use','/wallpaper/video/use','/stat/updateSearchEngien'
 ])
@@ -28,14 +29,19 @@ export const apiMethods=new Map([
   ['/dtab/sync',['GET','POST']],
   ...['list','create','preview','restore','receipt'].map(action=>['/dtab/history/'+action,['POST']]),
   ['/dtab/notes/sync',['POST']],['/dtab/notes/push',['POST']],
+  ['/dtab/ai/status',['GET']],
   ...['wallet','products','recharge-packages','ledger','orders','entitlements','ai-usage'].map(name=>['/dtab/billing/'+name,['GET']]),
   ...['recharge-orders','purchases'].map(name=>['/dtab/billing/'+name,['POST']]),
   ...['overview','wallets','ledger','orders','entitlements','ai-usage','legacy-preview'].map(name=>['/dtab/admin/billing/'+name,['GET']]),
   ...['products','recharge-packages','ai-prices'].map(name=>['/dtab/admin/billing/'+name,['GET','POST']]),
   ...['adjustments','refunds','ai-resolutions','legacy-migrations'].map(name=>['/dtab/admin/billing/'+name,['POST']]),
+  ['/dtab/storage',['GET']],
+  ['/dtab/assets',['GET','POST']],['/dtab/admin/assets',['GET']],['/dtab/admin/assets/remote',['GET']],
+  ['/dtab/admin/assets/uploads',['GET']],
+  ['/dtab/admin/assets/settings',['GET','PUT']],
   ['/dtab/admin/users',['GET','POST']],['/dtab/admin/settings',['GET','PUT']],
   ['/dtab/admin/websites',['GET','POST']],['/dtab/admin/wallpapers',['GET','POST']],
-  ['/dtab/admin/widgets',['GET']],['/dtab/admin/backups',['GET']],
+  ['/dtab/admin/apps',['GET']],['/dtab/admin/backups',['GET']],
   ['/dtab/admin/capabilities',['GET']],['/__ddli_probe',['GET']]
 ])
 const prefix='/dtab/components',components=new Map()
@@ -52,11 +58,15 @@ export function componentRoute(path){
   return componentFile.test(path)?{methods:['GET'],multipart:false,file:true}:undefined
 }
 export function transportMethods(path){
-  return apiMethods.get(path)||readerRoute(path)?.methods||
+  return apiMethods.get(path)||readerRoute(path)?.methods||appCenterStatsRoute(path)?.methods||
+    (/^\/dtab\/assets\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(path)?['PATCH','DELETE']:undefined)||
+    (/^\/dtab\/admin\/assets\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(path)?['DELETE']:undefined)||
+    (/^\/dtab\/admin\/assets\/uploads\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\/cleanup$/.test(path)?['POST']:undefined)||
     (/^\/dtab\/admin\/users\/[A-Za-z0-9_-]{1,120}\/(disabled|password)$/.test(path)?['PUT']:undefined)||
-    (/^\/dtab\/admin\/(websites|wallpapers)\/[A-Za-z0-9-]{1,40}$/.test(path)?['PUT']:undefined)||
-    (/^\/dtab\/admin\/widgets\/[a-f0-9]{24}$/.test(path)?['PUT']:undefined)||
-    (backupFile.test(path)?['GET']:undefined)||componentRoute(path)?.methods
+    (/^\/dtab\/admin\/users\/[A-Za-z0-9_-]{1,120}$/.test(path)?['DELETE']:undefined)||
+    (/^\/dtab\/admin\/(websites|wallpapers)\/[A-Za-z0-9-]{1,40}$/.test(path)?['PUT','DELETE']:undefined)||
+    (/^\/dtab\/admin\/apps\/(?:web|widget)-[a-f0-9]{24}$/.test(path)?['PUT','DELETE']:undefined)||
+    (backupFile.test(path)?['GET','DELETE']:undefined)||componentRoute(path)?.methods
 }
 export function canonicalTransportPath(value){
   const text=String(value)
@@ -64,10 +74,13 @@ export function canonicalTransportPath(value){
   const raw=text.split('?',1)[0].replace(/^https?:\/\/[^/]+/,'')||'/'
   return raw.startsWith('/')&&!raw.startsWith('//')&&!/[%\\\x00-\x20\x7f]/.test(raw)&&!raw.split('/').some(x=>x==='.'||x==='..')
 }
+export const requestTimeoutMs=path=>/^\/dtab\/(?:admin\/)?assets(?:\/|$)/.test(path)?60000:12000
 export function requestBodyLimit(path,headers){
+  if(path==='/dtab/assets')return MULTIPART_REQUEST_LIMIT
   if(path==='/dtab/reader/books')return READER_UPLOAD_LIMIT
   if(readerRoute(path)?.action==='progress')return 8192
   if(readerRoute(path)?.action==='lightread')return 16384
+  if(appCenterStatsRoute(path))return 1024
   if(path==='/stat/updateSearchEngien')return 1024
   if(path==='/dtab/sync')return 32*1024*1024
   if(/^\/dtab\/history\/(list|create|preview|restore|receipt)$/.test(path))return 16384

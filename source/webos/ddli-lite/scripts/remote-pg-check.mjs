@@ -25,7 +25,7 @@ export function validateRemoteConfig(env,local={}){
  return config
 }
 
-export const currentSchemaTables=Object.freeze(['schema_version','members','sessions','login_buckets','documents','administrators','site_settings','notes_state','notes_v2','notes_receipts','history_snapshots','history_receipts','public_websites','public_wallpapers','public_widgets'])
+export const currentSchemaTables=Object.freeze(['schema_version','members','sessions','login_buckets','documents','administrators','site_settings','notes_state','notes_v2','notes_receipts','history_snapshots','history_receipts','public_websites','public_wallpapers','public_widgets','ai_accounts','ai_conversations','ai_runs'])
 const currentColumnShapes={
  notes_state:'owner_id,enabled,cursor,legacy_snapshot',notes_v2:'owner_id,note_id,cursor,document',
  notes_receipts:'owner_id,device_id,note_id,client_seq,request_hash,action,result',
@@ -34,16 +34,19 @@ const currentColumnShapes={
  site_settings:'singleton,registration_open,default_desktop,revision,site_basics',
  public_websites:'id,name,url,icon,category,categories,background_color,description,sort_order,published',
  public_wallpapers:'id,name,raw,thumb,categories,published,latest_rank,hot_rank,first_published_at',
- public_widgets:'id,original,name,description,icon,categories,sort_order,published,recommended,review_note',
+ public_widgets:'id,original,name,description,icon,categories,sort_order,published,recommended,review_note,requires_login,tier',
+ ai_accounts:'owner_id,token_limit,used,reserved',
+ ai_conversations:'id,owner_id,component,created_at',
+ ai_runs:'id,owner_id,conversation_id,component,request_hash,model,status,reserved_tokens,input_tokens,output_tokens,settlement_token_hash,created_at,lease_until,settled_at',
 }
 function currentPrivilegeQuery(){
  const table=(name,privilege)=>"has_table_privilege(current_user,'itab_lite."+name+"','"+privilege+"')"
- const column=(name,field)=>"has_column_privilege(current_user,'itab_lite."+name+"','"+field+"','UPDATE')"
- const insert=['members','sessions','login_buckets','documents','notes_state','notes_v2','notes_receipts','history_snapshots','history_receipts','public_websites','public_wallpapers','public_widgets']
+ const column=(name,field,privilege='UPDATE')=>"has_column_privilege(current_user,'itab_lite."+name+"','"+field+"','"+privilege+"')"
+ const insert=['members','sessions','login_buckets','documents','notes_state','notes_v2','notes_receipts','history_snapshots','history_receipts','public_websites','public_wallpapers','public_widgets','ai_conversations','ai_runs']
  const update=['login_buckets','documents','site_settings','notes_state','notes_v2','public_websites','public_wallpapers','public_widgets']
  const removals=['login_buckets','history_snapshots']
- const required=[...currentSchemaTables.map(name=>table(name,'SELECT')),...insert.map(name=>table(name,'INSERT')),...update.map(name=>table(name,'UPDATE')),...removals.map(name=>table(name,'DELETE')),column('members','disabled'),column('members','password_hash'),column('sessions','revoked')]
- const unsafe=[...currentSchemaTables.map(name=>table(name,'TRUNCATE')),...currentSchemaTables.filter(name=>!removals.includes(name)).map(name=>table(name,'DELETE')),table('administrators','INSERT'),table('administrators','UPDATE'),column('sessions','expires_at'),column('sessions','token_hash'),column('members','id'),column('members','username'),column('sessions','member_id'),column('administrators','member_id'),table('schema_version','INSERT'),column('schema_version','version')]
+ const required=[...currentSchemaTables.map(name=>table(name,'SELECT')),...insert.map(name=>table(name,'INSERT')),...update.map(name=>table(name,'UPDATE')),...removals.map(name=>table(name,'DELETE')),column('members','disabled'),column('members','password_hash'),column('sessions','revoked'),column('ai_accounts','owner_id','INSERT'),...['used','reserved'].map(name=>column('ai_accounts',name)),...['status','input_tokens','output_tokens','settled_at'].map(name=>column('ai_runs',name))]
+ const unsafe=[...currentSchemaTables.map(name=>table(name,'TRUNCATE')),...currentSchemaTables.filter(name=>!removals.includes(name)).map(name=>table(name,'DELETE')),table('administrators','INSERT'),table('administrators','UPDATE'),column('sessions','expires_at'),column('sessions','token_hash'),column('members','id'),column('members','username'),column('sessions','member_id'),column('administrators','member_id'),table('schema_version','INSERT'),column('schema_version','version'),column('ai_accounts','token_limit'),column('ai_accounts','token_limit','INSERT'),column('ai_runs','settlement_token_hash'),table('ai_conversations','UPDATE')]
  return "SELECT has_schema_privilege(current_user,'itab_lite','CREATE') AS ddl,("+unsafe.join(' OR ')+") AS unsafe,("+required.join(' AND ')+") AS required"
 }
 

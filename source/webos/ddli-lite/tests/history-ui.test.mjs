@@ -23,7 +23,6 @@ test('history page adapter preserves original list structure, removes upstream h
  assert.ok(result.includes('class:"history-list"'));assert.ok(result.includes('width:"640px"'));
  assert.ok(result.includes('ddliRestoreHistory(id)'));assert.ok(result.includes('ddliCreateHistory()'));
  assert.ok(!result.includes('/itab/userConfigHistory/'));assert.ok(!result.includes('S.get("configHistory")'));
- assert.ok(result.includes('data:[{name:"DDLI 历史恢复点",id:"cloud"}]'));
 });
 test('native history actions stay unavailable until list completion and through create refresh',async()=>{
  const bytes=await readFile(new URL('../../../vendor/itab-2.3.31/chunks/backup-BCGNMKgB.js',import.meta.url));

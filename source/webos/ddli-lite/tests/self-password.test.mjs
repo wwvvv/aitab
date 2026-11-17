@@ -33,7 +33,11 @@ test('self-password route is exact POST, uses the session owner and clears its c
   const response=await handle(request(passwordPath,passwordHeaders,passwordBody))
   assert.equal(response.status,200);assert.equal(calls,1)
   assert.equal(response.headers.get('cache-control'),'no-store')
-  assert.equal(response.headers.get('set-cookie'),'ddli_web_token=; HttpOnly; SameSite=Strict; Path=/dtab; Max-Age=0; Secure')
+  // Two clears: retire the legacy path-scoped cookie, then the root-scoped replacement.
+  assert.deepEqual(response.headers.getSetCookie(),[
+    'ddli_web_token=; HttpOnly; SameSite=Strict; Path=/dtab; Max-Age=0; Secure',
+    'ddli_web_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0; Secure',
+  ])
   assert.deepEqual(await response.json(),{code:200,data:{authenticated:false}})
 })
 test('self-password requires an active session, Origin, client header and current CSRF',async()=>{

@@ -1,5 +1,7 @@
 # 公共壁纸最小版（2026-11-02）
 
+> 2026-11-09：本地 18139 后台已增加二次确认删除，`DELETE /dtab/admin/wallpapers/{id}` 永久移除公共目录记录，不改用户已保存的桌面、壁纸或收藏。当前入口 `http://127.0.0.1:18139/admin/#/wallpapers`；验证与权限见 [后台列表删除](ADMIN_MODULES.md)。以下保留 18149 阶段记录。
+
 ## 当前结果
 
 已按用户批准方案更新本地18149，原版官方静态壁纸1328条核对通过后全部上架。程序和页面验证通过，**待用户体验确认**；不推送、不更新main、不部署，不重开旧已结束持续目标。
@@ -18,7 +20,7 @@
 ## 接入方式
 
 - 独立表 `itab_lite.public_wallpapers`；迁移文件 `D:\opt\ddlitab\source\webos\ddli-lite\migrations\009-public-wallpapers.sql`。
-- `GET/POST /dtab/admin/wallpapers`，`PUT /dtab/admin/wallpapers/{id}`；复用管理员会话、权限及写入CSRF校验。不开放删除。
+- `GET/POST /dtab/admin/wallpapers`，`PUT /dtab/admin/wallpapers/{id}`；复用管理员会话、权限及写入CSRF校验。18149 初版未提供删除；18139 后续删除能力见页首说明。
 - 本地 `/wallpaper/list`、`/wallpaper/main-category` 和 `/wallpaper/random` 读取DDLI公共库。视频等其他供应接口不变。
 - 原593文件不修改，仅固定SHA核对后在内存适配官方目录的列表缓存和分类缓存；没有清除个人缓存，也没有改变原卡片、分类或排序按钮DOM。
 - 快照目录：`D:\opt\ddlitab\artifacts\itab-2.3.31\wallpaper-import\snapshot-20261102100958237`。

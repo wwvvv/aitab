@@ -20,7 +20,8 @@ async function walk(root,prefix='') {
 export async function loadItab2331Delivery({directory,sourceDirectory,inventory,origin}) {
   const root=path.resolve(directory);
   if(await realpath(root)!==root)reject();
-  async function read(relative,max=8_000_000) {
+  async function read(relative,max=64_000_000) {
+    // 64MB covers the verified ffmpeg core wasm (~32MB) served from /__ddli/restore-media-ffmpeg/.
     const file=path.join(root,relative);
     if(await realpath(file)!==file)reject();
     const stat=await lstat(file);

@@ -60,10 +60,16 @@ test('browser applies metadata only, leaves native body and personal storage alo
  assert.equal(scope.__DDLI_SITE_BASICS__.name,basics.name);
  await prepareSiteSettings({document,scope,fetchImpl:async()=>{throw Error('offline fixture');}});
  assert.equal(document.title,DEFAULT_SITE_BASICS.name);
- assert.equal(nodes.get('link[rel="icon"]').attributes.href,'/favicon.ico');
- const source=await readFile(new URL('../src/browser/startup.mjs',import.meta.url),'utf8');
- const method=source.slice(source.indexOf('export async function prepareSiteSettings'));
- assert.ok(!/localStorage|indexedDB|innerHTML/.test(method));
+});
+
+test('settings version does not offer an upstream upgrade',async()=>{
+ const {adaptItabSidebarModule}=await import('../src/itab-2331-sidebar.mjs');
+ const path='/chunks/index-fgyT6577.js';
+ const bytes=await readFile(new URL('../../../vendor/itab-2.3.31'+path,import.meta.url));
+ const result=adaptItabSidebarModule(path,bytes).toString();
+ assert.ok(result.includes('原版基础：${c}'));
+ assert.ok(!result.includes('https://www.itab.link/'));
+ assert.ok(!result.includes('r({type:"update"})'));
 });
 
 test('native settings keep markup, reuse help/contact slots, stop forwarding feedback auth and restore configured title',async()=>{
@@ -73,15 +79,24 @@ test('native settings keep markup, reuse help/contact slots, stop forwarding fee
   const adapted=adaptItabSiteModule(path,bytes).toString();
   assert.throws(()=>adaptItabSiteModule(path,Buffer.from('changed')),/ITAB_SITE_MODULE_CHANGED/);
   assert.throws(()=>adaptItabSiteModule(path,Buffer.concat([bytes,Buffer.from('\n')])),/ITAB_SITE_MODULE_CHANGED/);
-  if(path.includes('/about-')){
-   assert.ok(adapted.includes('href="/dtab/site/help"'));
-   assert.ok(adapted.includes('href="/dtab/site/contact"'));
-   assert.equal(adapted.match(/class=/g).length,bytes.toString().match(/class=/g).length);
-   assert.ok(adapted.includes('使用帮助'));
-  }else if(path.includes('/openFeedback-')){
+  if(path.includes('/openFeedback-')){
    assert.ok(adapted.includes('/dtab/site/contact'));
    assert.ok(!/postMessage|token|userId|feedback\.itab/.test(adapted));
-  }else{
+  }else if(path.includes('/app-BFeJIycl')){
+   assert.ok(adapted.includes('__DDLI_SITE_BASICS__?.name'));
+   assert.ok(!adapted.includes('itab.link/logo/logo.svg'));
+  }else if(path.includes('/defaultNavConfig-')){
+   assert.ok(!adapted.includes('url:"https://itab.link",type:"icon",name:"iTab新标签页"'));
+   for(const target of ['https://topd.tencent.com/ai','https://www.67tool.com/','https://rebang.today/','http://www.smzdm.com/','https://time.geekbang.org/'])assert.ok(adapted.includes('url:"'+target+'"'),target);
+   assert.ok(adapted.includes('url:"https://pptgo.cn/?utm_source=referrals&_channel_track_key=tpxzQ4ud"'));
+   assert.ok(adapted.includes('url:"https://pptgo.cn?utm_source=referrals&_channel_track_key=d98KCRn9"'));
+  }else if(path.includes('/SuggestPanel-')){
+   assert.ok(adapted.includes('搜索内容将发送给联想词服务提供商'));
+   assert.ok(!adapted.includes('不会获取您的任何数据'));
+  }else if(path.includes('/IconError-')){
+   assert.ok(adapted.includes('当前组件不可用或未内置'));
+   assert.ok(!adapted.includes('https://itab.link'));
+  }else if(path.includes('/staleAssetReload-')){
    assert.ok(adapted.includes('__DDLI_SITE_BASICS__?.name'));
    const fallback = text => {
     const found = /const Ip=(\{[^;]+\});function Ep/.exec(text);

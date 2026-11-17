@@ -27,5 +27,10 @@ export function createWebsites({pool}){
    const sql=id?'UPDATE itab_lite.public_websites SET name=$2,url=$3,icon=$4,category=$5,description=$6,sort_order=$7,published=$8,categories=$9 WHERE id=$1 RETURNING id':'INSERT INTO itab_lite.public_websites(id,name,url,icon,category,description,sort_order,published,categories) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id';
    const result=await db.query(sql,values);if(!result.rowCount)throw fail(404);return {id:values[0]};
   },
+  async remove(db,id){
+   if(typeof id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw fail(400);
+   const result=await db.query('DELETE FROM itab_lite.public_websites WHERE id=$1 RETURNING id',[id]);
+   if(!result.rowCount)throw fail(404);return {id:result.rows[0].id};
+  },
  };
 }

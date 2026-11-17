@@ -1,6 +1,6 @@
 import {W as h} from '/chunks/vendor-vue-Nq1w0RH7.js';
 import {e as Button,a as Input,c as Select,d as Option,k as Scrollbar,K as Slider,Z as Empty} from '/chunks/vendor-element-plus-n6HoeMX0.js';
-import {readerModel,createReaderController} from '/__ddli/reader/reader-page.mjs';
+import {readerModel,createReaderController} from '/__ddli/apps/reader/reader-page.mjs';
 // Same Vue runtime, Element controls and d-layout/theme classes as native Notes.
 export default {name:'DTabReaderContent',inheritAttrs:false,
  data(){return {model:readerModel(),search:'',shelfOpen:true};},

@@ -1,7 +1,7 @@
-// Archive mounts are read-only; only completed dumps and bounded status markers
-// are exposed. No backup execution, restore, deletion or private configuration.
+// Only completed dumps and bounded status markers are exposed. Deletion requires
+// explicit opt-in and a writable mount; never execute backups or restore data.
 import {constants} from 'node:fs';
-import {lstat,open,readdir,readFile,realpath} from 'node:fs/promises';
+import {lstat,open,readdir,readFile,realpath,unlink} from 'node:fs/promises';
 import path from 'node:path';
 import {Readable} from 'node:stream';
 
@@ -11,7 +11,7 @@ const sources=['scheduled','manual'];
 const runStages=new Set(['target','prepare','dump','archive-check','checksum','publish','success-marker','complete']);
 const noRun=status=>({status,at:null,stage:null,exitCode:null});
 
-export function createBackupArchive(directories){
+export function createBackupArchive(directories,{allowDelete=false}={}){
  async function directory(source){
   if(!sources.includes(source)||!directories[source])throw fail(404);
   const dir=path.resolve(directories[source]),info=await lstat(dir);
@@ -50,6 +50,7 @@ export function createBackupArchive(directories){
   finally{if(handle)await handle.close();}
  }
  return {
+  readOnly:!allowDelete,
   async list(){
    const items=[],states={};let scheduledLastSuccess={status:'unavailable',at:null},scheduledLastRun=noRun('unavailable');
    for(const source of sources){
@@ -79,6 +80,19 @@ export function createBackupArchive(directories){
     return new Response(stream,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(actual.size),'Content-Disposition':`attachment; filename="${name}"`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
    }catch(error){
     if(handle)await handle.close();
+    if(error.status)throw error;
+    throw fail(['ENOENT','ENOTDIR','ELOOP'].includes(error.code)?404:503);
+   }
+  },
+  async remove(source,name){
+   if(!allowDelete)throw fail(403);
+   if(!sources.includes(source)||!filename(name))throw fail(404);
+   try{
+    const dir=await directory(source),file=path.join(dir,name),info=await lstat(file);
+    if(!info.isFile()||info.isSymbolicLink()||path.dirname(await realpath(file))!==dir)throw fail(404);
+    await unlink(file);
+    return {source,name};
+   }catch(error){
     if(error.status)throw error;
     throw fail(['ENOENT','ENOTDIR','ELOOP'].includes(error.code)?404:503);
    }

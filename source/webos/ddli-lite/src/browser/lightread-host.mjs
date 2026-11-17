@@ -19,6 +19,8 @@ export function captureLightReadTheme(element=document.documentElement){
  let system=false;try{system=JSON.parse(localStorage.getItem('baseConfig')||'{}').theme?.system===true;}catch{}
  const mode=document.documentElement.classList.contains('dark')?'dark':'light';
  const values={
+  '--alpha-bg':read('--alpha-bg'),
+  '--ddli-app-page':read('--d-bg-page','--el-bg-color-page'),
   '--bg':read('--d-bg-inset','--el-bg-color-page'),'--card':read('--d-bg-panel','--el-bg-color'),
   '--surface-2':read('--el-fill-color-light'),'--surface-3':read('--el-fill-color-darker'),
   '--text':read('--d-label','--el-text-color-primary'),'--text-2':read('--d-label-2','--el-text-color-regular'),'--text-3':read('--d-label-3','--el-text-color-secondary'),

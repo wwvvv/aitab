@@ -1,5 +1,5 @@
 import {buildAdminAssets} from '../src/admin-assets.mjs'
-import { readFile, writeFile, mkdir, realpath, lstat } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, realpath, lstat, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -21,6 +21,11 @@ const sources = [
   'webos/ddli-lite/src/wallpaper-contract.mjs',
   'webos/ddli-lite/src/widget-contract.mjs',
   'webos/ddli-lite/src/reader-contract.mjs',
+  'webos/ddli-lite/src/ai-gateway.mjs','webos/ddli-lite/src/ai-contract.mjs',
+  'webos/ddli-lite/src/app-center-stats-contract.mjs',
+  'webos/ddli-lite/src/app-center-games-cutover.mjs','webos/ddli-lite/src/app-center-catalog.mjs',
+  'webos/ddli-lite/src/retired-components.mjs',
+  'webos/ddli-makers/ai-agent.mjs',
   ...['native.mjs','handler.mjs','provenance.json',...Object.keys(publicSourcePins).filter(x=>x!=='bridge.mjs')].map(x=>'webos/ddli-lite/src/public-native/'+x),
   ...['makers-handler.mjs','https-proxy.mjs','component-transport.mjs','service-auth.mjs','cloud-routes.mjs','template.mjs'].map(x=>'webos/ddli-lite/src/'+x),
   'webos/ddli-api/src/lib/contracts.mjs','webos/itab-probe/native-apps-contract.mjs',
@@ -33,7 +38,7 @@ async function source(root,relative){
   if(!file.startsWith(root+path.sep)||await realpath(file)!==file||!(await lstat(file)).isFile())reject('SOURCE_INDIRECT')
   return readFile(file)
 }
-export async function assembleMakers({nativeStage,defaultsFile,origin,output,localCheck=false,mainlandRegion,overseasRegion,iconDirectory,adminDirectory}){
+export async function assembleMakers({nativeStage,defaultsFile,origin,output,localCheck=false,mainlandRegion,overseasRegion,iconDirectory,adminDirectory,lightreadDirectory}){
   const functionsConfig=cloudConfig({mainlandRegion,overseasRegion})
   const url=new URL(origin)
   const local=localCheck&&['http://127.0.0.1:18138','http://127.0.0.1:18148'].includes(origin)
@@ -77,6 +82,24 @@ export async function assembleMakers({nativeStage,defaultsFile,origin,output,loc
   // Keep '/' and /newtab.html byte-identical after the reviewed icon rewrite.
   if(current)deliveredAssets.set('public/index.html',deliveredAssets.get('public/newtab.html'))
   for(const [name,bytes] of deliveredAssets)add(name,bytes)
+  let lightreadFiles=0
+  if(lightreadDirectory){
+    const root=path.resolve(lightreadDirectory),artifacts=path.resolve(workspace,'../artifacts')
+    if(!root.startsWith(artifacts+path.sep)||await realpath(root)!==root)reject('PROJECT_LIGHTREAD_ARTIFACT_PATH_REQUIRED')
+    const extensions=new Set(['.html','.js','.mjs','.css','.json','.webmanifest','.wasm','.png','.jpg','.jpeg','.webp','.avif','.svg','.ico','.woff','.woff2','.ttf','.ogg','.mp3','.m4a','.txt'])
+    const copy=async relative=>{
+      for(const name of await readdir(path.join(root,relative))){
+        if(name.startsWith('.'))reject('LIGHTREAD_HIDDEN_FILE')
+        const file=path.join(relative,name),info=await lstat(path.join(root,file))
+        if(info.isSymbolicLink())reject('LIGHTREAD_INDIRECT_FILE')
+        if(info.isDirectory()){await copy(file);continue}
+        if(!info.isFile()||!extensions.has(path.extname(name).toLowerCase())||info.size>32*1024*1024)reject('LIGHTREAD_ASSET_INVALID')
+        add('public/lightread/'+file.split(path.sep).join('/'),await readFile(path.join(root,file)));lightreadFiles++
+      }
+    }
+    await copy('')
+    if(!content.has('public/lightread/index.html')||!content.has('public/lightread/manifest.webmanifest')||!content.has('public/lightread/sw.js'))reject('LIGHTREAD_BUILD_INCOMPLETE')
+  }
   if(icons)for(const [name,bytes]of icons.files)add('public/itab-assets/'+name,bytes)
   let adminFiles=0,adminAssetsSHA256=null
   if(current){
@@ -107,6 +130,11 @@ export const onRequest=context=>${local?'Promise.resolve(new Response("Local qua
     add('cloud-functions'+route+'.js',"export {onRequest} from '"+'../'.repeat(segments.length)+"webos/ddli-lite/generated/entry.mjs'\n")
   }
   add('cloud-functions/__dtab_media/[[default]].js',`export const onRequest=({request})=>new Response(request.method==='HEAD'?null:'媒体工具尚未开放',{status:['GET','HEAD'].includes(request.method)?503:405,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Type':'text/plain; charset=utf-8'}})\n`)
+  const aiEntry='webos/ddli-makers/ai-agent.mjs'
+  const aiExport=method=>local?`export const ${method}=()=>new Response('Local qualification artifact',{status:503})\n`:null
+  add('agents/ddli-ai/v1/status.js',aiExport('onRequestGet')||`import {onRequest as handler} from '../../../${aiEntry}'\nexport async function onRequestGet(context){return handler(context)}\n`)
+  add('agents/ddli-ai/v1/chat/completions.js',aiExport('onRequestPost')||`import {onRequest as handler} from '../../../../${aiEntry}'\nexport async function onRequestPost(context){return handler(context)}\n`)
+  add('.env.example',await source(workspace,'webos/ddli-makers/ai.env.example'))
   if(!current)add('cloud-functions/native-boot.js',`import {nativeResponse} from '../webos/ddli-makers/native-response.mjs'
 import bundle from '../webos/ddli-lite/generated/native.mjs'
 export const onRequest=context=>{
@@ -129,7 +157,7 @@ export const onRequest=context=>{
   add('edgeone.json',JSON.stringify({installCommand:'npm ci --ignore-scripts --no-audit --no-fund',buildCommand:'npm run build',outputDirectory:'public',
     nodeVersion:'22.11.0',rewrites:current?[]:[{source:'/__dtab_storage_boot.mjs',destination:'/native-boot'}],
     // https://pages.edgeone.ai/document/edgeone-json : default and specific header rules.
-    headers:[{source:'/*',headers:securityHeaders},...moduleHeaders],cloudFunctions:functionsConfig},null,2)+'\n')
+    headers:[{source:'/*',headers:securityHeaders},...moduleHeaders],cloudFunctions:functionsConfig,agents:{}},null,2)+'\n')
   add('assert-candidate.mjs',`import {readFile} from 'node:fs/promises'
 const candidate=JSON.parse(await readFile(new URL('./assembly-manifest.json',import.meta.url),'utf8'))
 if(candidate.localCheck)throw Error('LOCAL_ARTIFACT_NOT_DEPLOYABLE')
@@ -145,8 +173,9 @@ console.log('Source candidate prepared; platform build/runtime qualification sti
   }
   const manifest={schemaVersion:current?2:1,nativeVersion:current?'2.3.31':'legacy',rootAlias:current?{from:'/newtab.html',to:'/index.html'}:null,origin,localCheck:local,readyToDeploy:false,platformRoutesVerified:false,
     cloudVerified:false,databaseConnected:false,browserVerified:false,staticFiles:native.staticFiles,adminFiles,adminAssetsSHA256,adminIncluded:adminFiles>0,adminDirectoryExplicit:Boolean(adminDirectory),
+    lightreadIncluded:lightreadFiles>0,lightreadFiles,aiRoutes:['/ddli-ai/v1/status','/ddli-ai/v1/chat/completions'],
     defaultsSHA256:sha(JSON.stringify(initialDesktop)),icons:icons?{...icons.summary,staticPrefix:'/itab-assets/',rewrittenAfterNativeVerification:true}:null,publicRoutes:[...publicPaths],inputs,files,
-    gaps:['Official Makers build and rewrite/function precedence qualification','Fixed HTTPS BFF upstream and runtime service credentials qualification','Original browser end-to-end','Other original public APIs not yet implemented']}
+    gaps:['Official Makers build and rewrite/function precedence qualification','Fixed HTTPS BFF upstream and runtime service credentials qualification','Original browser end-to-end','Other original public APIs not yet implemented',...(!lightreadFiles?['LightRead build not included; use --lightread']:[])]}
   await writeFile(path.join(out,'assembly-manifest.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'})
   return {directory:out,files:files.length,staticFiles:native.staticFiles,localCheck:local,readyToDeploy:false}
 }
@@ -155,7 +184,7 @@ if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.m
     const args=process.argv.slice(2),options={}
     for(let i=0;i<args.length;i++){
       if(args[i]==='--local-check'){options.localCheck=true;continue}
-      const key={'--native-stage':'nativeStage','--defaults':'defaultsFile','--origin':'origin','--output':'output','--icons':'iconDirectory','--admin':'adminDirectory','--mainland-region':'mainlandRegion','--overseas-region':'overseasRegion'}[args[i]]
+      const key={'--native-stage':'nativeStage','--defaults':'defaultsFile','--origin':'origin','--output':'output','--icons':'iconDirectory','--admin':'adminDirectory','--lightread':'lightreadDirectory','--mainland-region':'mainlandRegion','--overseas-region':'overseasRegion'}[args[i]]
       if(!key||!args[i+1]||options[key])reject('ARGUMENTS_INVALID');options[key]=args[++i]
     }
     if(!options.nativeStage||!options.defaultsFile||!options.origin||!options.output)reject('ARGUMENTS_REQUIRED')

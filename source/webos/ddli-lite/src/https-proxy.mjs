@@ -1,5 +1,5 @@
 import {signServiceRequest,serviceForwardHeaders} from './service-auth.mjs'
-import {transportMethods,canonicalTransportPath,requestBodyLimit,responseBodyLimit} from './cloud-routes.mjs'
+import {transportMethods,canonicalTransportPath,requestBodyLimit,responseBodyLimit,requestTimeoutMs} from './cloud-routes.mjs'
 import {transportResponseHeaders,siteRedirectHeaders} from './component-transport.mjs'
 export {apiMethods,transportMethods} from './cloud-routes.mjs'
 
@@ -21,7 +21,7 @@ export function createHttpsProxy({upstream,allowedUpstream,origin,key,fetcher=fe
     if(!methods.includes(request.method))return fail(405)
     if(request.headers.has('origin')&&request.headers.get('origin')!==origin)return fail(403)
     if(!['GET','HEAD'].includes(request.method)&&(!writes||request.headers.get('origin')!==origin))return fail(403)
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),requestTimeoutMs(url.pathname))
     const abort=()=>controller.abort();request.signal?.addEventListener('abort',abort,{once:true})
     try{
       if(request.signal?.aborted)throw Error('ABORTED')

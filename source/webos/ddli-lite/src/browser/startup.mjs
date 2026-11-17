@@ -23,7 +23,16 @@ export async function prepare(){
  await prepareNotesMode({user,storage:localStorage});
  identityGuard.bind(user);watchIdentity();
  if(!user)await seedGuestTemplate({storage:localStorage});
+ const [{retireMiniGamesNav},{removeRetiredNav,removedComponents}]=await Promise.all([
+  import('/__ddli/app-center-games-cutover.mjs'),import('/__ddli/retired-components.mjs')]);
+ migrateStoredComponents(localStorage,{retireMiniGamesNav,removeRetiredNav,removedComponents});
  return user;
+}
+export function migrateStoredComponents(storage,{retireMiniGamesNav,removeRetiredNav,removedComponents}){
+ const savedNav=storage.getItem('navConfig');
+ if(savedNav){const previous=JSON.parse(savedNav),next=removeRetiredNav(retireMiniGamesNav(previous));if(next!==previous)storage.setItem('navConfig',JSON.stringify(next));}
+ storage.removeItem('app-games');
+ for(const id of removedComponents)storage.removeItem(`app-${id}`);
 }
 export async function prepareNotesMode({user,storage,fetchImpl=fetch}){
  if(!user)return;
@@ -48,7 +57,7 @@ export async function seedGuestTemplate({fetchImpl=fetch,storage}){
 
 // Public metadata only: no changes to the native body, desktop or personal cache.
 export async function prepareSiteSettings({fetchImpl=fetch,document=globalThis.document,scope=globalThis}={}){
- let basics={name:'DDLI Tab',icon:'',description:'DDLI Tab 个性化新标签页',helpUrl:'',contactUrl:''};
+ let basics={name:'AiTab',icon:'',description:'AiTab 个性化新标签页',helpUrl:'',contactUrl:''};
  try{
   const response=await fetchImpl('/dtab/site-settings',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
   const body=await response.json(),value=body.data;
@@ -57,8 +66,8 @@ export async function prepareSiteSettings({fetchImpl=fetch,document=globalThis.d
  scope.__DDLI_SITE_BASICS__=Object.freeze(basics);
  document.title=basics.name;
  document.querySelector('meta[name="description"]')?.setAttribute('content',basics.description);
- document.querySelector('link[rel="icon"]')?.setAttribute('href',basics.icon||'/favicon.ico');
- document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href',basics.icon||'/icon/icon_192.png');
+ document.querySelector('link[rel="icon"]')?.setAttribute('href',basics.icon||'/__ddli/brand/aitab.svg');
+ document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href',basics.icon||'/__ddli/brand/aitab-180.png');
  return basics;
 }
 

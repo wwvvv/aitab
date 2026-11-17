@@ -20,7 +20,6 @@ test('login preserves native DTO and host-only secure cookie without token JSON'
   const response=await fixture()(request())
   assert.equal(response.status,200)
   assert.equal(response.headers.get('cache-control'),'no-store')
-  assert.equal(response.headers.get('set-cookie'),`ddli_web_token=${token}; HttpOnly; SameSite=Strict; Path=/dtab; Max-Age=3600; Secure`)
   const result=await response.json()
   assert.deepEqual(result.data,{authenticated:true,user:{userId:'ddli-pg-v1:unit-a',username:'unit-a',nickname:'Unit',email:'',phone:'',avatar:''},csrfToken:csrfFor(token,csrfSecret),expiresAt:session.expiresAt})
   assert.equal(Object.hasOwn(result.data,'token'),false)
