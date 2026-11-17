@@ -11,6 +11,7 @@ const tests=[
  'itab-2331-viewport.test.mjs',
  'itab-2331-todo.test.mjs',
  'itab-2331-sync.test.mjs',
+ 'todo-immediate-checkpoint.test.mjs',
  'save-scheduler.test.mjs',
  'sync-status.test.mjs',
  'sync-snapshot-change.test.mjs',
