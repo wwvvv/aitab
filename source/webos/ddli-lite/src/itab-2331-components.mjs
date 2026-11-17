@@ -34,7 +34,9 @@ export function adaptItabSportContent(bytes){
   s=once(s,'g=a(),b=a([]),x=h;', 'g=a(),b=a([]),DDLI_sportError=a(!1),x=h;');
   s=once(s,'Y=e,v.value=!0,B(a,{signal:e.signal}).then(a=>{b.value=a.data||[]}).catch(a=>{A.isCancel(a)})',
     'Y=e,v.value=!0,DDLI_sportError.value=!1,B(a,{signal:e.signal}).then(a=>{if(!e.signal.aborted){if(a.data!==null&&(!Array.isArray(a.data)||a.data.some(row=>!row||typeof row!=="object")))throw Error("赛事数据格式错误");b.value=a.data||[]}}).catch(a=>{if(!e.signal.aborted&&!A.isCancel(a)){b.value=[];DDLI_sportError.value=!0}})');
-  s=once(s,'[r(h,{data:b.value,style:', '[DDLI_sportError.value?p("button",{type:"button",onClick:()=>D(x.params)},"赛事加载失败，点击重试"):null,r(h,{data:b.value,"empty-text":DDLI_sportError.value?"赛事加载失败":"暂无赛事",style:');
+  // Optimized children require VNodes in both branches; dynamic table text also needs a prop patch entry.
+  s=once(s,'[r(h,{data:b.value,style:', '[DDLI_sportError.value?r(u(j),{key:"ddli-sport-retry",type:"danger",plain:!0,onClick:()=>D(x.params)},{default:i(()=>[f("赛事加载失败，点击重试")]),_:1}):y("",!0),r(h,{data:b.value,"empty-text":DDLI_sportError.value?"赛事加载失败":"暂无赛事",style:');
+  s=once(s,'},8,["data"])])),[[x,v.value]])','},8,["data","empty-text"])])),[[x,v.value]])');
   for(const side of ['leftLogo','rightLogo']) for(const field of ['logo','name']) s=s.split(`e.${side}.${field}`).join(`e.${side}?.${field}`);
   s=once(s,'B({type:"category"}).then(e=>{let l=e.data||[];t.value=l,l.length&&F.set(a,l,1728e5)})',
     'B({type:"category"}).then(e=>{let l=Array.isArray(e.data)?e.data:[];t.value=l,l.length&&F.set(a,l,1728e5)}).catch(()=>{})');
