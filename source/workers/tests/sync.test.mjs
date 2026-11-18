@@ -5,6 +5,8 @@ import {readFileSync} from 'node:fs';
 import {createPersonalServices} from '../src/personal.mjs';
 import {tokenHash} from '../src/security.mjs';
 import {emptyApps} from '../../webos/ddli-api/src/lib/contracts.mjs';
+import {adaptItabBackupModule} from '../../webos/ddli-lite/src/itab-2331-account.mjs';
+import {createHistoryController} from '../../webos/ddli-lite/src/browser/history-controller.mjs';
 
 const desktop={schemaVersion:1,navConfig:[],baseConfig:{}};
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -36,4 +38,25 @@ test('ordinary document writes advance the sync version',async t=>{
  const {sync,personal,tokens}=fixture(t),token=tokens[0],before=await sync.read(token);
  await personal.documents.write(token,'desktop',0,{...desktop,baseConfig:{theme:'light'}});
  const after=await sync.read(token);assert.ok(after.timestamp>before.timestamp);assert.notEqual(after.dataHash,before.dataHash);
+});
+
+test('native manual backup retains unchanged content for later restoration',async t=>{
+ const {sync,personal,tokens}=fixture(t),token=tokens[0],saved={...desktop,baseConfig:{theme:'dark'}};
+ await personal.documents.write(token,'desktop',0,saved);
+ await personal.documents.write(token,'apps',0,emptyApps());
+ let request=100,pendingLegacy;
+ const flush=async()=>{const live=await sync.read(token);await sync.write(token,update(live,id(request++),{}));};
+ const controller=createHistoryController({flush,capture:async()=>JSON.stringify((await sync.read(token)).desktop),
+  randomUUID:()=>id(request++),bridge:{history:(action,input)=>personal.history[action](token,input)}});
+ const bytes=readFileSync(new URL('../../vendor/itab-2.3.31/chunks/backup-BCGNMKgB.js',import.meta.url));
+ const source=adaptItabBackupModule(bytes).toString(),begin=source.indexOf('function E(a){'),end=source.indexOf('const R=',begin);
+ const act=new Function('U','ddliCreateHistory','ddliHistoryError','l','setTimeout','_',source.slice(begin,end)+';return E;')(
+  {get:()=>token},()=>controller.create(),error=>{throw error;},{service:()=>({close(){}})},done=>done(),()=>{pendingLegacy=flush();return pendingLegacy;});
+ const point=await act('backup');if(pendingLegacy)await pendingLegacy;
+ assert.equal(point?.reason,'manual');
+ assert.deepEqual((await personal.history.preview(token,point.snapshotId)).snapshot.desktop,saved);
+ const live=await sync.read(token);
+ await personal.documents.write(token,'desktop',live.expected.desktopRevision,{...desktop,baseConfig:{theme:'light'}});
+ await personal.history.restore(token,{requestId:id(request++),snapshotId:point.snapshotId,scopes:['desktop'],expected:(await sync.read(token)).expected});
+ assert.deepEqual((await sync.read(token)).desktop,saved);
 });
