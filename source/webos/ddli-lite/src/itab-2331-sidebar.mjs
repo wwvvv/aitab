@@ -1,3 +1,4 @@
+import {productVersion} from './product-version.mjs';
 const settings='/chunks/sidebar-COxyQiFx.js';
 const navigation='/chunks/HomeNavGroup-CBVR3ude.js';
 const wallpaper='/chunks/HomeSwitchWallpaper-C29LKaxg.js';
@@ -56,7 +57,8 @@ export function adaptItabSidebarModule(path,bytes){
  source=once(source,'i.activeComp={name:"个人信息",id:"account"}','i.activeComp={name:"个人信息",id:"account",p:"登录状态、AI 额度与免费工具"}');
  source=source.replaceAll('登录状态、AI 额度与免费工具','登录状态、积分钱包与免费工具');
   source=once(source,'侧边栏位置、是否隐藏、宽度','侧边栏位置、是否隐藏、高度');
-  source=once(source,'"about"===t.id&&(r({type:"update"}).then(t=>{let e=c.split(".").join("");i.isNewVersion=t.data&&t.data>e}),i.activeComp.p=`版本：${c}`)','"about"===t.id&&(i.activeComp.p=`原版基础：${c}`)');
+  source=once(source,'"about"===t.id&&(r({type:"update"}).then(t=>{let e=c.split(".").join("");i.isNewVersion=t.data&&t.data>e}),i.activeComp.p=`版本：${c}`)','"about"===t.id&&(i.activeComp.p='+JSON.stringify('版本：'+productVersion)+')');
+  source=once(source,'import{v as c}from"./version-w2ilUSZD.js";','');
   source=once(source,'G={key:0,target:"_blank",href:"https://www.itab.link/",class:"py-x px-1 text-white cursor-pointer rounded bg-red-500 hover:bg-red-600"},','');
  }else if(path===tools){
   // Escape #app-main's lower stacking context; track placement in the Teleport block.

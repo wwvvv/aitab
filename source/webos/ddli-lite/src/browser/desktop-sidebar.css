@@ -39,7 +39,7 @@ body:has(#app-sidebar.is-autoHide:not(.active)) .ddli-taskbar-tools { background
 .ddli-mobile-pagination { display: none; }
 @media (max-width: 900px) {
  body { --ddli-sidebar-top-gap: 0px !important; --ddli-sidebar-bottom-gap: 0px !important; }
- #app-sidebar, #app-main > .itab-date, #app-main #app-search-wrap, #app-main .app-search-box, body .ddli-taskbar-tools.mode-list { display: none !important; }
+ #app-sidebar, #app-main > .itab-date, #app-main #app-search-wrap, #app-main .app-search-box, #app-main .app-yiyan, body .ddli-taskbar-tools.mode-list { display: none !important; }
  #app-icon-grid-wrap { min-height: 0; }
  #app-main .app-icon-grid { width: 100%; max-width: none; padding: 0 !important; pointer-events: auto; }
  #app-main .app-icon-wrap { display: flex; width: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pinch-zoom; }
@@ -52,7 +52,7 @@ body:has(#app-sidebar.is-autoHide:not(.active)) .ddli-taskbar-tools { background
  .ddli-mobile-pagination .d-tabs-x { flex: none; justify-content: center; width: max-content; max-width: none; margin: 0 auto; padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 999px; }
  .ddli-mobile-pagination .d-tabs-x::before, .ddli-mobile-pagination .d-tabs-x::after { display: none; }
  .ddli-mobile-pagination .d-tabs-x-item { flex: none; padding: 0; background: transparent; }
- .ddli-mobile-pagination .el-button.is-circle { width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+ .ddli-mobile-pagination .el-button.is-circle { width: 28px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
  .ddli-mobile-pagination .el-button:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: -3px; }
  .ddli-page-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--el-text-color-secondary); }
  .ddli-mobile-pagination [aria-current="page"] .ddli-page-dot { width: 10px; height: 10px; background: var(--el-color-primary); }

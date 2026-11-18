@@ -19,6 +19,8 @@ export function adaptItabSiteModule(path,bytes){
  if(!pins.has(path)||createHash('sha256').update(bytes).digest('hex')!==pins.get(path))throw Error('ITAB_SITE_MODULE_CHANGED');
  let source=bytes.toString();
  if(path.includes('/about-')){
+  source='import {openReleaseNotes as DDLI_releaseNotes} from "/__ddli/product-feedback.mjs";\n'+source;
+  source=once(source,'i("p",u,[i("a",{class:"link",href:z.value,onClick:l(T,["prevent"])},"产品反馈",8,k)])','i("p",{class:"setting-panel lh24",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px"}},[i("a",{class:"link",href:z.value,onClick:l(T,["prevent"])},"产品反馈",8,k),i("button",{type:"button",class:"link",onClick:DDLI_releaseNotes},"版本记录")])');
   source=once(source,'href="https://itab.link/?from=itab"','href="/dtab/site/help"');
   source=once(source,'> 应用官网 </a>','> 使用帮助 </a>');
   source=once(source,'href="https://itab.link/about/about.html"','href="/dtab/site/contact"');
@@ -33,8 +35,7 @@ export function adaptItabSiteModule(path,bytes){
   source=once(source,"</div>',6)","</div>',2)");
   source=once(source,'alt="itab"','alt="AiTab"');
  }else if(path.includes('/openFeedback-')){
-  // Existing feedback slots now use the site's contact link, with no identity handoff.
-  source='function n(){return "/dtab/site/contact"}function r(){window.open(n(),"_blank","noopener,noreferrer")}export{n as b,r as o};';
+  source='import {openFeedback} from "/__ddli/product-feedback.mjs";function n(){return "#"}function r(){openFeedback()}export{n as b,r as o};';
  }else if(path.includes('/app-BFeJIycl')){
   source=once(source,'src:`${a(T)}itab.link/logo/logo.svg`','src:globalThis.__DDLI_SITE_BASICS__?.icon||"/favicon.ico"');
   source=once(source,'_(" iTab新标签页 ")','_(globalThis.__DDLI_SITE_BASICS__?.name||"AiTab")');

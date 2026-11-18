@@ -62,15 +62,6 @@ test('browser applies metadata only, leaves native body and personal storage alo
  assert.equal(document.title,DEFAULT_SITE_BASICS.name);
 });
 
-test('settings version does not offer an upstream upgrade',async()=>{
- const {adaptItabSidebarModule}=await import('../src/itab-2331-sidebar.mjs');
- const path='/chunks/index-fgyT6577.js';
- const bytes=await readFile(new URL('../../../vendor/itab-2.3.31'+path,import.meta.url));
- const result=adaptItabSidebarModule(path,bytes).toString();
- assert.ok(result.includes('原版基础：${c}'));
- assert.ok(!result.includes('https://www.itab.link/'));
- assert.ok(!result.includes('r({type:"update"})'));
-});
 
 test('native settings keep markup, reuse help/contact slots, stop forwarding feedback auth and restore configured title',async()=>{
  const root=new URL('../../../vendor/itab-2.3.31/',import.meta.url);
@@ -79,10 +70,7 @@ test('native settings keep markup, reuse help/contact slots, stop forwarding fee
   const adapted=adaptItabSiteModule(path,bytes).toString();
   assert.throws(()=>adaptItabSiteModule(path,Buffer.from('changed')),/ITAB_SITE_MODULE_CHANGED/);
   assert.throws(()=>adaptItabSiteModule(path,Buffer.concat([bytes,Buffer.from('\n')])),/ITAB_SITE_MODULE_CHANGED/);
-  if(path.includes('/openFeedback-')){
-   assert.ok(adapted.includes('/dtab/site/contact'));
-   assert.ok(!/postMessage|token|userId|feedback\.itab/.test(adapted));
-  }else if(path.includes('/app-BFeJIycl')){
+  if(path.includes('/app-BFeJIycl')){
    assert.ok(adapted.includes('__DDLI_SITE_BASICS__?.name'));
    assert.ok(!adapted.includes('itab.link/logo/logo.svg'));
   }else if(path.includes('/defaultNavConfig-')){

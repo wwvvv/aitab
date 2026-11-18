@@ -175,6 +175,8 @@ export async function buildItab2331Assets({ directory, inventory }) {
     for(const [from,to] of Object.entries(app.legacyUrls??{})){requireValid(assets.has(to)&&!assets.has(from));assets.set(from,assets.get(to));}
   }
   for (const name of ['session-client.mjs','native-bridge.mjs','cloud-sync.mjs','sync-local.mjs','sync-merge.mjs','web-compat.js','personal-cache.mjs','startup.mjs','registration.mjs','identity-guard.mjs','save-scheduler.mjs','desktop-reset.mjs','history-controller.mjs','history-ui.mjs','account-wallet.mjs','account-profile.mjs','login-selection.mjs','app-login-gate.mjs','app-login-logic.mjs']) assets.set('/__ddli/' + name, await readFile(new URL('./browser/' + name, import.meta.url)));
+  assets.set('/__ddli/product-feedback.mjs',await readFile(new URL('./browser/product-feedback.mjs',import.meta.url)));
+  assets.set('/__ddli/product-version.mjs',await readFile(new URL('./product-version.mjs',import.meta.url)));
   assets.set('/__ddli/window-viewport.mjs',await readFile(new URL('./browser/window-viewport.mjs',import.meta.url)));
   assets.set('/__ddli/app-center-login.mjs',await readFile(new URL('./browser/app-center-login.mjs',import.meta.url)));
   assets.set('/__ddli/sync-snapshot-change.mjs',await readFile(new URL('./browser/sync-snapshot-change.mjs',import.meta.url)));

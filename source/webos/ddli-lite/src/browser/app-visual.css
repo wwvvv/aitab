@@ -101,11 +101,13 @@ body:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)),
 .setting-modal .ddli-settings-heading h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; color: var(--s-label); overflow-wrap: anywhere; }
 .setting-modal .ddli-settings-heading p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--s-label2); overflow-wrap: anywhere; }
 .setting-modal .el-drawer .el-drawer__header .setting-close {
- width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%;
- background: var(--s-fill); color: var(--s-label2); cursor: pointer; transition: background-color .15s ease;
+ display: inline-flex; align-items: center; justify-content: center; flex: none;
+ width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%;
+ background: var(--s-fill); color: var(--s-label); cursor: pointer; transition: background-color .15s ease;
 }
 .setting-modal .el-drawer .el-drawer__header .setting-close:hover { background: var(--s-fill2); }
-.setting-modal .el-drawer .el-drawer__header .setting-close svg { width: 14px; height: 14px; }
+ .setting-modal .el-drawer .el-drawer__header .setting-close svg { display: block; width: 18px; height: 18px; pointer-events: none; }
+ .setting-modal .el-drawer .el-drawer__header .setting-close:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
 .setting-modal .el-drawer__body { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
 .setting-modal .el-drawer__body > .d-layout { flex: 1; min-height: 0; height: auto !important; }
 
@@ -385,11 +387,21 @@ body:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)),
 .ddli-reader .ddli-reader-meta { font-variant-numeric: tabular-nums; }
 .ddli-reader button:focus-visible { outline: 2px solid var(--ddli-app-accent); outline-offset: 2px; }
 
-/* Login data conflict dialog: choices share one row, the export is a quiet link. */
+/* Login data conflict dialog: one step; choices share a row, export/cancel are quiet. */
 .ddli-login-choice .ddli-login-choice-text { margin: 0 0 8px; line-height: 1.6; color: var(--el-text-color-regular, #606266); }
-.ddli-login-choice .ddli-login-choice-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
-.ddli-login-choice .ddli-login-choice-actions .el-button { margin: 0; min-height: 40px; padding: 8px 6px; }
-.ddli-login-choice .ddli-login-choice-actions .ddli-login-choice-quiet { grid-column: 1 / -1; border: 0; background: transparent; color: var(--el-text-color-secondary, #909399); }
+.ddli-login-choice .ddli-login-choice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.ddli-login-choice .ddli-login-choice-side { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
+.ddli-login-choice .ddli-login-choice-side span { font-size: 12px; color: var(--el-text-color-secondary, #909399); }
+.ddli-login-choice .ddli-login-choice-side strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ddli-login-choice .ddli-login-choice-details { margin: 8px 0 12px; font-size: 13px; }
+.ddli-login-choice .ddli-login-choice-details summary { cursor: pointer; color: var(--el-color-primary); }
+.ddli-login-choice .ddli-login-choice-details .ddli-login-choice-text { margin: 6px 0 0; }
+.ddli-login-choice .ddli-login-choice-priority { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ddli-login-choice .ddli-login-choice-priority .el-select { width: 100px; }
+.ddli-login-choice .ddli-login-choice-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.ddli-login-choice .ddli-login-choice-actions .el-button { grid-column: span 2; margin: 0; min-height: 40px; padding: 8px 6px; }
+.ddli-login-choice .ddli-login-choice-actions .ddli-login-choice-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--el-text-color-secondary, #909399); }
+.ddli-login-choice .ddli-login-choice-actions .ddli-login-choice-quiet { grid-column: span 3; border: 0; background: transparent; color: var(--el-text-color-secondary, #909399); }
 .ddli-login-choice .ddli-login-choice-actions .ddli-login-choice-quiet:hover { color: var(--ddli-app-accent); background: transparent; }
 @media (max-width: 759px), (pointer: coarse) {
  .setting-modal .ddli-wallet-filter { min-height: 36px; padding: 6px 12px; }

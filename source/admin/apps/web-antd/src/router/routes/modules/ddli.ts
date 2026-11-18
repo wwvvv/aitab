@@ -8,5 +8,6 @@ const routes:RouteRecordRaw[]=[
  {name:'Assets',path:'/assets',component:()=>import('#/views/ddli/assets.vue'),meta:{title:'存储管理',icon:'lucide:hard-drive',authority:['admin']}},
  {name:'Applications',path:'/apps',component:()=>import('#/views/ddli/applications.vue'),meta:{title:'应用管理',icon:'lucide:blocks',authority:['admin']}},
  {name:'Billing',path:'/billing',component:()=>import('#/views/ddli/billing.vue'),meta:{title:'积分与计费',icon:'lucide:wallet',authority:['admin']}},
+ {name:'Feedback',path:'/feedback',component:()=>import('#/views/ddli/feedback.vue'),meta:{title:'产品反馈',icon:'lucide:message-square',authority:['admin']}},
  {name:'Backups',path:'/backups',component:()=>import('#/views/ddli/backups.vue'),meta:{title:'备份记录',icon:'lucide:archive',authority:['admin']}},
 ];export default routes;

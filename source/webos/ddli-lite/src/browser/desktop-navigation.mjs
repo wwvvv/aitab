@@ -33,10 +33,12 @@ export function installDesktopNavigation({groups,current,select,Grid,publish,blo
   const native=root.querySelector('.icon-grid-scroll'),grid=native?.querySelector('.app-grid');if(!grid)return;
   const style=win.getComputedStyle(grid),template=style.getPropertyValue('--app-grid-template-columns').match(/repeat\((\d+),\s*([\d.]+)px\)/);
   const width=root.clientWidth,height=root.clientHeight,cell=parseFloat(style.getPropertyValue('--app-grid-auto-rows'));
-  const gapX=parseFloat(style.getPropertyValue('--icon-gap-y')),gapY=parseFloat(style.getPropertyValue('--icon-gap-x'));
-  if(!template||!width||!cell||!Number.isFinite(gapX)||!Number.isFinite(gapY))return;
-  const columns=Number(template[1]),nativeWidth=columns*cell+(columns-1)*gapX;
-  if(nativeWidth>width)return; // Wait for the original responsive grid metrics.
+  const nativeGap=parseFloat(style.getPropertyValue('--icon-gap-y')),gapY=parseFloat(style.getPropertyValue('--icon-gap-x'));
+  if(!template||!width||!cell||!Number.isFinite(nativeGap)||!Number.isFinite(gapY))return;
+  const columns=Number(template[1]);
+  if(columns*cell+(columns-1)*nativeGap>width)return; // Wait for the original responsive grid metrics.
+  // Phones keep a 16px page margin; spare width becomes column gap.
+  const gapX=columns>1&&width<=600?Math.max(nativeGap,(width-32-columns*cell)/(columns-1)):nativeGap,nativeWidth=columns*cell+(columns-1)*gapX;
   const label=grid.querySelector('.app-item-title')?.getBoundingClientRect().height||20;
   const rows=Math.max(2,Math.floor((height-12-label-6+gapY)/(cell+gapY))),data=groups(),sparse=grid.dataset.layout==='sparse';
   const nextSignature=JSON.stringify([width,height,cell,columns,gapX,gapY,rows,sparse,data.map(g=>[g.id,g.name,(g.children||[]).map(x=>[x.id,x.size,sparse?x.pos?.w:null,sparse?x.pos?.h:null])])]);

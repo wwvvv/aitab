@@ -84,7 +84,7 @@ export function resumeLoginEditing(){if(previousInert===undefined)return;documen
 // Backdrop/Escape never silently choose data; explicit cancel leaves both sides intact.
 export async function showLoginChoice({eligible,local,cloud,localTimestamp=0}){
  resumeLoginEditing();
- const [{L:messageBox,e:Button},{y:h}]=await Promise.all([import('/chunks/vendor-element-plus-n6HoeMX0.js'),import('/chunks/vendor-vue-Nq1w0RH7.js')]);
+ const [{L:messageBox,e:Button,c:Select,d:Option},{y:h,r:ref}]=await Promise.all([import('/chunks/vendor-element-plus-n6HoeMX0.js'),import('/chunks/vendor-vue-Nq1w0RH7.js')]);
  const dialog=(title,render)=>new Promise((resolve,reject)=>{
   let settled=false;
   const select=value=>{if(settled)return;settled=true;messageBox.close();resolve(value);};
@@ -93,39 +93,34 @@ export async function showLoginChoice({eligible,local,cloud,localTimestamp=0}){
    .catch(error=>{if(!settled)reject(error);});
  });
  const button=(label,action,disabled=false,primary=false,quiet=false)=>h(Button,{type:primary?'primary':undefined,class:quiet?'ddli-login-choice-quiet':undefined,disabled,onClick:action},{default:()=>label});
- const text=value=>h('p',{class:'ddli-login-choice-text'},value);
+ const text=(value,className='')=>h('p',{class:('ddli-login-choice-text '+className).trim()},value);
  const actions=children=>h('div',{class:'ddli-login-choice-actions'},children);
- const time=value=>Number.isFinite(Number(value))&&Number(value)>0?new Date(Number(value)).toLocaleString('zh-CN',{hour12:false}):'未知';
+ const time=value=>Number.isFinite(Number(value))&&Number(value)>0?new Date(Number(value)).toLocaleString('zh-CN',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'未知';
+ const sections={navConfig:'分组',notes:'便签',todo:'待办',todoFolder:'待办清单'};
  const difference=row=>{
   if(row.section==='settings')return '桌面设置不同';
-  const label={navConfig:'分组',notes:'便签',todo:'待办',todoFolder:'待办清单'}[row.section],parts=[];
+  const parts=[];
   if(row.onlyLocal)parts.push(`仅本机 ${row.onlyLocal}`);if(row.onlyCloud)parts.push(`仅云端 ${row.onlyCloud}`);if(row.different)parts.push(`内容不同 ${row.different}`);if(row.reordered)parts.push('顺序不同');
-  return `${label}：${parts.join('，')}`;
+  return `${sections[row.section]}：${parts.join('，')}`;
  };
- const details=()=>{
-  const rows=describeSyncDifference(local,cloud);
-  return [text('本机修改：'+time(localTimestamp)),text('云端修改：'+time(cloud.timestamp)),...(rows.length?rows.map(row=>text(difference(row))):[text('内容一致，版本不同')])];
- };
- for(;;){
-  const choice=await dialog('选择同步数据',select=>[
-   text('本机与云端内容不同。请选择使用的数据，范围包括桌面、便签和待办。'),
-   ...details(),
-   text(eligible?'合并前会保存本机恢复副本；使用云端或上传本机不会保存本机备份。':'本机缓存属于其他账号，不能上传或合并。'),
-   actions([
-    button('使用云端',()=>select('cloud')),
-    button('上传本机',()=>select('local'),!eligible),
-    button('合并数据',()=>select('merge'),!eligible,true),
-    button('导出本机数据',()=>downloadLoginRecovery(local),false,false,true),
-    button('取消',()=>select('cancel'),false,false,true)])]);
-  if(choice!=='merge')return choice;
-  const priority=await dialog('选择合并优先版本',select=>[
-   text('优先版本决定设置、顺序和同 ID 内容；另一端独有项目会补入。单边删除的项目可能重新出现。'),
-   actions([
-    button('返回',()=>select(null)),
-    button('本机优先',()=>select('local')),
-    button('云端优先',()=>select('cloud'))])]);
-  if(priority)return {choice:'merge',priority};
- }
+ const priority=ref('cloud'),rows=describeSyncDifference(local,cloud);
+ const side=(name,value)=>h('div',{class:'ddli-login-choice-side'},[h('span',null,name),h('strong',null,time(value))]);
+ const choice=await dialog('选择同步数据',select=>[
+  text(eligible?'同步桌面、便签和待办。':'本机属于其他账号，只能使用云端。'),
+  h('div',{class:'ddli-login-choice-meta'},[side('本机修改',localTimestamp),side('云端修改',cloud.timestamp)]),
+  h('details',{class:'ddli-login-choice-details'},[h('summary',null,'查看差异'),...(rows.length?rows.map(row=>text(difference(row))):[text('仅版本不同')])]),
+  ...(eligible?[h({setup:()=>()=>h('div',{class:'ddli-login-choice-priority'},[
+   h('label',{for:'ddli-merge-priority'},'合并冲突时保留'),
+   h(Select,{id:'ddli-merge-priority',modelValue:priority.value,'onUpdate:modelValue':value=>{priority.value=value;}},{default:()=>[h(Option,{label:'云端',value:'cloud'}),h(Option,{label:'本机',value:'local'})]})
+  ])})]:[]),
+  actions([
+   button('使用云端',()=>select('cloud')),
+   button('上传本机',()=>select('local'),!eligible),
+   button('合并',()=>select('merge'),!eligible,true),
+   ...(eligible?[text('合并先存本机副本，单边删除可能重现；直接使用云端或上传本机不留本机副本，可先导出。','ddli-login-choice-hint')]:[]),
+   button('导出本机数据',()=>downloadLoginRecovery(local),false,false,true),
+   button('取消',()=>select('cancel'),false,false,true)])]);
+ return choice==='merge'?{choice,priority:priority.value}:choice;
 }
 
 export function downloadLoginRecovery(snapshot){
