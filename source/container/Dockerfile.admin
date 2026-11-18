@@ -1,5 +1,5 @@
-# Local build only; reuse the preserved Node runtime without a Docker Hub pull.
-ARG DDLI_ADMIN_BASE=ddlitab-reader-base:local
+# Build from the standard Node runtime.
+ARG DDLI_ADMIN_BASE=node:24
 FROM ${DDLI_ADMIN_BASE} AS build
 USER root
 WORKDIR /work
