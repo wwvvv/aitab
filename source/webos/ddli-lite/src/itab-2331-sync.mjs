@@ -15,6 +15,7 @@ export function adaptItabSyncModule(bytes){
  let source=bytes.toString();
  for(const [before,after] of [
   ['P=i=>{',`P=async i=>{if(Object.hasOwn(i,'unionConfig')){if(!Array.isArray(i.unionConfig))throw Error('桌面链接映射格式异常');localStorage.setItem('unionConfig',JSON.stringify(i.unionConfig));}`],
+  ['j.value=i.baseConfig','j.value=ddliInitializeNativePreferences(i.baseConfig,{language:window.navigator.language,dark:window.matchMedia("(prefers-color-scheme: dark)").matches})'],
   // A failure after the request succeeds can be a local write failure; keep
   // its notifications even offline rather than treating it as a network error.
   ['.catch(()=>{w("备份失败","close"),','.catch(error=>{if(navigator.onLine!==false||ddliRequestSucceeded){w("备份失败","close"),'],
@@ -29,9 +30,11 @@ export function adaptItabSyncModule(bytes){
   ['&&C.hydrateTodos(i.todo)','&&await C.hydrateTodos(i.todo)'],
   ['&&C.hydrateFolders(i.todoFolder)','&&await C.hydrateFolders(i.todoFolder)'],
   ['&&E.hydrateNotes(i.notes)','&&await E.hydrateNotes(i.notes)'],
-  ['P(e),w("同步成功"','await P(e),w("同步成功"'],
+  // The bridge applies accepted data inside its queue. Applying the response
+  // again here can roll back later queued work and invalidate its confirmation.
+  ['P(e),w("同步成功"','w("同步成功"'],
  ]){if(source.split(before).length!==2)throw Error('ITAB_SYNC_SEAM_CHANGED');source=source.replace(before,after);}
- return Buffer.from(source);
+ return Buffer.from("import {initializeNativePreferences as ddliInitializeNativePreferences} from '/__ddli/native-preferences.mjs';\n"+source);
 }
 
 

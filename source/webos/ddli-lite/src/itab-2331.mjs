@@ -178,6 +178,7 @@ export async function buildItab2331Assets({ directory, inventory }) {
   assets.set('/__ddli/window-viewport.mjs',await readFile(new URL('./browser/window-viewport.mjs',import.meta.url)));
   assets.set('/__ddli/app-center-login.mjs',await readFile(new URL('./browser/app-center-login.mjs',import.meta.url)));
   assets.set('/__ddli/sync-snapshot-change.mjs',await readFile(new URL('./browser/sync-snapshot-change.mjs',import.meta.url)));
+  assets.set('/__ddli/native-preferences.mjs',await readFile(new URL('./browser/native-preferences.mjs',import.meta.url)));
   for(const name of ['desktop-navigation.mjs','desktop-paging.mjs','desktop-pagination.mjs','desktop-notices.mjs'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));
   assets.set('/__ddli/retired-components.mjs',await readFile(new URL('./retired-components.mjs',import.meta.url)));
   for(const name of ['desktop-sidebar.css','desktop-notices.css','app-visual.css','app-login-gate.css'])assets.set('/__ddli/'+name,await readFile(new URL('./browser/'+name,import.meta.url)));

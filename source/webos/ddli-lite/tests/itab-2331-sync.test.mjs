@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {createSaveScheduler} from '../src/browser/save-scheduler.mjs';
 import {adaptItabSyncModule} from '../src/itab-2331-sync.mjs';
+import {initializeNativePreferences} from '../src/browser/native-preferences.mjs';
 const original=await readFile(new URL('../../../vendor/itab-2.3.31/chunks/public-api-DXJvg-5P.js',import.meta.url));
 test('native hydration waits for all app writes and propagates persistence failure',async()=>{
  const source=adaptItabSyncModule(original).toString();const start=source.indexOf('P=async i=>{'),end=source.indexOf(',O={baseConfig',start);assert.ok(start>=0&&end>start);
@@ -69,4 +70,28 @@ test('actual adapted native save failure blocks scheduler checkpoint until a rea
  await assert.rejects(queue.flush(),/不能继续重置/);assert.deepEqual(reports,['offline']);
  failed=false;await queue.schedule('baseConfig',true);await queue.flush();
  assert.equal(context.I.value.ddliDesktopRevision,2);
+});
+
+test('a native sync response cannot apply an older desktop over the bridge accepted state',async()=>{
+ const source=adaptItabSyncModule(original).toString(),start=source.indexOf('x=async(t,e)=>{'),end=source.indexOf(',I=d()',start);
+ assert.ok(start>=0&&end>start);
+ const state={theme:'before'},events=[];
+ const context=vm.createContext({l:{get:()=> 'session',set(){}},O:{baseConfig:1},w:message=>events.push(message),
+  y:async()=>{state.theme='accepted-new';return {data:{baseConfig:{theme:'older-response'}}};},
+  P:data=>{state.theme=data.baseConfig.theme;}});
+ const sync=vm.runInContext('('+source.slice(start+2,end)+')',context);
+ await sync();
+ assert.equal(state.theme,'accepted-new');assert.ok(events.includes('同步成功'));
+});
+
+test('native preferences materialize before hydration completes without overriding explicit choices',async()=>{
+ const source=adaptItabSyncModule(original).toString(),start=source.indexOf('P=async i=>{'),end=source.indexOf(',O={baseConfig',start);
+ const defaults={lang:'',theme:{system:true,mode:'light'},sidebar:{placement:'left'},search:{blank:true}};
+ const context=vm.createContext({e:defaults,D:[],j:{value:{search:{blank:true}}},ddliInitializeNativePreferences:initializeNativePreferences,window:{navigator:{language:'zh-CN'},matchMedia:()=>({matches:true})}});
+ const hydrate=vm.runInContext('('+source.slice(start+2,end)+')',context);
+ await hydrate({baseConfig:{}});
+ assert.equal(context.j.value.lang,'zh-CN');assert.equal(context.j.value.theme.mode,'dark');assert.equal(context.j.value.sidebar.placement,'top');
+ assert.equal(defaults.theme.mode,'light');assert.equal(defaults.sidebar.placement,'left');
+ await hydrate({baseConfig:{lang:'en-US',theme:{system:false,mode:'light'},sidebar:{placement:'bottom'}}});
+ assert.equal(context.j.value.lang,'en-US');assert.equal(context.j.value.theme.mode,'light');assert.equal(context.j.value.sidebar.placement,'bottom');
 });

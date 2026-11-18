@@ -26,3 +26,13 @@ test('actual persistence queue recovers after a rejected transaction without sig
   await assert.rejects(f.persist(),/disk failure/);assert.deepEqual(f.rows(),previous);assert.equal(f.stamps.length,1);
   await f.persist();assert.equal(f.decode().notes[0].content,'after');assert.equal(f.decode().notes[0].is_dirty,true);assert.equal(f.stamps.length,2);
 });
+
+test('an initialized empty list at cursor zero stays empty instead of restoring demo notes',async()=>{
+ const context=vm.createContext({L:{value:false},F:null,J:0,C:false,P:{value:0},m:'__itabNotesMeta__',g:[{id:'demo',content:'example'}],ddliNotesRecovery:[],ddliNotesDisk:[],
+  k:async()=>({toArray:async()=>[{id:'__itabNotesMeta__',_meta:'sync',since:0}]}),
+  localStorage:{length:0},i:value=>value||[],h:value=>structuredClone(value),ddliRecoverNotes:value=>value,
+  $:value=>{context.accepted=structuredClone(value);return false;},H:async()=>{throw Error('Unexpected overwrite');},Y:()=>{},queueMicrotask});
+ vm.runInContext(seam('function p(','const y=')+seam('function E(','function A(')+seam('async function ot()','function rt('),context);
+ await vm.runInContext('ot()',context);
+ assert.deepEqual(context.accepted,[]);assert.equal(context.L.value,true);assert.equal(context.P.value,0);
+});

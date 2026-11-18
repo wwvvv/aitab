@@ -15,12 +15,16 @@ export function localSyncTimestamp(storage=localStorage){
 export function setLocalSyncTimestamp(timestamp=Date.now(),storage=localStorage){storage.setItem(clockKey,JSON.stringify({owner:storage.getItem('ddli2331-cache-owner')||null,timestamp}));}
 async function database(){return (await import('/chunks/indexdb-WNwWzq2q.js')).default;}
 let tail=Promise.resolve();
-export async function recordLocalSnapshot(snapshot,owner=localStorage.getItem('ddli2331-cache-owner')){
+export async function recordLocalSnapshot(snapshot,owner=localStorage.getItem('ddli2331-cache-owner'),confirmedDataHash){
  const save=async()=>{const db=await database(),rows=await db.get(historyKey)||[];
   if(!Array.isArray(rows))throw Error('本地同步历史格式异常');
   const own=rows.filter(row=>row.owner===owner);
-  if(own.length&&stableSync(own.at(-1).snapshot)===stableSync(snapshot))return;
-  const row={id:crypto.randomUUID(),owner,timestamp:Date.now(),snapshot};
+  const latest=own.at(-1);
+  if(latest&&stableSync(latest.snapshot)===stableSync(snapshot)){
+   if(confirmedDataHash&&latest.confirmedDataHash!==confirmedDataHash){latest.confirmedDataHash=confirmedDataHash;await db.set(historyKey,rows);}
+   return;
+  }
+  const row={id:crypto.randomUUID(),owner,timestamp:Date.now(),snapshot,...(confirmedDataHash?{confirmedDataHash}:{})};
   await db.set(historyKey,[...rows.filter(row=>row.owner!==owner),...own.slice(-20),row]);
   localStorage.setItem('ddli2331-sync-history-event',row.id);
  };
@@ -28,6 +32,14 @@ export async function recordLocalSnapshot(snapshot,owner=localStorage.getItem('d
  const job=tail.then(run,run);tail=job.catch(()=>{});return job;
 }
 export async function listLocalSnapshots(){const owner=localStorage.getItem('ddli2331-cache-owner'),rows=await (await database()).get(historyKey)||[];if(!Array.isArray(rows))throw Error('本地同步历史格式异常');return rows.filter(row=>row.owner===owner).reverse();}
+export async function readConfirmedLocalSnapshot(remote){
+ const owner=localStorage.getItem('ddli2331-cache-owner');
+ if(!owner||!remote.dataHash)return null;
+ const rows=await listLocalSnapshots();
+ if(localStorage.getItem('ddli2331-cache-owner')!==owner)throw Error('账号已切换');
+ const row=rows.find(value=>value.confirmedDataHash===remote.dataHash);
+ return row?{...row.snapshot,expected:remote.expected}:null;
+}
 export async function deleteLocalSnapshot(id){
  const owner=localStorage.getItem('ddli2331-cache-owner');
  const remove=async()=>{const db=await database(),rows=await db.get(historyKey)||[];if(!Array.isArray(rows))throw Error('本地同步历史格式异常');

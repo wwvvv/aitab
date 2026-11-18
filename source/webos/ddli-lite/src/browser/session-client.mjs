@@ -59,7 +59,7 @@ export function createSessionClient({fetchImpl = globalThis.fetch, onInvalidated
       if(historyBusy||historyUncertain||resetting)throw Error('数据操作尚未完成');
       let value;
       if(operation==='read'){
-        const query=input?.timestamp&&input?.dataHash?'?'+new URLSearchParams({knownTimestamp:String(input.timestamp),knownDataHash:input.dataHash}):'';
+        const query=Number.isSafeInteger(input?.timestamp)&&input.timestamp>=0&&input?.dataHash?'?'+new URLSearchParams({knownTimestamp:String(input.timestamp),knownDataHash:input.dataHash}):'';
         value=await request('/dtab/sync'+query);
       }else if(operation==='push')value=await request('/dtab/sync','POST',input);
       else throw Error('Unknown sync operation');

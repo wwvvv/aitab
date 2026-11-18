@@ -2,7 +2,7 @@ import {chooseLoginData,hasLocalSyncEdits} from './login-selection.mjs';
 export const stableSync=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 // All methods run inside the bridge's account-bound queue. Notes retain their
 // incremental protocol; this coordinator replaces them only after a decision.
-export function createCloudSync({client,capture,apply,choose,backup,check,owner,localTimestamp=()=>0,confirmed=()=>{},pause=()=>{}}){
+export function createCloudSync({client,capture,apply,choose,backup,check,owner,localTimestamp=()=>0,confirmed=()=>{},pause=()=>{},resume=()=>{},recoverBaseline=async()=>null}){
  let baseline=null,state='idle',applied=false;
  const modulesOf=value=>({desktop:value.desktop,apps:value.apps,notes:value.notes});
  const accept=value=>{baseline=structuredClone(value);return baseline;};
@@ -18,17 +18,23 @@ export function createCloudSync({client,capture,apply,choose,backup,check,owner,
   const result=await client.sync('push',{requestId:crypto.randomUUID(),baseTimestamp:base.timestamp,baseDataHash:base.dataHash,expected:base.expected,modules,timestamp:Math.max(Date.now(),base.timestamp+1)});await check();
   return {...base,...modules,...result};
  }
- async function resolve({user,forcePrompt=false,first}={}){
+ async function resolve({user,forcePrompt=false,first,localBaseline}={}){
   state='pulling';let remote=first;
   try{
    const local=await capture();let lastLocal=local;await check();
-   const selected=await chooseLoginData({local,owner:owner(),user,localTimestamp:localTimestamp(),forcePrompt,
+   // A wire snapshot omits native layout defaults. Only an owner/hash-bound
+   // acknowledgement can establish that the normalized cache is unchanged.
+   const reference=localBaseline||baseline;
+   const unchanged=localBaseline&&!hasLocalSyncEdits(local,localBaseline);
+   forcePrompt=forcePrompt||Boolean(reference&&hasLocalSyncEdits(local,reference));
+   const selected=await chooseLoginData({local,owner:owner(),user,localTimestamp:unchanged?first.timestamp:localTimestamp(),forcePrompt,
     read:async()=>{remote=remote||await read();const value=remote;remote=null;return value;},
     replace:async value=>{const current=await read();if(stableSync(current.expected)!==stableSync(value.expected))throw Object.assign(Error('云端数据已更新'),{status:409});return write(modulesOf(value),current);},
     choose:async options=>{state='awaiting-decision';return choose({...options,localTimestamp:localTimestamp()});},backup,check,recapture:async()=>{lastLocal=await capture();return lastLocal;},pause});
-   await check();if(stableSync(await capture())!==stableSync(lastLocal))throw Error('本机内容已变化，请重新同步');
-   await apply(selected);await check();accept(selected);applied=true;confirmed(selected);state='ready';return selected;
+   await check();if(hasLocalSyncEdits(await capture(),{...lastLocal,expected:selected.expected}))throw Error('本机内容已变化，请重新同步');
+   await apply(selected);await check();accept(selected);applied=true;await confirmed(selected,true);state='ready';return selected;
   }catch(error){state=error.status===401?'idle':'paused';throw error;}
+  finally{resume();}
  }
  return {
   seed(value,isApplied=true){accept(value);applied=isApplied;state='ready';return value;},
@@ -44,18 +50,18 @@ export function createCloudSync({client,capture,apply,choose,backup,check,owner,
     if(!baseline.expected.notesEnabled){modules.notes=local.notes.filter(row=>row&&!row.deleted&&row.id!=='__itabNotesMeta__'&&row._meta!=='sync');modules.apps.notes=modules.notes;}
     return this.push(modules,user);
    }
-   return resolve({user,first:remote,forcePrompt:paused||Boolean(baseline&&hasLocalSyncEdits(await capture(),baseline))});
+   return resolve({user,first:remote,forcePrompt:paused,localBaseline:applied?null:await recoverBaseline(remote)});
   },
   resolve,
   async refreshNotes(){
    if(!baseline)return;
    const remote=await read();
-   if(remote.moduleHashes.desktop===baseline.moduleHashes.desktop&&remote.moduleHashes.apps===baseline.moduleHashes.apps){accept(remote);confirmed(remote);}
+   if(remote.moduleHashes.desktop===baseline.moduleHashes.desktop&&remote.moduleHashes.apps===baseline.moduleHashes.apps){accept(remote);await confirmed(remote);}
   },
   async push(modules,user){
    if(state==='paused'||state==='awaiting-decision')return resolve({user,forcePrompt:true});
    state='saving';
-   try{const value=await write(modules);accept(value);applied=true;confirmed(value);state='ready';return value;}
+   try{const value=await write(modules);accept(value);applied=true;await confirmed(value);state='ready';return value;}
    catch(error){if(error.status===409)return resolve({user,forcePrompt:true});state='paused';throw error;}
   }
  };

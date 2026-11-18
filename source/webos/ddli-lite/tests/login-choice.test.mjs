@@ -64,3 +64,11 @@ test('explicit cancellation preserves both snapshots and performs no write or ba
  await assert.rejects(chooseLoginData(f.args),error=>error.code==='DDLI_LOGIN_CANCELLED');
  assert.deepEqual(f.args.local,before);assert.deepEqual(f.writes,[]);assert.deepEqual(f.backups,[]);
 });
+
+test('a derived viewport extension during a choice does not ask for the same decision again',async()=>{
+ const local=data('local');local.desktop.navConfig=[{id:'g',children:[{id:'icon',pos:'14:1,1'}]}];
+ const f=setup({local});let captures=0;
+ f.args.recapture=async()=>{const next=structuredClone(local);if(++captures>1)next.desktop.navConfig[0].children[0].pos='14:1,1;4:1,1';return next;};
+ await chooseLoginData(f.args);
+ assert.equal(f.selected,1);assert.deepEqual(f.writes,[]);
+});

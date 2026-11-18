@@ -96,6 +96,8 @@ export function adaptItabNotesStore(bytes){
  let source=bytes.toString();
  const replacements=[
   ['title:"iTab操作小技巧"','title:"AiTab 操作小技巧"'],
+  // A sync marker also represents a deliberately empty legacy list.
+  ['if(r.length||P.value>0){','if(r.length||P.value>0||i(n).some(p)){'],
   ['function dt(t,e,{keepLut:n=!0}={}){if(!e)return;if(e.deleted)return void ct(t);const i=ut(t);',
    'function dt(t,e,{keepLut:n=!0}={}){if(!e)return;const i=ut(t);if(i&&Number(e.version)<Number(i.version))return;if(i?.is_dirty&&Number(i.clientSeq)>Number(e.clientSeq)){if(Number(e.version)>Number(i.version))i.version=Number(e.version);return}if(e.deleted)return void ct(t);'],
   ['applyPushResult:function(t){if(!t)return;const{status:e,id:n,note:i,replica:o}=t;',

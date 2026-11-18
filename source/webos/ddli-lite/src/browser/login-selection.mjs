@@ -6,13 +6,13 @@ const stable=value=>JSON.stringify(value,(_,item)=>item&&typeof item==='object'&
 const noteContent=rows=>rows.filter(row=>row&&!row.deleted&&row.id!=='__itabNotesMeta__'&&row._meta!=='sync').map(row=>({id:String(row.id),title:row.title||'',content:row.content??'',fixed:!!row.fixed,ct:row.ct,conflictOf:row.conflictOf??null})).sort((a,b)=>a.id.localeCompare(b.id));
 function comparable(value,v2=false){return {baseConfig:value.desktop.baseConfig,navConfig:value.desktop.navConfig,unionConfig:value.desktop.unionConfig||[],notes:v2?noteContent(value.notes):value.notes.filter(row=>row&&!row.deleted&&row.id!=='__itabNotesMeta__'&&row._meta!=='sync').map(row=>({...row,id:String(row.id)})).sort((a,b)=>a.id.localeCompare(b.id)),todo:value.apps.todo,todoFolder:value.apps.todoFolder};}
 const revision=value=>[value.revision,value.desktop?.revision,value.apps?.revision];
-const changed=(a,b,v2)=>stable(revision(a))!==stable(revision(b))||stable(comparable(a,v2))!==stable(comparable(b,v2));
+const snapshotShape=(value,v2)=>{
+ const {baseConfig,navConfig,unionConfig,...apps}=comparable(value,v2);
+ return {desktop:{baseConfig,navConfig,unionConfig},apps};
+};
+const changed=(a,b,v2)=>stable(revision(a))!==stable(revision(b))||hasSnapshotEdits(snapshotShape(a,v2),snapshotShape(b,v2));
 export function hasLocalSyncEdits(local,baseline){
- const shape=value=>{
-  const {baseConfig,navConfig,unionConfig,...apps}=comparable(value,baseline.expected.notesEnabled);
-  return {desktop:{baseConfig,navConfig,unionConfig},apps};
- };
- return hasSnapshotEdits(shape(baseline),shape(local));
+ return hasSnapshotEdits(snapshotShape(baseline,baseline.expected.notesEnabled),snapshotShape(local,baseline.expected.notesEnabled));
 }
 export function describeSyncDifference(local,cloud){
  const left=comparable(local,cloud.expected?.notesEnabled),right=comparable(cloud,cloud.expected?.notesEnabled),rows=[];
@@ -79,7 +79,7 @@ export function pauseLoginEditing(){
  editingMask.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--ddli-app-surface,var(--el-bg-color,#fff));color:var(--d-main,var(--el-text-color-primary,#222));font:16px system-ui';
  document.documentElement.append(editingMask);
 }
-function resumeLoginEditing(){if(previousInert===undefined)return;document.body.inert=previousInert;previousInert=undefined;editingMask?.remove();editingMask=null;}
+export function resumeLoginEditing(){if(previousInert===undefined)return;document.body.inert=previousInert;previousInert=undefined;editingMask?.remove();editingMask=null;}
 
 // Backdrop/Escape never silently choose data; explicit cancel leaves both sides intact.
 export async function showLoginChoice({eligible,local,cloud,localTimestamp=0}){

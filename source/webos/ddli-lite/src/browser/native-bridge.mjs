@@ -1,8 +1,8 @@
 import {createIdentityGuard,identityGuard} from './identity-guard.mjs';
 import { createSessionClient } from './session-client.mjs';
-import {chooseLoginData,showLoginChoice,captureNativeChoice,saveLoginRecovery,withLoginTransition,markLoginTransitionDestructive,pauseLoginEditing} from './login-selection.mjs';
+import {chooseLoginData,showLoginChoice,captureNativeChoice,saveLoginRecovery,withLoginTransition,markLoginTransitionDestructive,pauseLoginEditing,resumeLoginEditing} from './login-selection.mjs';
 import {createCloudSync} from './cloud-sync.mjs';
-import {localSyncTimestamp,setLocalSyncTimestamp} from './sync-local.mjs';
+import {localSyncTimestamp,setLocalSyncTimestamp,recordLocalSnapshot,readConfirmedLocalSnapshot} from './sync-local.mjs';
 export function createNativeBridge({client = createSessionClient(), hydrate = async () => {}, clearCache = async () => {}, setNotesMode = async () => {}, rememberUser = () => {}, guard = createIdentityGuard(),requireLogoutPreflight=false,loginChoice=null,syncClock={read:()=>0,write:()=>{}}} = {}) {
   let desktop, apps, tail = Promise.resolve(), epoch=0, dataEpoch=0, transitioning=false, historyReloadRequired=false;
   const changed=()=>Object.assign(Error('账号正在切换，请等待完成后再操作'),{status:409,code:'DDLI_ACCOUNT_TRANSITION'});
@@ -15,7 +15,7 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
   }
   const fields = ['baseConfig','navConfig','unionConfig','notes','todo','todoFolder'];
   const result = data => ({code:200,msg:'ok',data});
-  const snapshot = () => ({...desktop.desktop,...apps.apps});
+  const snapshot = () => structuredClone({...desktop.desktop,...apps.apps});
   function accept(value){
     desktop={revision:value.expected.desktopRevision,desktop:value.desktop};
     apps={revision:value.expected.appsRevision,apps:value.apps,notesV2:value.expected.notesEnabled};
@@ -29,7 +29,7 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
       if(notes.serverTime!==value.expected.notesCursor)throw Object.assign(Error('便签已更新，请重新同步'),{status:409});
     }
     await verifySync();await setNotesMode(value.expected.notesEnabled);
-    const data={...value.desktop,...value.apps};if(notes)delete data.notes;
+    const data=structuredClone({...value.desktop,...value.apps});if(notes)delete data.notes;
     // A decision/hydration invalidates payloads already queued against the old
     // content, without invalidating the operation applying the selected data.
     dataEpoch++;
@@ -39,7 +39,9 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
   const sync=createCloudSync({client,capture:()=>loginChoice?loginChoice.capture():Promise.resolve({desktop:desktop.desktop,apps:apps.apps,notes:apps.apps.notes}),
     apply:applyRemote,choose:options=>loginChoice.choose(options),backup:(...args)=>loginChoice.backup(...args),check:verifySync,
     owner:()=>loginChoice?loginChoice.owner():client.user?.userId,localTimestamp:()=>syncClock.read(),
-    confirmed:value=>{accept(value);syncClock.write(value.timestamp);}});
+    pause:()=>loginChoice?.pause?.(),resume:()=>loginChoice?.resume?.(),
+    recoverBaseline:value=>loginChoice?.baseline?.(value)??null,
+    confirmed:async(value,applied)=>{accept(value);if(applied)await loginChoice?.confirm?.(value);syncClock.write(value.timestamp);}});
   async function load() {const value=await client.sync('read');accept(value);sync.seed(value,false);await setNotesMode(true);}
   function nativeUser(user) {
     return {...user,_id:user.userId,username:user.username,nickname:user.nickname || user.username,
@@ -71,7 +73,8 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
           }else{await verify();await load();await verify();}
           if(loginChoice){loginChoice.markDestructive();destructive=true;}
           await clearCache();await setNotesMode(typeof apps.notesV2==='boolean');
-          await applyRemote(sync.baseline);rememberUser(user);syncClock.write(sync.baseline.timestamp);
+          await applyRemote(sync.baseline);rememberUser(user);
+          await loginChoice?.confirm?.(sync.baseline);syncClock.write(sync.baseline.timestamp);
           return {...result(nativeUser(user)),token:'ddli-cookie-session'};
         }catch(error){
           if(destructive)error.ddliKeepLoginTransition=true;
@@ -223,7 +226,13 @@ export function createNativeBridge({client = createSessionClient(), hydrate = as
 }
 export const nativeBridge = createNativeBridge({guard:identityGuard,requireLogoutPreflight:true,
  syncClock:{read:localSyncTimestamp,write:timestamp=>{setLocalSyncTimestamp(timestamp);window.dispatchEvent(new Event('ddli-sync-saved'));}},
- loginChoice:{capture:captureNativeChoice,backup:saveLoginRecovery,choose:showLoginChoice,transition:withLoginTransition,markDestructive:markLoginTransitionDestructive,pause:pauseLoginEditing,
+ loginChoice:{capture:captureNativeChoice,backup:saveLoginRecovery,choose:showLoginChoice,transition:withLoginTransition,markDestructive:markLoginTransitionDestructive,pause:pauseLoginEditing,resume:resumeLoginEditing,
+  baseline:readConfirmedLocalSnapshot,
+  confirm:async value=>{
+   const owner=localStorage.getItem('ddli2331-cache-owner'),snapshot=await captureNativeChoice();
+   if(localStorage.getItem('ddli2331-cache-owner')!==owner)throw Error('账号已切换');
+   await recordLocalSnapshot(snapshot,owner,value.dataHash);
+  },
   owner:()=>{const owner=localStorage.getItem('ddli2331-cache-owner');if(!owner&&localStorage.getItem('token'))throw Error('无法确认本机缓存所属账号，请先导出并核对数据');return owner;}},
  setNotesMode:async enabled=>{
  const {B:mode}=await import('/chunks/stocksCache-Bg9B71aN.js');
@@ -243,6 +252,10 @@ export const nativeBridge = createNativeBridge({guard:identityGuard,requireLogou
     notes.runSilent(()=>{notes.resetLocalNotes(remoteNotes.notes);notes.setLastSyncSince(remoteNotes.cursor);});
     await notes.persistLocalOnly();
   }
+  const {A:nextTick}=await import('/chunks/vendor-vue-Nq1w0RH7.js');await nextTick();
+  // The original theme/layout controller normalizes preferences in its next frame.
+  // Record the acknowledged cache only after those writes have flushed.
+  await new Promise(resolve=>requestAnimationFrame(resolve));await nextTick();
 }});
 
 
