@@ -61,7 +61,7 @@ export function adaptItabSidebarModule(path,bytes){
   source=once(source,'import{v as c}from"./version-w2ilUSZD.js";','');
   source=once(source,'G={key:0,target:"_blank",href:"https://www.itab.link/",class:"py-x px-1 text-white cursor-pointer rounded bg-red-500 hover:bg-red-600"},','');
  }else if(path===tools){
-  // Escape #app-main's lower stacking context; track placement in the Teleport block.
+  // Vue 3.5 defers the toolbar until the sidebar's own body has mounted.
   source='import{T as DDLI_Teleport,H as DDLI_createBlock}from "./vendor-vue-Nq1w0RH7.js";\nimport{E as DDLI_SupportIcon}from "./staleAssetReload.lazy-DfOSkU9D.js";\nimport{I as DDLI_SettingsIcon}from "./IconSettings2-DjkrRXTH.js";\n'+source;
   source=once(source,'import{O as f,P as y,a as g}','import{a as g,x as DDLI_Settings}');
   source=once(source,',S as m','');
@@ -77,7 +77,7 @@ export function adaptItabSidebarModule(path,bytes){
   source=once(source,'content:p(F)?"一直显示":"自动隐藏"','content:"快捷键说明"');
   source=once(source,'_:1},8,["content"]),n("div",{class:h','_:1}),n("div",{class:h');
   source=once(source,'return(a,l)=>{const e=t;','const DDLI_support=()=>a(()=>import("./sponsorRender-CWxZY4Nl.js"),["assets/d-button-CwmpYApa.css","assets/sponsor-WHMEGaqZ.css"]).then(e=>e.default()),DDLI_settings=event=>{window.__ddliSettingsTrigger=event.currentTarget,DDLI_Settings.active=2,DDLI_Settings.source="1",DDLI_Settings.visible=!0};return(a,l)=>{const e=t;');
-  source=once(source,'n("div",_,[','(s(),DDLI_createBlock(DDLI_Teleport,{to:"body"},[n("div",{class:"mode-list ddli-taskbar-tools "+(p(K).sidebar.placement==="bottom"?"is-bottom":"is-top"),role:"toolbar","aria-label":"桌面快捷操作"},[');
+  source=once(source,'n("div",_,[','(s(),DDLI_createBlock(DDLI_Teleport,{to:"#app-sidebar .app-sidebar-body",defer:!0},[n("div",{class:"mode-list ddli-taskbar-tools",role:"toolbar","aria-label":"桌面快捷操作"},[');
   source=once(source,'E={class:"d-icon f24 mr-2 opacity-0 group-hover:opacity-100 delay-1000"}','E={type:"button",class:"d-icon f24","aria-label":"快捷键说明"}');
   source=once(source,'n("i",E,[','n("button",E,[');
   source=once(source,'class:h([{"auto-hidden":p(F)},"f22"])','class:"f22"');

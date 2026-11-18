@@ -58,7 +58,7 @@ export async function handleRequest(request,env,ctx){
  if(path==='/healthz')return json(200,{runtime:'workers',database:!!(await env.DB.prepare('SELECT 1 AS ready').first()),storage:!!env.PUBLIC_FILES&&!!env.PRIVATE_FILES});
  const db=env.DB,auth=createAuth({db}),options={origin,csrfSecret:env.CSRF_SECRET,cookieName:'ddli_web_token',allowLocal};
  const billing=createBilling({db});
- if(path==='/dtab/feedback'||path==='/dtab/admin/feedback')return createFeedbackHandler({db,...options})(request);
+ if(['/dtab/feedback','/dtab/feedback/challenge','/dtab/feedback/verify','/dtab/admin/feedback'].includes(path))return createFeedbackHandler({db,...options})(request);
  if(/^\/dtab\/(?:admin\/)?billing(?:\/|$)/.test(path))return createBillingHandler({billing,...options})(request);
  const fileServices=await createFileServices({db,env,origin});
  if(isCdn)return json(403,'用户文件仅支持登录后访问');

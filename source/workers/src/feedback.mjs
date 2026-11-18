@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {session,guardedBatch,fail} from './security.mjs';
 import {readCookie,validCSRF} from '../../webos/ddli-api/src/lib/contracts.mjs';
 
@@ -14,35 +14,80 @@ async function body(request){
   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  }catch(error){if(error.status)throw error;throw fail(400,'请求内容无效');}finally{reader.releaseLock();}
 }
+const visitorCookie='ddli_feedback_visitor',lifetime=5*60*1000;
+const visitorPattern=/^[A-Za-z0-9_-]{43}$/;
+const digest=value=>createHash('sha256').update(value).digest('hex');
+const sign=(payload,secret)=>{
+ const encoded=Buffer.from(JSON.stringify(payload)).toString('base64url');
+ return encoded+'.'+createHmac('sha256',secret).update('feedback:'+encoded).digest('base64url');
+};
+function verifyToken(value,kind,visitor,secret,{allowExpired=false}={}){
+ if(typeof value!=='string'||value.length>2048)throw fail(403);
+ const parts=value.split('.');
+ if(parts.length!==2||!/^[A-Za-z0-9_-]+$/.test(parts[0])||!/^[A-Za-z0-9_-]{43}$/.test(parts[1]))throw fail(403);
+ const expected=createHmac('sha256',secret).update('feedback:'+parts[0]).digest(),actual=Buffer.from(parts[1],'base64url');
+ if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw fail(403);
+ let payload;try{payload=JSON.parse(Buffer.from(parts[0],'base64url').toString('utf8'));}catch{throw fail(403);}
+ const now=Date.now();
+ if(!payload||payload.kind!==kind||payload.visitor!==digest(visitor)||!visitorPattern.test(payload.nonce)||!Number.isSafeInteger(payload.issuedAt)||!Number.isSafeInteger(payload.expiresAt)||payload.expiresAt!==payload.issuedAt+lifetime||payload.issuedAt>now||(!allowExpired&&payload.expiresAt<=now))throw fail(403);
+ return payload;
+}
 export function createFeedbackHandler({db,origin,csrfSecret,cookieName='ddli_web_token'}){
  return async request=>{
   try{
-   const url=new URL(request.url),admin=url.pathname==='/dtab/admin/feedback';
-   if(!admin&&url.pathname!=='/dtab/feedback')throw fail(404);
+   const url=new URL(request.url),admin=url.pathname==='/dtab/admin/feedback',challenge=url.pathname==='/dtab/feedback/challenge',verify=url.pathname==='/dtab/feedback/verify';
+   if(!admin&&!challenge&&!verify&&url.pathname!=='/dtab/feedback')throw fail(404);
    if(request.method!==(admin?'GET':'POST'))throw fail(405);
    const requestOrigin=request.headers.get('origin');
    if(url.origin!==origin||(requestOrigin&&requestOrigin!==origin)||(!admin&&requestOrigin!==origin)||request.headers.get('sec-fetch-site')==='cross-site'||request.headers.get('x-dtab-client')!=='newtab-v1')throw fail(403);
-   const token=readCookie(request.headers,cookieName),actor=await session(db,token,{admin});
-   if(!validCSRF(request.headers.get('x-dtab-csrf'),token,csrfSecret))throw fail(403);
    if(admin){
+    const token=readCookie(request.headers,cookieName);
+    await session(db,token,{admin:true});
+    if(!validCSRF(request.headers.get('x-dtab-csrf'),token,csrfSecret))throw fail(403);
     if([...url.searchParams.keys()].some(k=>!['before','limit'].includes(k))||url.searchParams.getAll('before').length>1||url.searchParams.getAll('limit').length>1)throw fail(400,'查询参数无效');
     const before=url.searchParams.get('before'),limitValue=url.searchParams.get('limit');
     if(before!==null&&(!/^\d+$/.test(before)||!Number.isSafeInteger(Number(before)))||limitValue!==null&&(!/^\d+$/.test(limitValue)||Number(limitValue)<1||Number(limitValue)>50))throw fail(400,'查询参数无效');
     const limit=limitValue===null?50:Number(limitValue);
-    const [result]=await guardedBatch(db,token,[db.prepare('SELECT f.id,m.username,f.category,f.content,f.contact,f.version,f.created_at AS createdAt FROM feedback f JOIN members m ON m.id=f.owner_id WHERE (? IS NULL OR f.created_at<?) ORDER BY f.created_at DESC LIMIT ?').bind(before===null?null:Number(before),before===null?null:Number(before),limit+1)],{admin:true});
+    const [result]=await guardedBatch(db,token,[db.prepare("SELECT f.id,COALESCE(m.username,'访客') AS username,f.category,f.content,f.contact,f.version,f.created_at AS createdAt FROM feedback f LEFT JOIN members m ON m.id=f.owner_id WHERE (? IS NULL OR f.created_at<?) ORDER BY f.created_at DESC LIMIT ?").bind(before===null?null:Number(before),before===null?null:Number(before),limit+1)],{admin:true});
     const items=result.results.slice(0,limit);return reply(200,{items,nextCursor:result.results.length>limit?String(items.at(-1).createdAt):null});
    }
    if(url.search)throw fail(400,'查询参数无效');
    const input=await body(request);
-   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['requestId','category','content','contact','version'].includes(k))||typeof input.requestId!=='string'||!uuid.test(input.requestId)||!['bug','suggestion','other'].includes(input.category)||typeof input.content!=='string'||typeof input.contact!=='string'||typeof input.version!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(input.version))throw fail(400,'反馈内容无效');
+   if(!input||typeof input!=='object'||Array.isArray(input))throw fail(400,'请求内容无效');
+   let visitor=readCookie(request.headers,visitorCookie);
+   if(challenge){
+    if(Object.keys(input).length)throw fail(400,'请求内容无效');
+    const fresh=!visitorPattern.test(visitor||'');
+    if(fresh)visitor=randomBytes(32).toString('base64url');
+    const issuedAt=Date.now(),payload={kind:'challenge',visitor:digest(visitor),nonce:randomBytes(32).toString('base64url'),issuedAt,expiresAt:issuedAt+lifetime};
+    const response=reply(200,{challenge:sign(payload,csrfSecret)});
+    if(fresh)response.headers.append('Set-Cookie',`${visitorCookie}=${visitor}; Path=/dtab/feedback; HttpOnly; SameSite=Strict${url.protocol==='https:'?'; Secure':''}`);
+    return response;
+   }
+   if(!visitorPattern.test(visitor||''))throw fail(403);
+   if(verify){
+    if(Object.keys(input).some(k=>!['challenge','value'].includes(k))||input.value!==100)throw fail(400,'验证内容无效');
+    const payload=verifyToken(input.challenge,'challenge',visitor,csrfSecret);
+    if(Date.now()-payload.issuedAt<400)throw fail(403);
+    return reply(200,{verification:sign({...payload,kind:'verification'},csrfSecret)});
+   }
+   if(Object.keys(input).some(k=>!['requestId','category','content','contact','version','verification'].includes(k))||typeof input.requestId!=='string'||!uuid.test(input.requestId)||!['bug','suggestion','other'].includes(input.category)||typeof input.content!=='string'||typeof input.contact!=='string'||typeof input.version!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(input.version))throw fail(400,'反馈内容无效');
    const content=input.content.trim(),contact=input.contact.trim(),requestId=input.requestId.toLowerCase();
-   if(!content||content.length>4000||contact.length>200)throw fail(400,'反馈内容长度超出限制');
-   const identity=db.prepare('INSERT INTO request_guards(valid) SELECT 0 WHERE NOT EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND member_id=?)').bind(actor.tokenHash,actor.id);
-   const insert=db.prepare('INSERT INTO feedback(id,owner_id,request_id,category,content,contact,version,created_at) VALUES(?,?,?,?,?,?,?,MAX(?,COALESCE((SELECT MAX(created_at)+1 FROM feedback),0))) ON CONFLICT(owner_id,request_id) DO NOTHING').bind(randomUUID(),actor.id,requestId,input.category,content,contact,input.version,Date.now());
-   const select=db.prepare('SELECT id,category,content,contact,version,created_at AS createdAt FROM feedback WHERE owner_id=? AND request_id=?').bind(actor.id,requestId);
-   const results=await guardedBatch(db,token,[identity,insert,select]);const row=results[2].results[0];
-   if(!row)throw fail(500,'反馈保存失败');
+   if(!content||content.length>4000||!contact||contact.length>200)throw fail(400,'反馈内容长度超出限制');
+   const proof=verifyToken(input.verification,'verification',visitor,csrfSecret,{allowExpired:true}),visitorKey=digest(visitor);
+   const select=db.prepare('SELECT id,verification_id,category,content,contact,version,created_at AS createdAt FROM feedback WHERE visitor_key=? AND request_id=?').bind(visitorKey,requestId);
+   const existing=await select.first();
+   if(existing){
+    if(existing.category!==input.category||existing.content!==content||existing.contact!==contact||existing.version!==input.version)throw fail(409,'该请求编号已用于其他反馈');
+    if(existing.verification_id!==proof.nonce)throw fail(403);
+    return reply(200,{id:existing.id,createdAt:existing.createdAt});
+   }
+   if(proof.expiresAt<=Date.now())throw fail(403);
+   const insert=db.prepare('INSERT INTO feedback(id,owner_id,visitor_key,request_id,verification_id,category,content,contact,version,created_at) VALUES(?,NULL,?,?,?,?,?,?,?,MAX(?,COALESCE((SELECT MAX(created_at)+1 FROM feedback),0))) ON CONFLICT DO NOTHING').bind(randomUUID(),visitorKey,requestId,proof.nonce,input.category,content,contact,input.version,Date.now());
+   const results=await db.batch([insert,select]);const row=results[1].results[0];
+   if(!row)throw fail(403);
    if(row.category!==input.category||row.content!==content||row.contact!==contact||row.version!==input.version)throw fail(409,'该请求编号已用于其他反馈');
+   if(row.verification_id!==proof.nonce)throw fail(403);
    return reply(200,{id:row.id,createdAt:row.createdAt});
   }catch(error){const status=[400,401,403,404,405,409,413,415].includes(error?.status)?error.status:500;return reply(status,status===500?'反馈服务暂时不可用，请稍后重试':error.message);}
  };

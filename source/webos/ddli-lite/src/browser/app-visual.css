@@ -188,14 +188,13 @@ body:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)),
 
 /* About: link rows with trailing external-link glyph */
 .setting-modal .setting-content .setting-panel.lh24:has(> a.link) { padding: 0; }
-.setting-modal .setting-content .setting-panel > a.link, .setting-modal .setting-content .ddli-about-links :is(a, .ddli-about-note) {
+.setting-modal .setting-content .setting-panel > a.link, .setting-modal .setting-content .ddli-about-links a {
  display: flex; align-items: center; gap: 8px; min-height: var(--s-row); box-sizing: border-box; padding: 6px 16px;
  border-bottom: 0; color: var(--s-label); font-size: 14px; font-weight: 400; text-decoration: none;
 }
 .setting-modal .setting-content .setting-panel > a.link { color: var(--s-accent); }
 .setting-modal .setting-content .setting-panel > a.link:hover { font-weight: 400; }
 .setting-modal .setting-content .ddli-about-links > * + * { background: linear-gradient(var(--s-sep), var(--s-sep)) 16px 0 / calc(100% - 16px) 1px no-repeat; }
-.setting-modal .setting-content .ddli-about-links .ddli-about-note { color: var(--s-label2); }
 .setting-modal .setting-content :is(.setting-panel > a.link, .ddli-about-links a)::before { order: 2; margin-left: auto; flex: none; opacity: .35; }
 .setting-modal .setting-content .ddli-about-links img { height: 18px !important; width: 18px; border-radius: 5px !important; vertical-align: middle; }
 
