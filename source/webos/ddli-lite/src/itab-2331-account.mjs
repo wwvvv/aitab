@@ -88,6 +88,9 @@ export default {
 export function adaptItabBackupModule(bytes){
  if(createHash('sha256').update(bytes).digest('hex')!=='7968a0424c70a87b81644f506e8895d53f222afd6b1750cb54e67ecb9592644d')throw Error('ITAB_BACKUP_MODULE_CHANGED');
  let source=bytes.toString();
+ // A manual point must exist even when ordinary sync has no changed modules.
+ source=replaceOnce(source,'const s=l.service({lock:!0,text:"数据同步中",background:"rgba(0, 0, 0, 0.7)"});setTimeout(()=>{s.close()},500),"backup"==a?_(null,100,"manua"):p(','if("backup"===a)return ddliCreateHistory().catch(ddliHistoryError);const s=l.service({lock:!0,text:"数据同步中",background:"rgba(0, 0, 0, 0.7)"});setTimeout(()=>{s.close()},500),p(');
+ source=replaceOnce(source,'import{SAVE_CONFIG as _}from"./save_config-C9LmUyD5.js";','');
  const begin=source.indexOf('function p(){v()'),end=source.indexOf('return p(),b(),(e,l)=>',begin);
  if(begin<0||end<begin)throw Error('ITAB_HISTORY_SEAM_CHANGED');
  source=source.slice(0,begin)+`async function ddliReadHistory(){const data=await ddliListHistory();i.value=data.snapshots.map(row=>({...row,_id:row.snapshotId,createTime:row.createdAt}));n.value=i.value[0]?.createTime??null;}
