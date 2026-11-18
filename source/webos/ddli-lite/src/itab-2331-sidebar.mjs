@@ -6,7 +6,8 @@ const theme='/chunks/staleAssetReload.lazy-DfOSkU9D.js';
 const settingsNavigation='/chunks/index-fgyT6577.js';
 const tools='/chunks/HomeModeSwitch-BDhB5xZq.js';
 const palette='/chunks/d-color-CRIRYW95.js';
-export const sidebarModulePaths=Object.freeze([settings,navigation,wallpaper,theme,settingsNavigation,tools,palette]);
+const main='/chunks/main-Cgoff0cd.js';
+export const sidebarModulePaths=Object.freeze([settings,navigation,wallpaper,theme,settingsNavigation,tools,palette,main]);
 function once(source,before,after){
  if(source.split(before).length!==2)throw Error('ITAB_SIDEBAR_SEAM_CHANGED');
  return source.replace(before,after);
@@ -20,6 +21,7 @@ export function adaptItabSidebarModule(path,bytes){
   source=once(source,'[{title:"左侧",value:"left"},{title:"右侧",value:"right"}]','[{title:"上侧",value:"top"},{title:"下侧",value:"bottom"}]');
   source=once(source,'title:"宽度"','title:"高度"');
  }else if(path===navigation){
+  source='import DDLI_ModeSwitch from "./HomeModeSwitch-BDhB5xZq.js";\n'+source;
   source=once(source,'Ke=r(()=>Ge.value.sidebar.placement||"left")','Ke=r(()=>["bottom","right"].includes(Ge.value.sidebar.placement)?"bottom":"top")');
   source=once(source,'Ve=["title","id"]','Ve=["title","id","aria-label","aria-current"]');
   source=once(source,'v("div",{class:M(["opacity-60",{isEdit:ea.value===e.id}]),title:e.name,id:e.id},','v("button",{type:"button",class:M(["ddli-group-button opacity-60",{isEdit:ea.value===e.id}]),title:e.name,id:e.id,"aria-label":e.name,"aria-current":e.id===p(H)?"page":null},');
@@ -28,7 +30,7 @@ export function adaptItabSidebarModule(path,bytes){
   source=once(source,'v("div",{onClick:aa,class:"app-sidebar-avatar"},','v("button",{type:"button","aria-label":"个人信息",onClick:aa,class:"app-sidebar-avatar"},');
   source=once(source,'"app-sidebar fixed top-0 bottom-0"','"app-sidebar fixed left-0 right-0"');
   source=once(source,'placement:"left"==Ke.value?"right":"left"','placement:"top"==Ke.value?"bottom":"top"');
-  source=once(source,',v("div",{class:"d-flex-center mb-1 d-pointer opacity-60 hover:opacity-90 transition-all",onClick:$e},[v("i",Be,[h(p(ee))])]),v("div",{id:"step2",class:"app-sidebar-setting d-flex-center opacity-60 hover:opacity-90 transition-all",onClick:ua},[v("p",null,[v("i",De,[h(p(ne))])])])','');
+  source=once(source,',v("div",{class:"d-flex-center mb-1 d-pointer opacity-60 hover:opacity-90 transition-all",onClick:$e},[v("i",Be,[h(p(ee))])]),v("div",{id:"step2",class:"app-sidebar-setting d-flex-center opacity-60 hover:opacity-90 transition-all",onClick:ua},[v("p",null,[v("i",De,[h(p(ne))])])])',',h(DDLI_ModeSwitch)');
   source=once(source,'function $e(){e(()=>import("./sponsorRender-CWxZY4Nl.js"),__vite__mapDeps([29,3,30,19,20,8,11,21,31,5,6,24,32,33])).then(e=>{e.default()})}','');
   source=once(source,'function ua(){F.visible=!0,F.active=2,F.source="1"}','');
   source=once(source,'Be={class:"f22 d-icon",title:"支持一下"},De={class:"f22 d-icon d-pointer icon-rotate"},','');
@@ -61,11 +63,10 @@ export function adaptItabSidebarModule(path,bytes){
   source=once(source,'import{v as c}from"./version-w2ilUSZD.js";','');
   source=once(source,'G={key:0,target:"_blank",href:"https://www.itab.link/",class:"py-x px-1 text-white cursor-pointer rounded bg-red-500 hover:bg-red-600"},','');
  }else if(path===tools){
-  // Vue 3.5 defers the toolbar until the sidebar's own body has mounted.
-  source='import{T as DDLI_Teleport,H as DDLI_createBlock}from "./vendor-vue-Nq1w0RH7.js";\nimport{E as DDLI_SupportIcon}from "./staleAssetReload.lazy-DfOSkU9D.js";\nimport{I as DDLI_SettingsIcon}from "./IconSettings2-DjkrRXTH.js";\n'+source;
+  source='import{E as DDLI_SupportIcon}from "./staleAssetReload.lazy-DfOSkU9D.js";\nimport{I as DDLI_SettingsIcon}from "./IconSettings2-DjkrRXTH.js";\n'+source;
   source=once(source,'import{O as f,P as y,a as g}','import{a as g,x as DDLI_Settings}');
   source=once(source,',S as m','');
-  source=once(source,',L as h,K as w',',K as w');
+  source=once(source,',L as h,K as w','');
   source=once(source,'import{d as x,i as k}','import{d as x}');
   source=once(source,'import{c as z,_ as b}','import{_ as b}');
   source=once(source,'import{I as C}from"./IconEye-Cx0wnzq5.js";','');
@@ -73,16 +74,21 @@ export function adaptItabSidebarModule(path,bytes){
   source=once(source,'var j=z("outline","eye-closed","EyeClosed",[["path",{d:"M21 9c-2.4 2.667 -5.4 4 -9 4c-3.6 0 -6.6 -1.333 -9 -4",key:"svg-0"}],["path",{d:"M3 15l2.5 -3.8",key:"svg-1"}],["path",{d:"M21 14.976l-2.492 -3.776",key:"svg-2"}],["path",{d:"M9 17l.5 -4",key:"svg-3"}],["path",{d:"M15 17l-.5 -4",key:"svg-4"}]]);','');
   source=once(source,'const _={class:"absolute right-8 top-4 mode-list group flex w-[112px] h-[32px] justify-end"},I={key:0,href:"https://www.itab.link/",target:"_blank",class:"d-icon f20 mr-2 opacity-0 group-hover:opacity-100 delay-1000"},E=','const E=');
   source=once(source,'F=f(()=>y("layout-mode-autoHidden",!1,{listenToStorageChanges:!1}))(),K=g()','K=g()');
+  source=once(source,',Q=e(()=>K.value.search.show||K.value.time.show?"margin-top:0vh":"margin-top:10vh")','');
+  source=once(source,',c as e,E as s',',E as s');
   source=once(source,'r(p(X),{effect:"dark",content:p(F)?"一直显示":"自动隐藏",placement:"bottom"},{default:i(()=>[n("i",{onClick:l[0]||(l[0]=a=>F.value=!p(F)),class:"d-icon f24 mr-2 opacity-0 group-hover:opacity-100 delay-1000"},[c(r(p(C),null,null,512),[[u,p(F)]]),c(r(p(j),null,null,512),[[u,!p(F)]])])]),_:1},8,["content"]),r(p(X),{effect:"dark",content:"推荐您下载浏览器扩展，享受更好的体验",placement:"bottom"},{default:i(()=>[p(k)()?(s(),o("a",I,[r(p(M))])):m("",!0)]),_:1}),','');
   source=once(source,'content:p(F)?"一直显示":"自动隐藏"','content:"快捷键说明"');
   source=once(source,'_:1},8,["content"]),n("div",{class:h','_:1}),n("div",{class:h');
   source=once(source,'return(a,l)=>{const e=t;','const DDLI_support=()=>a(()=>import("./sponsorRender-CWxZY4Nl.js"),["assets/d-button-CwmpYApa.css","assets/sponsor-WHMEGaqZ.css"]).then(e=>e.default()),DDLI_settings=event=>{window.__ddliSettingsTrigger=event.currentTarget,DDLI_Settings.active=2,DDLI_Settings.source="1",DDLI_Settings.visible=!0};return(a,l)=>{const e=t;');
-  source=once(source,'n("div",_,[','(s(),DDLI_createBlock(DDLI_Teleport,{to:"#app-sidebar .app-sidebar-body",defer:!0},[n("div",{class:"mode-list ddli-taskbar-tools",role:"toolbar","aria-label":"桌面快捷操作"},[');
+  source=once(source,'return s(),o("div",{class:"app-header relative select-none",style:w(`height:${"simple"==p(K).layout.view&&"18vh"};${Q.value}`)},[n("div",_,[','return s(),o("div",{class:"mode-list ddli-taskbar-tools",role:"toolbar","aria-label":"桌面快捷操作"},[');
   source=once(source,'E={class:"d-icon f24 mr-2 opacity-0 group-hover:opacity-100 delay-1000"}','E={type:"button",class:"d-icon f24","aria-label":"快捷键说明"}');
   source=once(source,'n("i",E,[','n("button",E,[');
   source=once(source,'class:h([{"auto-hidden":p(F)},"f22"])','class:"f22"');
   source=once(source,'n("i",{title:`切换到','n("button",{type:"button","aria-label":"切换桌面模式",title:`切换到');
-  source=once(source,'],8,O)],2)])],4)','],8,O)]),n("button",{type:"button",class:"d-icon","aria-label":"支持一下",onClick:DDLI_support},[r(DDLI_SupportIcon)]),n("button",{type:"button",id:"step2",class:"d-icon","aria-label":"设置",onClick:DDLI_settings},[r(DDLI_SettingsIcon)])],2)]))],4)');
+  source=once(source,'],8,O)],2)])],4)','],8,O)]),n("button",{type:"button",class:"d-icon","aria-label":"支持一下",onClick:DDLI_support},[r(DDLI_SupportIcon)]),n("button",{type:"button",id:"step2",class:"d-icon","aria-label":"设置",onClick:DDLI_settings},[r(DDLI_SettingsIcon)])],2)');
+ }else if(path===main){
+  source=once(source,'const t=S(()=>o(()=>import("./HomeModeSwitch-BDhB5xZq.js"),__vite__mapDeps([30,15,31,8,1,9,32,14,16,17,4,33,34,35]))),a=i()','const a=i()');
+  source=once(source,'[C(O(t))],4))}},[["__scopeId","data-v-13f94160"]])','null,4))}},[["__scopeId","data-v-13f94160"]])');
  }else throw Error('ITAB_SIDEBAR_PATH');
  return Buffer.from(source);
 }

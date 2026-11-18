@@ -1,4 +1,5 @@
 import {createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import captcha from 'trek-captcha';
 import {session,guardedBatch,fail} from './security.mjs';
 import {readCookie,validCSRF} from '../../webos/ddli-api/src/lib/contracts.mjs';
 
@@ -17,6 +18,7 @@ async function body(request){
 const visitorCookie='ddli_feedback_visitor',lifetime=5*60*1000;
 const visitorPattern=/^[A-Za-z0-9_-]{43}$/;
 const digest=value=>createHash('sha256').update(value).digest('hex');
+const answerHash=(secret,nonce,answer)=>createHmac('sha256',secret).update('feedback-image-answer:'+nonce+':'+answer).digest('hex');
 const sign=(payload,secret)=>{
  const encoded=Buffer.from(JSON.stringify(payload)).toString('base64url');
  return encoded+'.'+createHmac('sha256',secret).update('feedback:'+encoded).digest('base64url');
@@ -59,22 +61,27 @@ export function createFeedbackHandler({db,origin,csrfSecret,cookieName='ddli_web
     if(Object.keys(input).length)throw fail(400,'请求内容无效');
     const fresh=!visitorPattern.test(visitor||'');
     if(fresh)visitor=randomBytes(32).toString('base64url');
-    const issuedAt=Date.now(),payload={kind:'challenge',visitor:digest(visitor),nonce:randomBytes(32).toString('base64url'),issuedAt,expiresAt:issuedAt+lifetime};
-    const response=reply(200,{challenge:sign(payload,csrfSecret)});
+    const {token,buffer}=await captcha();
+    const issuedAt=Date.now(),nonce=randomBytes(32).toString('base64url'),payload={kind:'image-challenge',visitor:digest(visitor),nonce,issuedAt,expiresAt:issuedAt+lifetime,answerHash:answerHash(csrfSecret,nonce,token.toLowerCase())};
+    const response=reply(200,{challenge:sign(payload,csrfSecret),image:'data:image/gif;base64,'+buffer.toString('base64')});
     if(fresh)response.headers.append('Set-Cookie',`${visitorCookie}=${visitor}; Path=/dtab/feedback; HttpOnly; SameSite=Strict${url.protocol==='https:'?'; Secure':''}`);
     return response;
    }
    if(!visitorPattern.test(visitor||''))throw fail(403);
    if(verify){
-    if(Object.keys(input).some(k=>!['challenge','value'].includes(k))||input.value!==100)throw fail(400,'验证内容无效');
-    const payload=verifyToken(input.challenge,'challenge',visitor,csrfSecret);
-    if(Date.now()-payload.issuedAt<400)throw fail(403);
-    return reply(200,{verification:sign({...payload,kind:'verification'},csrfSecret)});
+    if(Object.keys(input).some(k=>!['challenge','answer'].includes(k)))throw fail(400,'验证内容无效');
+    if(typeof input.answer!=='string'||!/^[a-z]{5}$/i.test(input.answer.trim()))throw fail(400,'验证内容无效');
+    const payload=verifyToken(input.challenge,'image-challenge',visitor,csrfSecret);
+    if(typeof payload.answerHash!=='string'||!/^[0-9a-f]{64}$/.test(payload.answerHash))throw fail(403);
+    const actual=Buffer.from(answerHash(csrfSecret,payload.nonce,input.answer.trim().toLowerCase()),'hex'),expected=Buffer.from(payload.answerHash,'hex');
+    if(!timingSafeEqual(actual,expected))throw fail(403);
+    const {answerHash:_,...proof}=payload;
+    return reply(200,{verification:sign({...proof,kind:'image-verification'},csrfSecret)});
    }
    if(Object.keys(input).some(k=>!['requestId','category','content','contact','version','verification'].includes(k))||typeof input.requestId!=='string'||!uuid.test(input.requestId)||!['bug','suggestion','other'].includes(input.category)||typeof input.content!=='string'||typeof input.contact!=='string'||typeof input.version!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(input.version))throw fail(400,'反馈内容无效');
    const content=input.content.trim(),contact=input.contact.trim(),requestId=input.requestId.toLowerCase();
    if(!content||content.length>4000||!contact||contact.length>200)throw fail(400,'反馈内容长度超出限制');
-   const proof=verifyToken(input.verification,'verification',visitor,csrfSecret,{allowExpired:true}),visitorKey=digest(visitor);
+   const proof=verifyToken(input.verification,'image-verification',visitor,csrfSecret,{allowExpired:true}),visitorKey=digest(visitor);
    const select=db.prepare('SELECT id,verification_id,category,content,contact,version,created_at AS createdAt FROM feedback WHERE visitor_key=? AND request_id=?').bind(visitorKey,requestId);
    const existing=await select.first();
    if(existing){

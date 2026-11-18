@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {createHmac,randomUUID} from 'node:crypto';
+import omggif from 'omggif';
 import {createFeedbackHandler} from '../src/feedback.mjs';
 import {tokenHash} from '../src/security.mjs';
 import {csrfFor} from '../../webos/ddli-api/src/lib/contracts.mjs';
@@ -22,9 +23,10 @@ function fixture(t){
  const request=({path='/dtab/feedback',cookie='',data=payload,headers={},raw,method='POST'}={})=>handler(new Request(origin+path,{method,headers:{Cookie:cookie,Origin:origin,'X-Dtab-Client':'newtab-v1','Content-Type':'application/json',...headers},...(method==='GET'?{}:{body:raw??JSON.stringify(data)})}));
  const adminRequest=(token,headers={})=>request({path:'/dtab/admin/feedback',method:'GET',cookie:'ddli_web_token='+token,headers:{'X-Dtab-CSRF':csrfFor(token,csrfSecret),...headers}});
  const resign=(token,changes)=>{const payload={...JSON.parse(Buffer.from(token.split('.')[0],'base64url').toString()),...changes},encoded=Buffer.from(JSON.stringify(payload)).toString('base64url');return encoded+'.'+createHmac('sha256',csrfSecret).update('feedback:'+encoded).digest('base64url');};
- const issue=async()=>{const response=await request({path:'/dtab/feedback/challenge',data:{}});assert.equal(response.status,200);const header=response.headers.get('set-cookie');assert.match(header,/Path=\/dtab\/feedback/);assert.match(header,/HttpOnly/);assert.match(header,/SameSite=Strict/);return {cookie:header.split(';')[0],challenge:(await response.json()).data.challenge};};
- const verified=async()=>{const issued=await issue(),issuedAt=Date.now()-500,challenge=resign(issued.challenge,{issuedAt,expiresAt:issuedAt+300000});const response=await request({path:'/dtab/feedback/verify',cookie:issued.cookie,data:{challenge,value:100}});assert.equal(response.status,200);return {...issued,challenge,verification:(await response.json()).data.verification};};
- return {sql,admin,user,payload,request,adminRequest,issue,verified,resign};
+ const knownAnswer=token=>{const nonce=JSON.parse(Buffer.from(token.split('.')[0],'base64url').toString()).nonce;return resign(token,{answerHash:createHmac('sha256',csrfSecret).update('feedback-image-answer:'+nonce+':abcde').digest('hex')});};
+ const issue=async()=>{const response=await request({path:'/dtab/feedback/challenge',data:{}});assert.equal(response.status,200);const header=response.headers.get('set-cookie');assert.match(header,/Path=\/dtab\/feedback/);assert.match(header,/HttpOnly/);assert.match(header,/SameSite=Strict/);const data=(await response.json()).data;assert.deepEqual(Object.keys(data).sort(),['challenge','image']);assert.match(data.image,/^data:image\/gif;base64,/);const gif=new omggif.GifReader(Buffer.from(data.image.slice('data:image/gif;base64,'.length),'base64'));assert.equal(gif.width,200);assert.equal(gif.height,70);assert.ok(gif.numFrames()>0);const pixels=new Uint8Array(gif.width*gif.height*4);gif.decodeAndBlitFrameRGBA(0,pixels);assert.ok(pixels.some(value=>value!==0));return {cookie:header.split(';')[0],challenge:data.challenge};};
+ const verified=async()=>{const issued=await issue(),challenge=knownAnswer(issued.challenge);const response=await request({path:'/dtab/feedback/verify',cookie:issued.cookie,data:{challenge,answer:' AbCdE '}});assert.equal(response.status,200);return {...issued,challenge,verification:(await response.json()).data.verification};};
+ return {sql,admin,user,payload,request,adminRequest,issue,verified,resign,knownAnswer};
 }
 test('migration retains old feedback and admin authorization',async t=>{
  const f=fixture(t),old=f.sql.prepare('SELECT * FROM feedback WHERE id=?').get('old');
@@ -62,9 +64,16 @@ test('challenge, proof, cookie and write boundaries are enforced',async t=>{
  assert.equal((await f.request({data})).status,403);
  const issuedAt=Date.now()-301000,expired=f.resign(v.verification,{issuedAt,expiresAt:issuedAt+300000});
  assert.equal((await f.request({cookie:v.cookie,data:{...data,verification:expired}})).status,403);
- const now=Date.now(),fresh=f.resign(other.challenge,{issuedAt:now,expiresAt:now+300000});
- assert.equal((await f.request({path:'/dtab/feedback/verify',cookie:other.cookie,data:{challenge:fresh,value:100}})).status,403);
- assert.equal((await f.request({path:'/dtab/feedback/verify',cookie:other.cookie,data:{challenge:v.challenge,value:100}})).status,403);
- assert.equal((await f.request({path:'/dtab/feedback/verify',cookie:v.cookie,data:{challenge:v.challenge,value:99}})).status,400);
- assert.equal((await f.request({path:'/dtab/feedback/verify',cookie:v.cookie,data:{challenge:f.resign(v.challenge,{issuedAt,expiresAt:issuedAt+300000}),value:100}})).status,403);
+ const challenge=f.knownAnswer(other.challenge),verify=(cookie,data)=>f.request({path:'/dtab/feedback/verify',cookie,data});
+ assert.equal((await verify(other.cookie,{challenge,answer:'wrong'})).status,403);
+ assert.equal((await verify(other.cookie,{challenge})).status,400);
+ assert.equal((await verify(other.cookie,{challenge,answer:''})).status,400);
+ assert.equal((await verify(other.cookie,{challenge,answer:'abcd1'})).status,400);
+ assert.equal((await verify(other.cookie,{challenge,value:100})).status,400);
+ assert.equal((await verify(other.cookie,{challenge:f.resign(challenge,{kind:'challenge'}),answer:'abcde'})).status,403);
+ assert.equal((await verify(other.cookie,{challenge:v.challenge,answer:'abcde'})).status,403);
+ assert.equal((await verify('',{challenge,answer:'abcde'})).status,403);
+ assert.equal((await verify(other.cookie,{challenge:f.resign(challenge,{issuedAt,expiresAt:issuedAt+300000}),answer:'abcde'})).status,403);
+ assert.equal((await f.request({cookie:v.cookie,data:{...data,verification:f.resign(v.verification,{kind:'verification'})}})).status,403);
+ assert.equal((await verify(other.cookie,{challenge,answer:'aBcDe'})).status,200);
 });

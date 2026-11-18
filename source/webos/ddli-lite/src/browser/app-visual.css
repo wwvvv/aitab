@@ -170,13 +170,14 @@ body:has(.app-fullscreen-page:is(.ddli-album-frame, .ddli-app-center)),
 
 /* Cards that carry their own copy (account, reset, backup) */
 .setting-modal .setting-content .ddli-settings-card, .setting-modal .setting-content .ddli-settings-row-card { padding: 14px 16px; }
+.setting-modal .setting-content .ddli-settings-card + .ddli-settings-card { margin-block-start: 12px; }
 .setting-modal .setting-content .ddli-settings-row-card {
  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
 }
 .setting-modal .setting-content .ddli-settings-row-copy { flex: 1; min-width: 180px; }
 .setting-modal .setting-content .ddli-settings-card-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--s-label); }
 .setting-modal .setting-content .ddli-settings-card-desc { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--s-label2); }
-.setting-modal .setting-content .ddli-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.setting-modal .setting-content .ddli-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
 .setting-modal .setting-content .ddli-settings-actions .backup-import,
 .setting-modal .setting-content .ddli-settings-actions .backup-import .el-upload { width: auto; display: inline-flex; line-height: normal; }
 .setting-modal .setting-content .d-button { border-radius: var(--ddli-app-radius-control); }
