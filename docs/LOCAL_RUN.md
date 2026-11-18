@@ -35,7 +35,7 @@ docker compose -f source/container/compose.workers.yaml -f runtime/m5-acceptance
 - 初始化保留已有配置、密钥、账号初始化文件及端口覆盖文件；已有目录指定不同来源时拒绝覆写，应改用新目录。默认不带远程 AI，独立覆盖配置不传入云端 Token；不读取默认环境的图床凭据。
 - Workers 镜像默认采用 `node:24-bookworm-slim`，不再要求预先存在旧的 `ddlitab-reader-base:local`。本批实际无缓存构建镜像并在全新数据目录完成启动，所有挂载均来自当前目录，默认数据目录未挂载。
 - 实测登录、分组/待办/便签保存、TXT 导入与阅读、手动恢复点、仅恢复便签和后台用户列表。强制重建后账号与上述业务数据保留，书籍原文件内容一致，未登录读取被拒绝。
-- 本次验证当前目录的运行交付，复用已归档公共输入和既有前端产物；不代表完全移除 `artifacts/` 后的前端全量冷构建、图床或真实 AI 已通过。默认 18187 已更新并健康启动，旧目录继续保留；未部署云端。
+- 第二十一批复用既有前端产物验证独立运行；三端冷构建已在下一节补验，图床及真实 AI 不在本批范围。默认 18187 保持此前资源，未切换本批冷产物；旧目录继续保留，未部署云端。
 
 只停止独立环境，保留账号、数据库、文件与配置：
 
@@ -44,6 +44,35 @@ docker compose -f source/container/compose.workers.yaml -f runtime/m5-acceptance
 ```
 
 本批结束时独立环境已停止；默认环境仍运行。详细证据见 UX_AUDIT.md 第二十一批。
+
+## 三端冷构建（2026-11-18）
+
+范围为后台、阅读器、相册及 Workers 装配；固定 iTab 2.3.31 发行包、`artifacts/itab-2.3.31` 中的清单/当前公开快照，以及已批准的 `native-icons`、`native-covers` 仍是输入，不代表清空全部素材后也能构建。
+
+在 `ovnfs new` 创建的隔离副本执行，不在默认目录搬动产物或依赖。先移出该副本已有前端产物及阅读器 TypeScript 增量缓存；以下输出目录须为新目录：
+
+```powershell
+docker build --no-cache --file source/container/Dockerfile.admin --target assets --output type=local,dest=artifacts/admin-workers source/admin
+npm ci --prefix source/apps/lightread --no-audit --no-fund
+node tools/build-lightread.mjs
+docker build --no-cache --file source/container/Dockerfile.assets --target assets --output type=local,dest=artifacts/cold-workers .
+```
+
+- 后台使用标准 Node 24、固定 pnpm 11.16.0；相册使用固定 pnpm 10.34.1。锁文件不变。`Dockerfile.assets` 复用现有相册/装配脚本，使用新后台和阅读器产物，不启动 Go 服务。
+- Docker 输入排除旧依赖、构建目录、私密配置及运行数据，只放行所需公开输入。本次宿主机隔离目录出现写入/链接失败及依赖下载超时，停止该路径后经用户确认改用 Linux Docker 完成相册与装配；没有修改镜像源、锁文件或放宽检查。
+- 本次保留最终产物为 `artifacts/m5-cold-workers-final`，证据为 `artifacts/m5-cold-proof`。仅在 `runtime/m5-acceptance/compose.cold.yaml` 将它只读挂载到 `/work/artifacts/workers`，继续使用原隔离测试数据，不挂载默认数据库。
+- 资源核对发现阅读器旧 SVG 图标引用，已修正 favicon 和 PWA 清单为实际发布的 WebP；66 个入口本地引用存在，图标在浏览器实际解码为 512×512。阅读器许可与相册构建来源记录保留。
+- ego 实测后台登录及唯一管理员、原测试书正文、相册零张图库；相册配置/相簿/照片接口均成功，未连接存储服务或上传。仅对验收页面临时绕过浏览器资源缓存与 Service Worker，不清除原有数据，不作为离线验收。
+- 构建仍提示后台 BigInt 目标兼容、阅读器 Node 模块浏览器外部化及相册大包；本批只验证当前 ego 和 TXT 路径，不宣称 PDF/压缩格式、旧浏览器或真实设备全部通过。
+
+本机重开这批独立产物：
+
+```powershell
+docker compose -f source/container/compose.workers.yaml -f runtime/m5-acceptance/compose.port.yaml -f runtime/m5-acceptance/compose.cold.yaml up -d --force-recreate --wait --wait-timeout 180 web
+```
+
+停止时使用相同配置追加 `stop web`，不删除卷或重置数据。详细实测见 UX_AUDIT.md 第二十二批。
+
 
 ## 用户设置
 
@@ -59,7 +88,7 @@ docker compose -f source/container/compose.workers.yaml -f runtime/m5-acceptance
 - 应用中心新增下班倒计时会先调用原版配置标准化函数，再复制到桌面，补齐白底、文字颜色及工作时间等默认配置；已有桌面配置不重写。`node tools/verify-countdown-default.mjs` 使用独立访客浏览器实际新增，断言保存配置与渲染白底（无背景图片）；截图为 `artifacts/account-sync-proof/countdown-default.png`。
 - 完整同步迁移验收：51项定向回归通过；本地真实 Workers/D1 验证条件拉取、过期版本409、浏览器登录自动采用较新云端、保存到云端、焦点触发自动拉取、本机历史恢复后同步至云端、两步合并优先版本选择。浏览器未捕获脚本错误，临时账号已删除。截图位于 `artifacts/sync-proof/`。PG 本轮为协议/事务单元验证，未操作旧 PG 数据库；未部署云端。
 - 钱包验证：D1/AI/HTTP/前端定向回归首次46/48通过；修复PG金额常量拼写、移除文案绑定断言后，相关两文件7项复验全通过。独立PG18账本、历史补偿及会话/CAS组合11项通过。通用PG运行器另暴露旧认证契约4个叶子用例失败（cookie路径、随后会话/退出、注册响应约定），不计为本次账本通过；新计费测试的固定token冲突已改为独立随机token并复验。阅读器类型检查与构建、管理端构建和目录检查通过。
-- 本轮后台最新产物需明确传入：`AITAB_ADMIN_ASSETS=artifacts/admin-m4-final node tools/build-workers.mjs`；未重新构建的其他 staging 不代表当前界面。默认桌面支持未保存 JSON 的只读布局预览、分组/文件夹查看和语法/字段错误定位；null 草稿预览固定原包内置桌面。预览不运行动态应用、不保存配置。
+- M4 验收使用 `AITAB_ADMIN_ASSETS=artifacts/admin-m4-final node tools/build-workers.mjs`；这是历史 staging，不自动作为本批冷构建输入。默认桌面支持未保存 JSON 的只读布局预览、分组/文件夹查看和语法/字段错误定位；null 草稿预览固定原包内置桌面。预览不运行动态应用、不保存配置。
 - 本地真实页面/API验收：手机与桌面钱包、应用中心确认兑换、扣除积分、未使用次数退款及幂等重放、订阅续期增加30天、未生效续订退款、已生效订阅自动退款返回409、后台按积分编辑商品并保存新版本均通过。修复后台查询期间切换分类导致错配行数据的问题；文案精简为必要价格、状态与确认。证据位于 `artifacts/billing-proof/`。两个验收商品已下架，测试余额已冲回零，测试账号已禁用；账本审计不删除。
 
 ## 应用图标与封面
