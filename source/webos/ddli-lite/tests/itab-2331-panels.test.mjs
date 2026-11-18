@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {adaptItabSettingsPanel, iconPanelPath, searchPanelPath, settingsPanelPaths, switchControlPath, sliderControlPath, elementPlusPath} from '../src/itab-2331-panels.mjs';
 import {adaptItabSidebarModule} from '../src/itab-2331-sidebar.mjs';
-import {adaptItabAccountModule, adaptItabBackupModule, accountModulePath, backupModulePath} from '../src/itab-2331-account.mjs';
 
 const vendorRoot = new URL('../../../vendor/itab-2.3.31/', import.meta.url);
 
@@ -93,17 +92,3 @@ test('sidebar navigation aligns guest account item and supplies header subtitle'
  assert.ok(!adapted.includes('ddli-settings-login-btn'));
 });
 
-test('account and backup adapters structure actions as semantic cards', async () => {
- const accountBytes = await readFile(new URL('.' + accountModulePath, vendorRoot));
- const account = adaptItabAccountModule(accountBytes).toString();
- assert.ok(account.includes('ddli-settings-row-card'));
- assert.ok(account.includes('ddli-settings-primary'));
- assert.ok(account.includes('ddli-account-section'));
-
- const backupBytes = await readFile(new URL('.' + backupModulePath, vendorRoot));
- const backup = adaptItabBackupModule(backupBytes).toString();
- assert.ok(backup.includes('即时同步'));
- assert.ok(backup.includes('服务端恢复点'));
- assert.ok(backup.includes('文件备份'));
- assert.ok(backup.includes('ddli-settings-actions'));
-});

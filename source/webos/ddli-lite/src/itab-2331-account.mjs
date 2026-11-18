@@ -4,17 +4,15 @@ export const backupModulePath='/chunks/backup-BCGNMKgB.js';
 function replaceOnce(source,before,after){if(source.split(before).length!==2)throw Error('ITAB_ACCOUNT_SEAM_CHANGED');return source.replace(before,after);}
 export function adaptItabAccountModule(bytes){
  if(createHash('sha256').update(bytes).digest('hex')!=='c787881ea40e1c5256b9fbca1386a7bf95485823c11c080fd5c809886728ce57')throw Error('ITAB_ACCOUNT_MODULE_CHANGED');
- return Buffer.from(`import {y as M,az as defineAsyncComponent} from '/chunks/vendor-vue-Nq1w0RH7.js';
+ return Buffer.from(`import {y as M} from '/chunks/vendor-vue-Nq1w0RH7.js';
 import {u as useUser} from '/chunks/stocksCache-Bg9B71aN.js';
-import {L as messageBox,e as ElButton} from '/chunks/vendor-element-plus-n6HoeMX0.js';
+import {L as messageBox,e as ElButton,a as ElInput} from '/chunks/vendor-element-plus-n6HoeMX0.js';
 import {D as AccountTabs} from '/chunks/d-tabs-x-CSsMOzdF.js';
 import {createWalletComponent as ddliCreateWallet} from '/__ddli/account-wallet.mjs';
 import {createProfileComponent} from '/__ddli/account-profile.mjs';
-import {createLoginRecoveryComponent} from '/__ddli/login-selection.mjs';
 import {nativeBridge as ddliBridge} from '/__ddli/native-bridge.mjs';
-const Profile=createProfileComponent(M),Wallet=ddliCreateWallet(M),Recovery=createLoginRecoveryComponent(M);
-const Backup=defineAsyncComponent(()=>import('${backupModulePath}'));
-const accountSections=[{id:'account',name:'账户与安全'},{id:'sync',name:'同步与备份'},{id:'wallet',name:'钱包与权益'}];
+const Profile=createProfileComponent(M,ElButton,ElInput),Wallet=ddliCreateWallet(M);
+const accountSections=[{id:'account',name:'账号资料'},{id:'wallet',name:'钱包与权益'}];
 const ddliTools={
  props:{identity:String},
  data(){return {state:'loading',operations:[],retentionSeconds:0,generation:0}},
@@ -66,18 +64,14 @@ export default {
   return M('div',{class:'account-card'},[
    this.error?M('p',{role:'alert',class:'ddli-settings-card-desc'},this.error):null,
    signed?M('div',null,[
-    M(AccountTabs,{modelValue:this.section,data:accountSections,'onUpdate:modelValue':value=>{this.section=value},'aria-label':'账户分区',style:{marginBottom:'16px'}},{row:({row})=>M(ElButton,{link:true,type:this.section===row.id?'primary':'default','aria-pressed':this.section===row.id,style:{minHeight:'44px',whiteSpace:'normal',maxWidth:'100%'}},()=>row.name)}),
-    M('section',{'aria-label':'账户与安全',style:{display:this.section==='account'?'':'none'}},[
-    M(Profile,{identity:this.user._id,onUpdated:user=>{Object.assign(this.user,user,{_id:user.userId})}}),
-    M('section',{class:'setting-panel ddli-settings-row-card'},[
-     M('div',{class:'ddli-settings-row-copy'},[M('h3',{class:'ddli-settings-card-title'},'退出当前账号')]),
-     M('button',{type:'button',class:'ddli-settings-action ddli-settings-danger',disabled:this.loggingOut,onClick:this.logout},this.loggingOut?'正在保存…':'退出登录')
-    ])]),
-    M('section',{'aria-label':'同步与备份',style:{display:this.section==='sync'?'':'none'}},[M(Backup),M(Recovery,{identity:this.user._id})]),
+    M(AccountTabs,{class:'ddli-account-tabs',modelValue:this.section,data:accountSections,'onUpdate:modelValue':value=>{this.section=value},'aria-label':'个人信息分区'},{row:({row})=>M(ElButton,{text:true,'aria-pressed':this.section===row.id,class:'ddli-account-tab'},()=>row.name)}),
+    M('section',{'aria-label':'账号资料',style:{display:this.section==='account'?'':'none'}},[
+     M(Profile,{identity:this.user._id,onUpdated:user=>{Object.assign(this.user,user,{_id:user.userId})}}),
+     M('div',{class:'ddli-account-logout'},[M(ElButton,{text:true,type:'danger',disabled:this.loggingOut,onClick:this.logout},()=>this.loggingOut?'正在保存…':'退出登录')])
+    ]),
     M('section',{'aria-label':'钱包与权益',style:{display:this.section==='wallet'?'':'none'}},[M(Wallet,{identity:this.user._id}),M(ddliTools,{identity:this.user._id})])
    ]):M('section',{class:'setting-panel ddli-settings-card'},[
     M('h3',{class:'ddli-settings-card-title'},'未登录'),
-    M('p',{class:'ddli-settings-card-desc'},'登录后同步桌面、管理个人资料与恢复点。'),
     M('button',{type:'button',class:'ddli-settings-action ddli-settings-primary',onClick:this.login},'登录 / 注册')
    ])
   ]);
@@ -97,7 +91,6 @@ export function adaptItabBackupModule(bytes){
  async function p(){if(!v()||u.value)return;u.value=true;try{await ddliReadHistory()}catch(error){await ddliHistoryError(error)}finally{u.value=false}}
  async function b(){try{r.value=(await ddliListLocalHistory()).map(row=>({...row,ct:row.timestamp}))}catch(error){await ddliHistoryError(error)}}
  function v(){return!!U.get("token")}
- function P(){return t.alert("本站自动保留最近10个云端恢复点。","历史保留规则")}
  async function L(id){if(u.value)return;u.value=true;try{await ddliRestoreHistory(id)}catch(error){await ddliHistoryError(error)}finally{u.value=false}}
  async function ddliCreate(){if(u.value)return;u.value=true;try{await ddliCreateHistory();await ddliReadHistory()}catch(error){await ddliHistoryError(error)}finally{u.value=false}}
  `+source.slice(end);
@@ -110,8 +103,22 @@ export function adaptItabBackupModule(bytes){
  source=replaceOnce(source,'x("i",{onClick:a=>P(e._id),title:"删除当前备份",class:"ml5 d-icon f16 d-pointer d-hover",style:{"vertical-align":"-3px"}},[T(w($))],8,oe)','D("",!0)');
  source=source.replace('我们为您保留云端和本机各5个备份节点，云端历史备份需要登录后手动备份','自动保留10个云端恢复点，本机保留当前及最近20个历史节点').replace('数据修复请联系开发者微信：xdlumia','恢复后会同步至云端，恢复前会保存当前内容').replace('云端历史备份节点','云端恢复点');
  source=source.replaceAll('立即备份','保存恢复点');
- source=replaceOnce(source,'x("p",{class:"setting-panel lh24 my-5",onClick:a[0]||(a[0]=e=>E("async"))},a[7]||(a[7]=[x("a",{class:"link"},"同步到本地",-1)])),w(t).itabAsyncTime?(g(),M("h2",fe," 上次备份: "+V(w(m)(w(t).itabAsyncTime.baseConfig,"YYYY-MM-DD HH:mm:ss")),1)):D("",!0),x("div",be,[x("p",{onClick:a[1]||(a[1]=e=>E("backup"))},a[8]||(a[8]=[x("a",{class:"link"},"保存恢复点",-1)])),x("p",{onClick:Y},a[9]||(a[9]=[x("a",{class:"link"},"恢复历史数据",-1)]))]),a[14]||(a[14]=x("br",null,null,-1)),x("div",ve,[x("p",{onClick:a[2]||(a[2]=e=>w(A).exportVisible=!0)},a[10]||(a[10]=[x("a",{class:"link"},"导出本地数据",-1)])),T(w(i),{action:"/","show-file-list":!1,multiple:!1,"auto-upload":!1,"on-change":R,class:"backup-import"},{default:h(()=>a[11]||(a[11]=[x("a",{class:"link"},"导入备份数据",-1)])),_:1,__:[11]})])','x("div",{class:"setting-panel ddli-settings-card"},[x("h3",{class:"ddli-settings-card-title"},"即时同步"),x("p",{class:"ddli-settings-card-desc"},w(t).itabAsyncTime?"服务端桌面版本："+V(w(t).ddliDesktopRevision??"未读取"):"登录后可将服务端桌面状态同步到本机。"),x("div",{class:"ddli-settings-actions"},[x("button",{type:"button",class:"ddli-settings-action",onClick:a[0]||(a[0]=e=>E("async"))},"同步到本地")])]),x("div",{class:"setting-panel ddli-settings-card"},[x("h3",{class:"ddli-settings-card-title"},"服务端恢复点"),x("p",{class:"ddli-settings-card-desc"},"手工保存桌面、便签和待办恢复点，每账号保留最近 5 个。"),x("div",{class:"ddli-settings-actions"},[x("button",{type:"button",class:"ddli-settings-action ddli-settings-primary",onClick:a[1]||(a[1]=e=>E("backup"))},"保存恢复点"),x("button",{type:"button",class:"ddli-settings-action",onClick:Y},"查看恢复点")])]),x("div",{class:"setting-panel ddli-settings-card"},[x("h3",{class:"ddli-settings-card-title"},"文件备份"),x("p",{class:"ddli-settings-card-desc"},"导出本地 .itabdata 备份文件，或从备份文件导入恢复。"),x("div",{class:"ddli-settings-actions"},[x("button",{type:"button",class:"ddli-settings-action",onClick:a[2]||(a[2]=e=>w(A).exportVisible=!0)},"导出文件"),T(w(i),{action:"/","show-file-list":!1,multiple:!1,"auto-upload":!1,"on-change":R,class:"backup-import"},{default:h(()=>[x("span",{class:"ddli-settings-action"},"导入文件")]),_:1})])])');
  source=replaceOnce(source,'"上次备份时间："+V(w(m)(n.value,"YYYY年MM月DD日 HH:mm:ss"))','"上次备份时间："+(n.value?V(w(m)(n.value,"YYYY年MM月DD日 HH:mm:ss")):"暂无")');
- source=source.replace('手工保存桌面、便签和待办恢复点，每账号保留最近 5 个。','修改后自动同步，云端保留10个恢复点，本机保留当前及20个历史节点。');
- return Buffer.from(`import {listHistory as ddliListHistory,createHistoryPoint as ddliCreateHistory,restoreHistoryPoint as ddliRestoreHistory,historyError as ddliHistoryError,listLocalHistory as ddliListLocalHistory,restoreLocalHistory as ddliRestoreLocalHistory,deleteLocalHistory as ddliDeleteLocalHistory} from '/__ddli/history-ui.mjs';\n`+source);
+ source=replaceOnce(source,'__name:"backup",setup(a){const t=O()','__name:"backup",setup(a){const ddliUser=ddliUseUser(),t=O()');
+ source=replaceOnce(source,'backupVisible:!1,exportVisible:!1,exportCheck:','backupVisible:!1,exportVisible:!1,recoveryVisible:!1,exportCheck:');
+ const panelBegin=source.indexOf('x("p",{class:"setting-panel lh24 my-5",onClick:a[0]||(a[0]=e=>E("async"))}');
+ const panelEnd=source.indexOf('w(A).backupVisible?',panelBegin);
+ if(panelBegin<0||panelEnd<panelBegin)throw Error('ITAB_BACKUP_PANEL_SEAM_CHANGED');
+ source=source.slice(0,panelBegin)+`
+ x("div",{class:"setting-panel ddli-settings-card ddli-settings-row-card"},[x("h3",{class:"ddli-settings-card-title"},"桌面同步"),
+  x("button",{type:"button",class:"ddli-settings-action ddli-settings-primary",onClick:a[0]||(a[0]=()=>{if(!U.get("token"))return E("async");ddliConfirm.confirm("云端数据将覆盖本机对应内容。","从云端同步",{type:"warning",confirmButtonText:"同步",cancelButtonText:"取消"}).then(()=>E("async"),()=>{})})},"从云端同步")]),
+ x("div",{class:"setting-panel ddli-settings-card"},[x("h3",{class:"ddli-settings-card-title"},"恢复点"),x("div",{class:"ddli-settings-actions"},[
+  x("button",{type:"button",class:"ddli-settings-action",onClick:a[1]||(a[1]=()=>E("backup"))},"保存恢复点"),
+  x("button",{type:"button",class:"ddli-settings-action",onClick:Y},"查看恢复点"),
+  w(ddliUser)._id?(g(),M("button",{key:0,type:"button",class:"ddli-settings-action","aria-expanded":w(A).recoveryVisible,onClick:()=>w(A).recoveryVisible=!w(A).recoveryVisible},"登录前本机副本",8,["aria-expanded"])):D("",!0)])]),
+ w(ddliUser)._id&&w(A).recoveryVisible?(g(),y(ddliRecovery,{key:"login-recovery",identity:w(ddliUser)._id},null,8,["identity"])):D("",!0),
+ x("div",{class:"setting-panel ddli-settings-card"},[x("h3",{class:"ddli-settings-card-title"},"备份文件"),x("div",{class:"ddli-settings-actions"},[
+  x("button",{type:"button",class:"ddli-settings-action",onClick:a[2]||(a[2]=()=>w(A).exportVisible=!0)},"导出文件"),
+  T(w(i),{action:"/","show-file-list":!1,multiple:!1,"auto-upload":!1,"on-change":R,class:"backup-import"},{default:h(()=>[x("span",{class:"ddli-settings-action"},"导入文件")]),_:1})])]),`+source.slice(panelEnd);
+ return Buffer.from(`import {y as ddliH} from '/chunks/vendor-vue-Nq1w0RH7.js';\nimport {u as ddliUseUser} from '/chunks/stocksCache-Bg9B71aN.js';\nimport {L as ddliConfirm} from '/chunks/vendor-element-plus-n6HoeMX0.js';\nimport {createLoginRecoveryComponent} from '/__ddli/login-selection.mjs';\nimport {listHistory as ddliListHistory,createHistoryPoint as ddliCreateHistory,restoreHistoryPoint as ddliRestoreHistory,historyError as ddliHistoryError,listLocalHistory as ddliListLocalHistory,restoreLocalHistory as ddliRestoreLocalHistory,deleteLocalHistory as ddliDeleteLocalHistory} from '/__ddli/history-ui.mjs';\nconst ddliRecovery=createLoginRecoveryComponent(ddliH);\n`+source);
 }

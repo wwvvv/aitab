@@ -39,3 +39,4 @@ test('old account tool status cannot replace the new account result',async()=>{
 test('account and backup adapters reject unrecognized vendor modules',()=>{
  for(const adapt of [adaptItabAccountModule,adaptItabBackupModule])assert.throws(()=>adapt(Buffer.from('modified')),/MODULE_CHANGED/);
 });
+

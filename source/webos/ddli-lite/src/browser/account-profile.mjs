@@ -21,7 +21,7 @@ export async function profileRequest(identity,action,body,{fetchImpl=fetch,guard
  return current.user;
 }
 
-export function createProfileComponent(h){
+export function createProfileComponent(h,Button,Input){
  return {
   props:{identity:String},emits:['updated'],
   data(){return {user:null,nickname:'',editing:false,passwordOpen:false,currentPassword:'',newPassword:'',confirmPassword:'',busy:false,message:'',error:'',generation:0}},
@@ -60,26 +60,26 @@ export function createProfileComponent(h){
    },
   },
   render(){
-  const button=(text,action,primary=false,extra={})=>h('button',{type:'button',class:'ddli-settings-action'+(primary?' ddli-settings-primary':''),disabled:this.busy,onClick:action,...extra},text);
+  const button=(text,action,extra={})=>h(Button,{text:true,type:'primary',disabled:this.busy,onClick:action,...extra},()=>text);
+  const submit=text=>h(Button,{nativeType:'submit',type:'primary',loading:this.busy},()=>text);
   const row=(label,value,action)=>h('div',{class:'ddli-profile-row'},[h('span',{class:'ddli-settings-card-desc'},label),h('span',{class:'ddli-profile-value'},value),action]);
-  const input=(label,key,autocomplete,extra={})=>h('label',{class:'ddli-profile-field'},[h('span',null,label),h('input',{type:'password',required:true,autocomplete,value:this[key],disabled:this.busy,onInput:event=>{this[key]=event.target.value},...extra})]);
+  const field=(label,key,props={})=>h('label',{class:'ddli-profile-field'},[h('span',null,label),h(Input,{modelValue:this[key],'onUpdate:modelValue':value=>{this[key]=value;},required:true,disabled:this.busy,'aria-label':label,...props})]);
+  const focusButton=ref=>this.$nextTick(()=>this.$refs[ref]?.$el?.focus());
   return h('section',{class:'setting-panel ddli-settings-card ddli-profile','aria-busy':this.busy},[
-   h('div',{class:'ddli-profile-heading'},[h('img',{src:'/__ddli/brand/aitab-64.png',width:44,height:44,alt:''}),h('div',{class:'ddli-profile-heading-copy'},[h('h3',{class:'ddli-settings-card-title'},this.user?.nickname||this.user?.username||'个人信息'),this.user?.username?h('p',{class:'ddli-settings-card-desc'},'账号 '+this.user.username):null])]),
    this.user?h('div',null,[
-    row('账号',this.user.username),
+    h('header',{class:'ddli-profile-heading'},[h('span',{class:'ddli-settings-card-desc'},'账号'),h('h3',{class:'ddli-settings-card-title'},this.user.username)]),
     this.editing?h('form',{class:'ddli-profile-form',onSubmit:this.saveNickname},[
-     h('label',{class:'ddli-profile-field'},[h('span',null,'昵称'),h('input',{ref:'nicknameInput',name:'nickname',required:true,maxlength:40,'aria-describedby':'ddli-nickname-hint',value:this.nickname,disabled:this.busy,onInput:event=>{this.nickname=event.target.value}})]),
-     h('p',{id:'ddli-nickname-hint',class:'ddli-settings-card-desc ddli-profile-hint'},'1-40 个字符，不能包含控制字符。'),
-     h('div',{class:'ddli-settings-actions'},[h('button',{type:'submit',class:'ddli-settings-action ddli-settings-primary',disabled:this.busy},this.busy?'保存中…':'保存昵称'),button('取消',()=>{this.editing=false;this.nickname=this.user.nickname;this.error='';this.$nextTick(()=>this.$refs.editNicknameBtn?.focus())})])
-    ]):row('昵称',this.user.nickname||this.user.username,button('编辑昵称',()=>{this.editing=true;this.message='';this.$nextTick(()=>this.$refs.nicknameInput?.focus())},false,{ref:'editNicknameBtn'})),
+     field('昵称','nickname',{ref:'nicknameInput',name:'nickname',maxlength:40,autocomplete:'nickname'}),
+     h('div',{class:'ddli-settings-actions'},[submit('保存昵称'),button('取消',()=>{this.editing=false;this.nickname=this.user.nickname||this.user.username;this.error='';focusButton('editNicknameBtn');})])
+    ]):row('昵称',this.user.nickname||this.user.username,button('编辑昵称',()=>{this.editing=true;this.message='';this.$nextTick(()=>this.$refs.nicknameInput?.focus())},{ref:'editNicknameBtn'})),
     this.user.email?row('邮箱',this.user.email):null,
-    row('密码','已设置',button('修改密码',()=>{this.passwordOpen=!this.passwordOpen;this.clearPasswords();this.error='';this.message='';if(this.passwordOpen)this.$nextTick(()=>this.$refs.currentPasswordInput?.focus())},false,{ref:'passwordToggleBtn','aria-expanded':this.passwordOpen})),
+    row('密码','已设置',button('修改密码',()=>{this.passwordOpen=!this.passwordOpen;this.clearPasswords();this.error='';this.message='';if(this.passwordOpen)this.$nextTick(()=>this.$refs.currentPasswordInput?.focus())},{ref:'passwordToggleBtn','aria-expanded':this.passwordOpen})),
     this.passwordOpen?h('form',{class:'ddli-profile-form',onSubmit:this.savePassword},[
-     input('当前密码','currentPassword','current-password',{ref:'currentPasswordInput'}),
-     input('新密码','newPassword','new-password',{'aria-describedby':'ddli-password-hint'}),
-     input('确认新密码','confirmPassword','new-password'),
-     h('p',{id:'ddli-password-hint',class:'ddli-settings-card-desc ddli-profile-hint'},'新密码至少 8 个字符，最多 72 字节；修改前会保存恢复点，成功后所有设备须重新登录。'),
-     h('div',{class:'ddli-settings-actions'},[h('button',{type:'submit',class:'ddli-settings-action ddli-settings-primary',disabled:this.busy},this.busy?'正在保存…':'确认修改密码'),button('取消',()=>{this.passwordOpen=false;this.clearPasswords();this.error='';this.$nextTick(()=>this.$refs.passwordToggleBtn?.focus())})])
+     field('当前密码','currentPassword',{type:'password',autocomplete:'current-password',ref:'currentPasswordInput'}),
+     field('新密码','newPassword',{type:'password',autocomplete:'new-password','aria-describedby':'ddli-password-hint'}),
+     field('确认新密码','confirmPassword',{type:'password',autocomplete:'new-password'}),
+     h('p',{id:'ddli-password-hint',class:'ddli-settings-card-desc ddli-profile-hint'},'修改前会保存恢复点，成功后所有设备须重新登录。'),
+     h('div',{class:'ddli-settings-actions'},[submit('确认修改密码'),button('取消',()=>{this.passwordOpen=false;this.clearPasswords();this.error='';focusButton('passwordToggleBtn');})])
     ]):null,
    ]):this.error?button('重试',this.load):h('p',{role:'status'},'正在读取个人信息…'),
    this.error?h('p',{role:'alert',class:'ddli-profile-error'},this.error):null,
