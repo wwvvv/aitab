@@ -6,6 +6,7 @@ import {buildItab2331Assets,isItab2331PublicAsset} from '../source/webos/ddli-li
 import {loadItab2331Defaults} from '../source/webos/ddli-lite/src/itab-2331-defaults.mjs';
 import {buildAdminAssets} from '../source/webos/ddli-lite/src/admin-assets.mjs';
 import {catalogSeedRows} from '../source/workers/src/catalog-seed.mjs';
+import {productVersion} from '../source/webos/ddli-lite/src/product-version.mjs';
 await import('./build-brand.mjs');
 const root=fileURLToPath(new URL('../',import.meta.url)),out=path.join(root,'artifacts/workers'),stage=out+'-build-'+Date.now();
 const json=async p=>JSON.parse(await readFile(path.join(root,p),'utf8'));
@@ -49,7 +50,7 @@ await writeFile(path.join(stage,'public/__ddli/app-icons.mjs'),await readFile(pa
 await writeFile(path.join(stage,'large-assets.json'),JSON.stringify(largeAssets));
 await writeFile(path.join(stage,'seed.sql'),seed.join('\n')+'\n');
 await writeFile(path.join(stage,'public/_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/admin/*\n  Cache-Control: no-store\n');
-await writeFile(path.join(stage,'build.json'),JSON.stringify({builtAt:new Date().toISOString(),sourceVersion:'2.3.31',product:'AiTab',widgets:rows.widgets.length,webApps:rows.apps.length,websites:rows.websites?.length||0,wallpapers:rows.wallpapers?.length||0,assets:assets.size},null,2));
+await writeFile(path.join(stage,'build.json'),JSON.stringify({builtAt:new Date().toISOString(),sourceVersion:'2.3.31',product:'AiTab',version:productVersion,widgets:rows.widgets.length,webApps:rows.apps.length,websites:rows.websites?.length||0,wallpapers:rows.wallpapers?.length||0,assets:assets.size},null,2));
 try{await rename(out,out+'-previous-'+Date.now());}catch(error){if(error.code!=='ENOENT')throw error;}
 await rename(stage,out);
 console.log(JSON.stringify({built:true,output:'artifacts/workers',widgets:rows.widgets.length,webApps:rows.apps.length,websites:rows.websites?.length||0,wallpapers:rows.wallpapers?.length||0}));
