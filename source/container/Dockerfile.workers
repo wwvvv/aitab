@@ -1,4 +1,4 @@
-ARG AITAB_WORKERS_BASE=ddlitab-reader-base:local
+ARG AITAB_WORKERS_BASE=node:24-bookworm-slim
 FROM ${AITAB_WORKERS_BASE}
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
